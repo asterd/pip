@@ -6,7 +6,6 @@ import android.app.StatusBarManager
 import android.content.ComponentName
 import android.graphics.drawable.Icon
 import android.os.Build
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -73,6 +72,7 @@ class SettingsActivity : Activity() {
             }
         }
         val free = Guard.unrestricted(this)
+        if (on && Guard.restricted(this)) step(tr(R.string.limited), tr(R.string.limited_why), false, tr(R.string.open)) { go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) }
         if (on && !free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), false) { battery(pkg) }
         button(tr(R.string.games), false, 8) { startActivity(Intent(this, GameActivity::class.java)) }
         column.addView(label(tr(R.string.look), 16f, p.text, true), space(26))
@@ -148,6 +148,7 @@ class SettingsActivity : Activity() {
         step(tr(R.string.perm_overlay), tr(R.string.perm_overlay_why), overlay) { go(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)) }
         step(tr(R.string.perm_usage), tr(R.string.perm_usage_why), usage) { go(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         if (!on || free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), free) { battery(pkg) }
+        Guard.maker()?.let { m -> step(tr(R.string.maker), tr(m.how), false, tr(R.string.open)) { maker(m, pkg) } }
         step(tr(R.string.perm_notif), tr(R.string.perm_notif_why), notif) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
@@ -219,5 +220,14 @@ class SettingsActivity : Activity() {
     @android.annotation.SuppressLint("BatteryLife") // Pip deve restare acceso: è lo scopo dell'app, e non passa dal Play Store.
     private fun battery(pkg: Uri) = go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
 
-    private fun go(i: Intent) = try { startActivity(i) } catch (e: ActivityNotFoundException) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+    /** Le schermate dei produttori cambiano da un modello all'altro: se non c'è, si aprono le informazioni sull'app. */
+    private fun maker(m: Guard.Maker, pkg: Uri) {
+        for (s in m.screens) try { startActivity(Intent().setComponent(ComponentName.unflattenFromString(s))); return } catch (e: RuntimeException) { android.util.Log.i("Pip", "Schermata assente: $s") }
+        go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
+    }
+
+    /** Alcuni produttori tolgono o bloccano certe schermate: si prova quella generale, e se manca si resta qui. */
+    private fun go(i: Intent) {
+        for (x in listOf(i, Intent(Settings.ACTION_SETTINGS))) try { startActivity(x); return } catch (e: RuntimeException) { android.util.Log.w("Pip", "Schermata non disponibile", e) }
+    }
 }

@@ -1,7 +1,6 @@
 package app.pip
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -66,6 +65,8 @@ class AboutActivity : Activity() {
         center("© 2026 " + getString(R.string.developer), 13f, p.muted, false, 36)
     }
 
-    private fun language() = try { startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", packageName, null))) }
-        catch (e: ActivityNotFoundException) { startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS)) }
+    private fun language() {
+        for (x in listOf(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", packageName, null)), Intent(Settings.ACTION_LOCALE_SETTINGS)))
+            try { startActivity(x); return } catch (e: RuntimeException) { android.util.Log.w("Pip", "Schermata non disponibile", e) }
+    }
 }

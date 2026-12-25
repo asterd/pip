@@ -37,7 +37,7 @@ class PipService : Service(), PanelHost {
 
     private val homePressed = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) { when (i.action) {
-            Intent.ACTION_SCREEN_ON -> { handle?.dress(); live() }
+            Intent.ACTION_SCREEN_ON -> { Guard.ensure(this@PipService); handle?.dress(); live() }
             Intent.ACTION_SCREEN_OFF -> { main.removeCallbacks(moment); dropBubble() }
             else -> panel?.close()
         } }
@@ -64,6 +64,14 @@ class PipService : Service(), PanelHost {
         // Dopo aver messo Pip a schermo: con una finestra visibile Android concede il primo piano.
         if (front) tries = 0 else if (tries++ < 6) main.postDelayed({ Guard.start(this) }, 1_500L * tries)
         return START_STICKY
+    }
+
+    /** Rimette a posto ciò che il sistema può aver tolto senza avvisare: la finestra o il primo piano. */
+    private fun heal() {
+        if (!Settings.canDrawOverlays(this)) return
+        handle?.let { if (!it.isAttachedToWindow) { hide(it); handle = null } }
+        if (handle == null) addHandle()
+        if (!front()) Guard.start(this)
     }
 
     private var tries = 0
@@ -286,7 +294,7 @@ class PipService : Service(), PanelHost {
         @android.annotation.SuppressLint("StaticFieldLeak") private var current: PipService? = null
         private const val SHAPE = ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or ActivityInfo.CONFIG_DENSITY or ActivityInfo.CONFIG_UI_MODE or
             ActivityInfo.CONFIG_LOCALE or ActivityInfo.CONFIG_FONT_SCALE or ActivityInfo.CONFIG_LAYOUT_DIRECTION
-        fun heal() { current?.run { if (handle == null) addHandle() } }
+        fun heal() { current?.heal() }
         fun timersChanged() { current?.showTimer() }
         fun dismissAlert(id: Int) { current?.run { if (alert?.reminder?.id == id) dropAlert() } }
     }

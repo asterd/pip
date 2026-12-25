@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>Pip stays on: if the phone closes it, it comes back by itself.</item>
+        <item>Pip notices when the phone limits it, and tells you.</item>
+        <item>If it was closed for a while, it lets you know why.</item>
         <item>Search finds apps even when you mistype them.</item>
-        <item>Settings now show why Pip was last interrupted.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>
@@ -413,4 +413,11 @@
     <string name="stop_system">closed by the system</string>
     <string name="maybe">Did you mean…</string>
     <string name="send">Share</string>
+    <string name="limited">Your phone is limiting Pip</string>
+    <string name="limited_why">Open Battery in the app info and choose “Unrestricted”</string>
+    <string name="was_closed">Your phone had closed Pip</string>
+    <string name="ch_guard">Pip status</string>
+    <string name="maker">Phone battery saving</string>
+    <string name="maker_samsung">In Battery, open “Background usage limits” and add Pip to “Never sleeping apps”</string>
+    <string name="maker_auto">Allow Pip to auto-start and run in the background</string>
 </resources>

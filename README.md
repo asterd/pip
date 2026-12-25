@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.12](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.13](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -70,7 +70,12 @@ Scarica la nuova versione e installala sopra quella vecchia: note e promemoria r
 
 ### Se qualcosa non va
 
-- **Pip sparisce:** controlla *Batteria senza restrizioni*. In fondo alle impostazioni di Pip, *Ultima interruzione* dice quando e perché si è chiuso.
+- **Pip sparisce quando non lo usi:** è il risparmio energetico del telefono.
+  1. In Pip concedi *Batteria senza restrizioni*. In alternativa: *Impostazioni → App → Pip → Batteria → Senza restrizioni*.
+  2. Sui telefoni Samsung aggiungi Pip a *App mai in sospensione*, in *Batteria → Limiti utilizzo in background*. Su Xiaomi, Oppo, OnePlus, Realme, Vivo, Huawei e Honor consenti l'*avvio automatico*. In Pip la voce *Risparmio energetico del telefono* porta alla schermata giusta, quando esiste.
+  3. Non usare «Termina» o «Arresto forzato», né app che puliscono la memoria: dopo un arresto forzato Android non permette a Pip di ripartire finché non lo riapri.
+
+  In fondo alle impostazioni di Pip, *Ultima interruzione* dice quando e perché si è chiuso.
 - **«App non installata»:** la versione presente è firmata con un'altra chiave, per esempio perché l'hai compilata tu. Va disinstallata prima, e i suoi dati si perdono.
 
 ## Privacy
@@ -79,9 +84,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.12:
+SHA-256 di `Pip.apk` 0.13:
 
-    4bd6e8aeb40e399f24eff3c797af1de32584a9cec8f7a6af02a63949ef544d15
+    f84de88967b02fffc0fbd07221f46276eb1117a9a529a2e046deb0e4d92a6fb8
 
 ## Compilare
 

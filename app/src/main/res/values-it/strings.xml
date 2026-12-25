@@ -362,9 +362,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Pip resta acceso: se il telefono lo chiude, torna da solo.</item>
+        <item>Pip si accorge se il telefono lo limita, e te lo dice.</item>
+        <item>Se resta chiuso a lungo, al ritorno ti avvisa e indica il motivo.</item>
         <item>La ricerca riconosce le app anche se sbagli a scrivere.</item>
-        <item>Nelle impostazioni trovi il motivo dell’ultima interruzione.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>
@@ -412,4 +412,11 @@
     <string name="stop_system">chiuso dal sistema</string>
     <string name="maybe">Forse cercavi…</string>
     <string name="send">Invia</string>
+    <string name="limited">Il telefono sta limitando Pip</string>
+    <string name="limited_why">Apri Batteria nelle informazioni sull’app e scegli «Senza restrizioni»</string>
+    <string name="was_closed">Il telefono aveva chiuso Pip</string>
+    <string name="ch_guard">Stato di Pip</string>
+    <string name="maker">Risparmio energetico del telefono</string>
+    <string name="maker_samsung">In Batteria apri «Limiti utilizzo in background» e aggiungi Pip a «App mai in sospensione»</string>
+    <string name="maker_auto">Consenti a Pip l’avvio automatico e l’attività in background</string>
 </resources>

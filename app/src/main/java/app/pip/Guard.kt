@@ -3,6 +3,9 @@ package app.pip
 import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.ApplicationExitInfo
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -19,8 +22,10 @@ import android.util.Log
  * lo si fa ripartire e si conserva il motivo dell'ultima chiusura.
  */
 object Guard {
-    private const val EVERY = 15 * 60_000L
+    private const val EVERY = 5 * 60_000L
+    private const val NOTICE = 2
     private const val STACK = "stack"
+    private const val LONG = 2 * 60_000L; private const val DAY = 24 * 3_600_000L
     private fun prefs(c: Context) = c.getSharedPreferences("guard", Context.MODE_PRIVATE)
 
     fun wanted(c: Context) = c.getSharedPreferences("pip", Context.MODE_PRIVATE).getBoolean("on", false) && Settings.canDrawOverlays(c)
@@ -45,6 +50,43 @@ object Guard {
         if (!wanted(c)) return rest(c)
         watch(c)
         if (PipService.running) PipService.heal() else start(c)
+        tell(c)
+    }
+
+    /** "Limitata" nelle impostazioni del telefono: Android toglie a Pip il primo piano senza dirlo. */
+    fun restricted(c: Context) = c.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+
+    /** Avvisa quando il telefono limita Pip o lo ha tenuto chiuso a lungo: al massimo una volta al giorno. */
+    private fun tell(c: Context) {
+        val p = prefs(c); val now = System.currentTimeMillis(); val nm = c.getSystemService(NotificationManager::class.java)
+        val exit = exits(c).firstOrNull()?.takeIf { it.timestamp > p.getLong("seen", 0) }
+        if (exit != null) p.edit().putLong("seen", exit.timestamp).apply()
+        val text = when {
+            restricted(c) -> c.tr(R.string.limited_why)
+            exit != null && now - exit.timestamp in LONG..DAY -> c.tr(R.string.stop_line, time(c, exit.timestamp), c.tr(why(exit.reason)!!))
+            else -> { if (p.getBoolean("limited", false)) { nm.cancel(NOTICE); p.edit().remove("limited").apply() }; return }
+        }
+        val key = if (restricted(c)) "toldLimit" else "told"
+        if (now - p.getLong(key, 0) < DAY || !Reminders.canNotify(c)) return
+        p.edit().putLong(key, now).putBoolean("limited", restricted(c)).apply()
+        nm.createNotificationChannel(NotificationChannel("guard", c.tr(R.string.ch_guard), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+        nm.notify(NOTICE, Notification.Builder(c, "guard").setSmallIcon(R.drawable.ic_stat).setContentTitle(c.tr(if (restricted(c)) R.string.limited else R.string.was_closed)).setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(c, 4, Intent(c, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)).build())
+    }
+
+    // ---- Risparmio energetico dei produttori ----
+
+    /** Molti telefoni hanno un proprio elenco di app da chiudere, oltre a quello di Android. */
+    class Maker(val how: Int, vararg val screens: String)
+    fun maker(name: String = Build.MANUFACTURER): Maker? = when (name.lowercase()) {
+        "samsung" -> Maker(R.string.maker_samsung, "com.samsung.android.lool/com.samsung.android.sm.battery.ui.BatteryActivity", "com.samsung.android.lool/com.samsung.android.sm.ui.battery.BatteryActivity")
+        "xiaomi", "redmi", "poco" -> Maker(R.string.maker_auto, "com.miui.securitycenter/com.miui.permcenter.autostart.AutoStartManagementActivity")
+        "oppo", "realme", "oneplus" -> Maker(R.string.maker_auto, "com.coloros.safecenter/com.coloros.safecenter.startupapp.StartupAppListActivity", "com.oneplus.security/com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity")
+        "vivo", "iqoo" -> Maker(R.string.maker_auto, "com.vivo.permissionmanager/com.vivo.permissionmanager.activity.BgStartUpManagerActivity")
+        "huawei" -> Maker(R.string.maker_auto, "com.huawei.systemmanager/com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")
+        "honor" -> Maker(R.string.maker_auto, "com.hihonor.systemmanager/com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity")
+        else -> null
     }
 
     fun unrestricted(c: Context) = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
@@ -55,7 +97,12 @@ object Guard {
     fun record(c: Context) {
         val before = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            try { prefs(c).edit().putString(STACK, describe(e)).commit() } catch (x: Exception) { Log.w("Pip", "Errore non salvato", x) }
+            try {
+                val p = prefs(c); val now = System.currentTimeMillis(); val again = now - p.getLong("crash", 0) < 60_000
+                p.edit().putString(STACK, describe(e)).putLong("crash", now).commit()
+                // Torna subito; se però l'errore si ripete, aspetta il controllo normale invece di insistere.
+                if (wanted(c)) watch(c, if (again) EVERY else 2_000)
+            } catch (x: Exception) { Log.w("Pip", "Errore non salvato", x) }
             before?.uncaughtException(t, e)
         }
     }
@@ -71,7 +118,7 @@ object Guard {
         ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> R.string.stop_error
         ApplicationExitInfo.REASON_ANR -> R.string.stop_stuck
         ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> R.string.stop_user
-        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_OTHER -> R.string.stop_system
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_FREEZER, ApplicationExitInfo.REASON_OTHER -> R.string.stop_system
         else -> null
     }
 
@@ -80,8 +127,8 @@ object Guard {
 
     fun report(c: Context): String = buildString {
         append("Pip ${c.packageManager.getPackageInfo(c.packageName, 0).versionName} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}\n")
-        append("battery unrestricted: ${unrestricted(c)}\n")
-        exits(c).forEach { append("${time(c, it.timestamp)} · reason ${it.reason} · importance ${it.importance} · status ${it.status} · ${it.pss / 1024} MB\n") }
+        append("battery unrestricted: ${unrestricted(c)} · restricted: ${restricted(c)} · running: ${PipService.running}\n")
+        exits(c).forEach { append("${time(c, it.timestamp)} · reason ${it.reason} · importance ${it.importance} · status ${it.status} · ${it.pss / 1024} MB · ${it.description.orEmpty().take(120)}\n") }
         prefs(c).getString(STACK, null)?.let { append("\n$it\n") }
     }
 }

@@ -87,6 +87,25 @@ class GuardTest {
         assertEquals("L'originale si conserva", "[{rotto", app.getSharedPreferences("notes", 0).getString("items.bad", null))
     }
 
+    /** Il primo piano tolto in silenzio si recupera alla prima accensione dello schermo. */
+    @Test fun primoPianoPerso() {
+        val c = Robolectric.buildService(PipService::class.java).create().startCommand(0, 1); val s = c.get()
+        s.stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE); assertTrue(shadowOf(s).isForegroundStopped)
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON)); ShadowLooper.idleMainLooper()
+        assertFalse(shadowOf(s).isForegroundStopped); assertNotNull(s.field("handle")); c.destroy()
+    }
+
+    /** Se il telefono limita Pip arriva un avviso, uno solo al giorno; se non lo limita, nessuno. */
+    @Test fun avvisoLimite() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val nm = app.getSystemService(android.app.NotificationManager::class.java); fun shown() = nm.activeNotifications.count { it.id == 2 }
+        Guard.ensure(app); assertEquals(0, shown())
+        shadowOf(app.getSystemService(android.app.ActivityManager::class.java)).setBackgroundRestricted(true)
+        Guard.ensure(app); assertEquals(1, shown()); nm.cancelAll(); Guard.ensure(app); assertEquals(0, shown())
+    }
+
+    @Test fun produttori() { assertNotNull(Guard.maker("Samsung")); assertNotNull(Guard.maker("Xiaomi")); assertNull(Guard.maker("Google")) }
+
     @Test fun motivi() {
         assertEquals(R.string.stop_memory, Guard.why(ApplicationExitInfo.REASON_LOW_MEMORY)); assertNull(Guard.why(ApplicationExitInfo.REASON_PACKAGE_UPDATED))
         val e = IllegalStateException("testo privato", RuntimeException("altro testo privato"))
