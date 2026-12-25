@@ -1,7 +1,87 @@
 # Pip
 
-Un piccolo assistente animato per Android: vive sul bordo dello schermo e apre app, note, promemoria, timer, calcoli e quattro giochi.
-Kotlin e viste native, nessuna libreria, nessun accesso a internet. Italiano e inglese. Android 12 o successivo.
+Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
+
+**[Scarica Pip 0.12](https://github.com/asterd/pip/releases/latest/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
+
+![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
+
+## Cosa fa
+
+![Il pannello di Pip: app recenti e note, un promemoria, i timer, la ricerca con un errore di battitura](docs/pannello.png)
+
+- **App:** le recenti e quelle che usi di solito a quell'ora. La ricerca accetta pezzi di nome, iniziali ed errori di battitura.
+- **Promemoria, timer e sveglie:** scrivi o detta `ricordami domani alle 9 di chiamare Anna` oppure `timer pasta 8`.
+- **Note** al volo e **numeri rapidi** da chiamare.
+- **Risposte:** `18% di 240`, `5 miglia in km`, `quanti giorni a Pasqua`.
+- **Comandi:** torcia, indicazioni, ricerca sul web, testa o croce.
+- **Carattere:** quattro aspetti, accessori per le feste, fa le fusa se lo accarezzi.
+
+### Quattro giochi
+
+![Il menu dei giochi, Fame di numeri, Paese Morbido e Pioggia di coccole](docs/giochi.png)
+
+*Fame di numeri* (con sfida del giorno), *Paese Morbido*, *Pioggia di coccole* e *Acchiappa le fragole*.
+
+<sub>Schermate generate dai test con dati inventati: sul telefono compaiono le icone vere delle app.</sub>
+
+## Installare Pip
+
+Pip non è sul Play Store, quindi Android chiede qualche conferma in più. I nomi delle voci possono cambiare un po' da un telefono all'altro.
+
+### 1. Installa il file
+
+1. Dal telefono, scarica [`Pip.apk`](https://github.com/asterd/pip/releases/latest/download/Pip.apk) e aprilo.
+2. Se Android blocca l'installazione, tocca **Impostazioni** nell'avviso e attiva **Consenti da questa origine** per il browser o il gestore file che stai usando.
+3. Torna indietro e tocca **Installa**. Se Play Protect segnala un'app sconosciuta, puoi farla analizzare prima di continuare.
+4. A installazione finita, disattiva di nuovo **Consenti da questa origine**.
+
+Su alcuni Samsung l'installazione è fermata da **Blocco automatico**, in *Impostazioni → Sicurezza e privacy*. Se lo disattivi per installare Pip, riattivalo subito dopo.
+
+### 2. Sblocca le impostazioni con restrizioni
+
+Per le app installate fuori dallo store, Android può mostrare alcuni permessi in grigio o con l'avviso **Impostazione con restrizioni**. Si sbloccano così:
+
+1. Apri Pip e tocca **Consenti** accanto a *Mostra sopra altre app*. Prova ad attivarlo e chiudi l'avviso: la voce del punto 3 compare solo dopo questo tentativo.
+2. Apri *Impostazioni → App → Pip*, oppure tieni premuta l'icona di Pip e tocca **Informazioni app**.
+3. Tocca **⋮** in alto a destra, poi **Consenti impostazioni con restrizioni**, e conferma con PIN o impronta. Su alcuni telefoni la voce è direttamente nella pagina.
+4. Torna in Pip e tocca di nuovo **Consenti**.
+
+Vedi anche la [guida di Google](https://support.google.com/android/answer/12623953). Fallo solo per app di cui ti fidi. Se il telefono è gestito dalla tua azienda, la voce può essere bloccata: in quel caso chiedi a chi lo amministra.
+
+### 3. Dai i permessi che ti servono
+
+![Le impostazioni di Pip prima e dopo l'attivazione](docs/impostazioni.png)
+
+| Permesso | A cosa serve | |
+| --- | --- | --- |
+| Mostra sopra altre app | Tenere Pip sul bordo dello schermo | Necessario |
+| Batteria senza restrizioni | Evitare che Android lo chiuda | Consigliato |
+| Notifiche | Promemoria e timer | Consigliato |
+| Accesso ai dati di utilizzo | App recenti e abitudini | Facoltativo |
+| Contatti, registro chiamate, telefono | Cercare e chiamare le persone | Facoltativo |
+| Microfono | Dettare i comandi | Facoltativo |
+
+Poi tocca **Attiva Pip**. Senza permessi puoi comunque provarlo con **Prova Pip** o dal riquadro nelle impostazioni rapide.
+
+### Aggiornare
+
+Scarica la nuova versione e installala sopra quella vecchia: note e promemoria restano. **Non disinstallare Pip prima**, perché li cancelleresti.
+
+### Se qualcosa non va
+
+- **Pip sparisce:** controlla *Batteria senza restrizioni*. In fondo alle impostazioni di Pip, *Ultima interruzione* dice quando e perché si è chiuso.
+- **«App non installata»:** la versione presente è firmata con un'altra chiave, per esempio perché l'hai compilata tu. Va disinstallata prima, e i suoi dati si perdono.
+
+## Privacy
+
+Pip non ha il permesso di usare internet, non contiene pubblicità e non raccoglie statistiche. Note, promemoria e abitudini restano sul telefono. Se per la dettatura scegli il servizio vocale del telefono, è quel servizio che può inviare l'audio in rete.
+
+## Verificare il file
+
+SHA-256 di `Pip.apk` 0.12:
+
+    4bd6e8aeb40e399f24eff3c797af1de32584a9cec8f7a6af02a63949ef544d15
 
 ## Compilare
 
@@ -10,7 +90,7 @@ Servono JDK 17 o successivo e l'SDK Android 35.
     ./gradlew assembleRelease     # app/build/outputs/apk/release
     ./gradlew testDebugUnitTest   # test e schermate in app/build/screens
 
-La versione release è firmata con la chiave di debug locale (`~/.android/debug.keystore`): un aggiornamento si installa sopra
+Su Windows usa `gradlew.bat`. La versione release è firmata con la chiave di debug locale (`~/.android/debug.keystore`): un aggiornamento si installa sopra
 quello precedente solo se firmato con la stessa chiave. La chiave non va mai messa nel repository.
 
 ## Dove si trova cosa
