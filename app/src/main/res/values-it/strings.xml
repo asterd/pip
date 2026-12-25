@@ -362,7 +362,7 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Pip si accorge se il telefono lo limita, e te lo dice.</item>
+        <item>Se il telefono continua a chiudere Pip, trovi qui come impedirlo, anche sui Motorola.</item>
         <item>Se resta chiuso a lungo, al ritorno ti avvisa e indica il motivo.</item>
         <item>La ricerca riconosce le app anche se sbagli a scrivere.</item>
     </string-array>
@@ -419,4 +419,7 @@
     <string name="maker">Risparmio energetico del telefono</string>
     <string name="maker_samsung">In Batteria apri «Limiti utilizzo in background» e aggiungi Pip a «App mai in sospensione»</string>
     <string name="maker_auto">Consenti a Pip l’avvio automatico e l’attività in background</string>
+    <string name="maker_motorola">In Batteria apri «Gestisci le app in background», scegli Pip e consentigli di restare sempre attivo</string>
+    <string name="maker_hit">Il telefono continua a chiudere Pip</string>
+    <string name="stop_saver">chiuso dal risparmio energetico del telefono</string>
 </resources>

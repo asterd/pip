@@ -46,7 +46,7 @@ class PipService : Service(), PanelHost {
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onCreate() {
-        super.onCreate()
+        super.onCreate(); Guard.born(this)
         wm = getSystemService(WindowManager::class.java)
         current = this; shape = Configuration(resources.configuration)
         Reminders.rescheduleAll(this)

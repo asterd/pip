@@ -73,6 +73,8 @@ class SettingsActivity : Activity() {
         }
         val free = Guard.unrestricted(this)
         if (on && Guard.restricted(this)) step(tr(R.string.limited), tr(R.string.limited_why), false, tr(R.string.open)) { go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) }
+        val maker = Guard.maker(); val hit = if (on && maker != null) Guard.saved(this) else 0
+        if (hit > 0) step(tr(R.string.maker_hit), tr(maker!!.how), false, tr(R.string.open)) { maker(maker, pkg) }
         if (on && !free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), false) { battery(pkg) }
         button(tr(R.string.games), false, 8) { startActivity(Intent(this, GameActivity::class.java)) }
         column.addView(label(tr(R.string.look), 16f, p.text, true), space(26))
@@ -148,7 +150,7 @@ class SettingsActivity : Activity() {
         step(tr(R.string.perm_overlay), tr(R.string.perm_overlay_why), overlay) { go(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)) }
         step(tr(R.string.perm_usage), tr(R.string.perm_usage_why), usage) { go(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         if (!on || free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), free) { battery(pkg) }
-        Guard.maker()?.let { m -> step(tr(R.string.maker), tr(m.how), false, tr(R.string.open)) { maker(m, pkg) } }
+        if (maker != null && hit == 0) step(tr(R.string.maker), tr(maker.how), false, tr(R.string.open)) { maker(maker, pkg) }
         step(tr(R.string.perm_notif), tr(R.string.perm_notif_why), notif) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
@@ -220,9 +222,10 @@ class SettingsActivity : Activity() {
     @android.annotation.SuppressLint("BatteryLife") // Pip deve restare acceso: è lo scopo dell'app, e non passa dal Play Store.
     private fun battery(pkg: Uri) = go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
 
-    /** Le schermate dei produttori cambiano da un modello all'altro: se non c'è, si aprono le informazioni sull'app. */
+    /** Le schermate dei produttori cambiano da un modello all'altro: se non c'è, si apre la pagina Batteria. */
     private fun maker(m: Guard.Maker, pkg: Uri) {
         for (s in m.screens) try { startActivity(Intent().setComponent(ComponentName.unflattenFromString(s))); return } catch (e: RuntimeException) { android.util.Log.i("Pip", "Schermata assente: $s") }
+        try { startActivity(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); return } catch (e: RuntimeException) { android.util.Log.i("Pip", "Pagina Batteria assente") }
         go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
     }
 

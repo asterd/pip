@@ -363,7 +363,7 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>Pip notices when the phone limits it, and tells you.</item>
+        <item>If your phone keeps closing Pip, you’ll find how to stop it here, Motorola included.</item>
         <item>If it was closed for a while, it lets you know why.</item>
         <item>Search finds apps even when you mistype them.</item>
     </string-array>
@@ -420,4 +420,7 @@
     <string name="maker">Phone battery saving</string>
     <string name="maker_samsung">In Battery, open “Background usage limits” and add Pip to “Never sleeping apps”</string>
     <string name="maker_auto">Allow Pip to auto-start and run in the background</string>
+    <string name="maker_motorola">In Battery, open “Manage background apps”, choose Pip, then “Always allow”</string>
+    <string name="maker_hit">Your phone keeps closing Pip</string>
+    <string name="stop_saver">closed by the phone’s battery saving</string>
 </resources>

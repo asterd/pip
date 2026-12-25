@@ -104,7 +104,24 @@ class GuardTest {
         Guard.ensure(app); assertEquals(1, shown()); nm.cancelAll(); Guard.ensure(app); assertEquals(0, shown())
     }
 
-    @Test fun produttori() { assertNotNull(Guard.maker("Samsung")); assertNotNull(Guard.maker("Xiaomi")); assertNull(Guard.maker("Google")) }
+    /** La riga letta su un moto g86: va riconosciuta come risparmio energetico, non come chiusura generica. */
+    @Test fun chiusoDalRisparmio() {
+        val e = org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder().setReason(ApplicationExitInfo.REASON_OTHER)
+            .setDescription("[KILL UID] Foreground kill").setImportance(125).setTimestamp(System.currentTimeMillis() - 300_000).build()
+        assertEquals(R.string.stop_saver, Guard.why(e))
+        shadowOf(app.getSystemService(android.app.ActivityManager::class.java)).addApplicationExitInfo(e); assertEquals(1, Guard.saved(app))
+        org.robolectric.shadows.ShadowBuild.setManufacturer("motorola")
+        val ui = org.robolectric.Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        val seen = java.util.ArrayList<android.view.View>(); ui.window.decorView.findViewsWithText(seen, app.tr(R.string.maker_hit), android.view.View.FIND_VIEWS_WITH_TEXT)
+        assertEquals("la riga Motorola deve comparire una volta", 1, seen.size)
+    }
+
+    @Test fun tempoDiRitorno() {
+        assertNull(Guard.gap(app, 1_000)); Guard.born(app, 500); assertNull(Guard.gap(app, 1_000))
+        Guard.born(app, 6_000); Guard.born(app, 90_000); assertEquals(5_000L, Guard.gap(app, 1_000)); assertNull("chiusura precedente ai dati", Guard.gap(app, 400))
+    }
+
+    @Test fun produttori() { assertNotNull(Guard.maker("Samsung")); assertNotNull(Guard.maker("Xiaomi")); assertEquals(R.string.maker_motorola, Guard.maker("motorola")!!.how); assertNull(Guard.maker("Google")) }
 
     @Test fun motivi() {
         assertEquals(R.string.stop_memory, Guard.why(ApplicationExitInfo.REASON_LOW_MEMORY)); assertNull(Guard.why(ApplicationExitInfo.REASON_PACKAGE_UPDATED))

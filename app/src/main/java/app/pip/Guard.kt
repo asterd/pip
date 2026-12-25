@@ -63,7 +63,7 @@ object Guard {
         if (exit != null) p.edit().putLong("seen", exit.timestamp).apply()
         val text = when {
             restricted(c) -> c.tr(R.string.limited_why)
-            exit != null && now - exit.timestamp in LONG..DAY -> c.tr(R.string.stop_line, time(c, exit.timestamp), c.tr(why(exit.reason)!!))
+            exit != null && now - exit.timestamp < DAY && (gap(c, exit.timestamp) ?: (now - exit.timestamp)) >= LONG -> c.tr(R.string.stop_line, time(c, exit.timestamp), c.tr(why(exit)!!)) + (maker()?.takeIf { saver(exit) }?.let { "\n" + c.tr(it.how) } ?: "")
             else -> { if (p.getBoolean("limited", false)) { nm.cancel(NOTICE); p.edit().remove("limited").apply() }; return }
         }
         val key = if (restricted(c)) "toldLimit" else "told"
@@ -80,6 +80,8 @@ object Guard {
     /** Molti telefoni hanno un proprio elenco di app da chiudere, oltre a quello di Android. */
     class Maker(val how: Int, vararg val screens: String)
     fun maker(name: String = Build.MANUFACTURER): Maker? = when (name.lowercase()) {
+        // Elenco separato da "Senza restrizioni": da solo quel permesso non basta.
+        "motorola" -> Maker(R.string.maker_motorola)
         "samsung" -> Maker(R.string.maker_samsung, "com.samsung.android.lool/com.samsung.android.sm.battery.ui.BatteryActivity", "com.samsung.android.lool/com.samsung.android.sm.ui.battery.BatteryActivity")
         "xiaomi", "redmi", "poco" -> Maker(R.string.maker_auto, "com.miui.securitycenter/com.miui.permcenter.autostart.AutoStartManagementActivity")
         "oppo", "realme", "oneplus" -> Maker(R.string.maker_auto, "com.coloros.safecenter/com.coloros.safecenter.startupapp.StartupAppListActivity", "com.oneplus.security/com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity")
@@ -109,8 +111,14 @@ object Guard {
     fun describe(e: Throwable) = generateSequence(e) { it.cause }.take(4).joinToString("\n") { x -> x.javaClass.name + x.stackTrace.take(14).joinToString("") { "\n  $it" } }
 
     private fun exits(c: Context): List<ApplicationExitInfo> = try {
-        c.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 10).filter { why(it.reason) != null }
+        c.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 10).filter { why(it) != null }
     } catch (e: RuntimeException) { emptyList() }
+
+    /** Chiusura voluta dal risparmio energetico del produttore: l'ordine colpisce tutta l'app, anche se in primo piano. */
+    private fun saver(e: ApplicationExitInfo) = e.reason == ApplicationExitInfo.REASON_OTHER && "KILL UID" in e.description.orEmpty()
+    fun why(e: ApplicationExitInfo) = if (saver(e)) R.string.stop_saver else why(e.reason)
+    /** Quante volte negli ultimi due giorni. */
+    fun saved(c: Context) = exits(c).count { saver(it) && System.currentTimeMillis() - it.timestamp < 2 * DAY }
 
     /** Aggiornamenti e cambi di permesso non sono interruzioni da segnalare. */
     fun why(reason: Int): Int? = when (reason) {
@@ -122,13 +130,19 @@ object Guard {
         else -> null
     }
 
+    /** Ricorda gli ultimi avvii, per sapere quanto Pip è rimasto spento dopo ogni chiusura. */
+    fun born(c: Context, at: Long = System.currentTimeMillis()) { prefs(c).edit().putString("born", (births(c) + at).takeLast(20).joinToString(",")).apply() }
+    private fun births(c: Context) = prefs(c).getString("born", null).orEmpty().split(",").mapNotNull { it.toLongOrNull() }
+    /** Millisecondi fino al ritorno; null se non si sa, perché non è ancora tornato o la chiusura è troppo vecchia. */
+    fun gap(c: Context, exit: Long): Long? = births(c).let { b -> if (b.none { it <= exit }) null else b.firstOrNull { it > exit }?.minus(exit) }
+
     private fun time(c: Context, at: Long) = DateUtils.formatDateTime(c, at, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
-    fun last(c: Context): String? = exits(c).firstOrNull()?.let { c.tr(R.string.stop_line, time(c, it.timestamp), c.tr(why(it.reason)!!)) }
+    fun last(c: Context): String? = exits(c).firstOrNull()?.let { c.tr(R.string.stop_line, time(c, it.timestamp), c.tr(why(it)!!)) }
 
     fun report(c: Context): String = buildString {
         append("Pip ${c.packageManager.getPackageInfo(c.packageName, 0).versionName} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}\n")
         append("battery unrestricted: ${unrestricted(c)} · restricted: ${restricted(c)} · running: ${PipService.running}\n")
-        exits(c).forEach { append("${time(c, it.timestamp)} · reason ${it.reason} · importance ${it.importance} · status ${it.status} · ${it.pss / 1024} MB · ${it.description.orEmpty().take(120)}\n") }
+        exits(c).forEach { append("${time(c, it.timestamp)} · reason ${it.reason} · importance ${it.importance} · status ${it.status} · ${it.pss / 1024} MB · ${it.description.orEmpty().take(120)} · back after ${gap(c, it.timestamp)?.let { g -> "${g / 1000} s" } ?: "?"}\n") }
         prefs(c).getString(STACK, null)?.let { append("\n$it\n") }
     }
 }

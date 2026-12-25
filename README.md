@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.13](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.14](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -72,7 +72,7 @@ Scarica la nuova versione e installala sopra quella vecchia: note e promemoria r
 
 - **Pip sparisce quando non lo usi:** è il risparmio energetico del telefono.
   1. In Pip concedi *Batteria senza restrizioni*. In alternativa: *Impostazioni → App → Pip → Batteria → Senza restrizioni*.
-  2. Sui telefoni Samsung aggiungi Pip a *App mai in sospensione*, in *Batteria → Limiti utilizzo in background*. Su Xiaomi, Oppo, OnePlus, Realme, Vivo, Huawei e Honor consenti l'*avvio automatico*. In Pip la voce *Risparmio energetico del telefono* porta alla schermata giusta, quando esiste.
+  2. Sui Motorola con Android 16 apri *Batteria → Gestisci le app in background*, scegli Pip e consentigli di restare sempre attivo: è un elenco separato da *Senza restrizioni*. Sui telefoni Samsung aggiungi Pip a *App mai in sospensione*, in *Batteria → Limiti utilizzo in background*. Su Xiaomi, Oppo, OnePlus, Realme, Vivo, Huawei e Honor consenti l'*avvio automatico*. In Pip la voce *Risparmio energetico del telefono* porta alla schermata giusta, quando esiste.
   3. Non usare «Termina» o «Arresto forzato», né app che puliscono la memoria: dopo un arresto forzato Android non permette a Pip di ripartire finché non lo riapri.
 
   In fondo alle impostazioni di Pip, *Ultima interruzione* dice quando e perché si è chiuso.
@@ -84,9 +84,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.13:
+SHA-256 di `Pip.apk` 0.14:
 
-    f84de88967b02fffc0fbd07221f46276eb1117a9a529a2e046deb0e4d92a6fb8
+    9e0f0096d595159f6d6e26eee5577b4bc3715730e171fd6c255f1896d6454ece
 
 ## Compilare
 
