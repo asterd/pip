@@ -1,0 +1,223 @@
+package app.pip
+
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Regole di "Paese Morbido", il gioco a piattaforme. Le misure sono in caselle; y cresce verso il basso.
+ * Ogni livello nasce dal suo numero unendo pezzi disegnati a mano: lo stesso numero dà sempre lo stesso livello.
+ *
+ * Legenda: # terreno, b cuscino, ? regalo con fragole, ! regalo con bolla, = nuvola (si sale da sotto), T trampolino,
+ * ^ spine, o fragola, * stella, g batuffolo, r riccio, f batuffolo volante, M nuvola mobile, F arrivo.
+ */
+class Land private constructor(val level: Int, val grid: Array<CharArray>, val foes: ArrayList<Foe>, val movers: List<Mover>, val goal: Float) {
+    enum class Event { BERRY, STAR, GIFT, BUBBLE, SPRING, STOMP, POP, OUCH, FALL, HEAL, DONE, OVER }
+    enum class Kind { PUFF, HOG, FLY }
+    data class Foe(val kind: Kind, var x: Float, var y: Float, val y0: Float, var dir: Float = -1f, var age: Float = 0f, var happy: Float = -1f)
+    data class Mover(val x0: Float, val y: Float, var x: Float = x0)
+
+    val width = grid[0].size
+    var x = 1.5f; private set
+    /** Altezza dei piedi. */
+    var y = FLOOR; private set
+    var vx = 0f; private set
+    var vy = 0f; private set
+    var ground = true; private set
+    var time = 0f; private set
+    var score = 0; private set
+    var berries = 0; private set
+    var lives = 3; private set
+    var bubble = false; private set
+    var star = 0f; private set
+    var safe = 0f; private set
+    var done = false; private set
+    var bumpX = -1; private set; var bumpY = -1; private set; var bumpAge = 9f; private set
+    var springX = -1; private set; var springAge = 9f; private set
+    val over get() = lives <= 0
+    private var coyote = 0f; private var wish = 0f; private var held = false; private var sprung = false
+    private var home = 1.5f; private var combo = 0
+
+    fun solid(cx: Int, cy: Int) = cx < 0 || cy in 0 until H && cx < width && grid[cy][cx] in "#b?!x"
+    private fun cell(cx: Int, cy: Int) = if (cx in 0 until width && cy in 0 until H) grid[cy][cx] else '.'
+
+    /** Fa avanzare il mondo; [go] va da -1 a 1, [jump] è il tasto tenuto premuto. */
+    fun step(dt: Float, go: Float, jump: Boolean): List<Event> {
+        val out = ArrayList<Event>(2)
+        // Passi brevi, così a qualunque frequenza dello schermo non si attraversano i muri.
+        val n = maxOf(1, Math.ceil(dt * 120.0 - .01).toInt())
+        repeat(n) { if (!over && !done) tick(dt / n, go, jump, out) }
+        return out
+    }
+
+    private fun tick(dt: Float, go: Float, jump: Boolean, out: ArrayList<Event>) {
+        time += dt; bumpAge += dt; springAge += dt; safe = maxOf(0f, safe - dt); star = maxOf(0f, star - dt)
+        if (jump && !held) wish = .13f
+        held = jump
+        val want = go * SPEED; val push = (if (ground) 42f else 30f) * dt
+        vx += (want - vx).coerceIn(-push, push)
+
+        // Un attimo di tolleranza dopo il bordo e prima di toccare terra: il salto risponde sempre.
+        coyote = if (ground) .1f else coyote - dt; wish -= dt
+        if (wish > 0 && coyote > 0) { vy = -JUMP; wish = 0f; coyote = 0f; ground = false; sprung = false }
+        vy = minOf(vy + (if (vy < 0 && !held && !sprung) GRAVITY * 2.1f else GRAVITY) * dt, 17f)
+
+        var ride = 0f
+        for (m in movers) { val before = m.x; m.x = m.x0 + sin(time * 1.1f) * 1.5f; if (ground && abs(y - m.y) < .01f && abs(x - m.x) < 1f + HALF) ride = m.x - before }
+
+        // Orizzontale
+        var nx = x + vx * dt + ride
+        val rows = floor(y - TALL + .02f).toInt()..floor(y - .02f).toInt()
+        val right = floor(nx + HALF).toInt(); val left = floor(nx - HALF).toInt()
+        if (nx > x && rows.any { solid(right, it) }) { nx = maxOf(x, right - HALF - .001f); vx = 0f }
+        else if (nx < x && rows.any { solid(left, it) }) { nx = minOf(x, left + 1 + HALF + .001f); vx = 0f }
+        x = nx.coerceAtLeast(HALF)
+
+        // Verticale
+        val old = y; var ny = y + vy * dt; ground = false
+        val cols = floor(x - HALF + .02f).toInt()..floor(x + HALF - .02f).toInt()
+        if (vy >= 0) {
+            val row = floor(ny).toInt()
+            val top = row.toFloat()
+            if (cols.any { solid(it, row) } && old <= top + .3f || old <= top + .001f && cols.any { cell(it, row) == '=' }) { ny = top; land() }
+            for (m in movers) if (old <= m.y + .001f && ny >= m.y && abs(x - m.x) < 1f + HALF - .05f) { ny = m.y; land() }
+        } else {
+            val row = floor(ny - TALL).toInt()
+            val hit = cols.filter { solid(it, row) }.minByOrNull { abs(it + .5f - x) }
+            if (hit != null) { ny = row + 1 + TALL + .001f; vy = 1f; bump(hit, row, out) }
+        }
+        y = ny
+        touch(out); meet(dt, out)
+        if (y > H + 1.2f && !over) {
+            lives--; combo = 0
+            if (over) out += Event.OVER else { out += Event.FALL; x = home; y = FLOOR; vx = 0f; vy = 0f; safe = 2.2f; bubble = false }
+        }
+        // Si riparte dall'inizio dell'ultimo pezzo raggiunto, che è sempre terreno sicuro.
+        val piece = floor(x / PIECE) * PIECE + .5f
+        if (ground && y == FLOOR && piece > home) home = piece
+        if (x >= goal && !done) { done = true; score += 200 + lives * 100; out += Event.DONE }
+    }
+
+    private fun land() { vy = 0f; ground = true; sprung = false; combo = 0 }
+
+    private fun bump(cx: Int, cy: Int, out: ArrayList<Event>) {
+        bumpX = cx; bumpY = cy; bumpAge = 0f
+        when (grid[cy][cx]) {
+            '?' -> { grid[cy][cx] = 'x'; berries(3); out += Event.GIFT }
+            '!' -> { grid[cy][cx] = 'x'; if (lives < 3) { lives++; out += Event.HEAL } else { bubble = true; out += Event.BUBBLE } }
+        }
+        // Chi passeggia sopra il blocco colpito viene coccolato dal contraccolpo.
+        foes.filter { it.happy < 0 && abs(it.x - cx - .5f) < .8f && abs(it.y - cy) < .1f }.forEach { calm(it, out) }
+    }
+
+    private fun berries(n: Int) { berries += n; score += n * 10 }
+
+    private fun touch(out: ArrayList<Event>) {
+        for (cy in floor(y - TALL).toInt()..floor(y - .01f).toInt()) for (cx in floor(x - HALF).toInt()..floor(x + HALF).toInt()) when (cell(cx, cy)) {
+            'o' -> { grid[cy][cx] = '.'; berries(1); out += Event.BERRY }
+            '*' -> { grid[cy][cx] = '.'; star = 7f; score += 50; out += Event.STAR }
+            'T' -> if (vy >= 0 && abs(x - cx - .5f) < .6f && y > cy + .5f) { vy = -SPRING; ground = false; sprung = true; coyote = 0f; springX = cx; springAge = 0f; out += Event.SPRING }
+            '^' -> if (abs(x - cx - .5f) < .55f && y > cy + .45f) hurt(out)
+        }
+    }
+
+    private fun calm(f: Foe, out: ArrayList<Event>) { f.happy = 0f; combo++; score += 50 * minOf(combo, 8); out += Event.STOMP }
+
+    private fun meet(dt: Float, out: ArrayList<Event>) {
+        for (f in foes) {
+            if (f.happy >= 0) { f.happy += dt; f.y -= dt * 1.6f; continue }
+            // Si muovono solo quando stanno per entrare nello schermo.
+            if (abs(f.x - x) > 12f) continue
+            f.age += dt
+            if (f.kind == Kind.FLY) f.y = f.y0 + sin(f.age * 2f) * .9f
+            else {
+                val nx = f.x + f.dir * dt * if (f.kind == Kind.HOG) .8f else 1.2f
+                val ahead = floor(nx + f.dir * .4f).toInt(); val row = f.y.toInt()
+                if (solid(ahead, row - 1) || cell(ahead, row - 1) in "^T" || !solid(ahead, row) && cell(ahead, row) != '=') f.dir = -f.dir else f.x = nx
+            }
+            if (abs(f.x - x) > .66f || y < f.y - .78f || y - TALL > f.y - .1f) continue
+            when {
+                star > 0 -> calm(f, out)
+                f.kind != Kind.HOG && vy > 0 && y < f.y - .3f -> { calm(f, out); vy = if (held) -13f else -9f; sprung = true }
+                else -> hurt(out)
+            }
+        }
+        foes.removeAll { it.happy > 1.2f }
+    }
+
+    private fun hurt(out: ArrayList<Event>) {
+        if (safe > 0 || star > 0 || over) return
+        safe = 1.8f
+        if (bubble) { bubble = false; out += Event.POP; return }
+        lives--; combo = 0; vy = -8f; ground = false; out += if (over) Event.OVER else Event.OUCH
+    }
+
+    /** Punti e cuori passano al livello dopo. */
+    fun next() = make(level + 1).also { it.score = score; it.lives = lives; it.bubble = bubble; it.berries = berries }
+
+    /** Copia indipendente: serve al giocatore automatico che prova i livelli. */
+    fun copy(): Land = Land(level, Array(H) { grid[it].copyOf() }, ArrayList(foes.map { it.copy() }), movers.map { it.copy() }, goal).also {
+        it.x = x; it.y = y; it.vx = vx; it.vy = vy; it.ground = ground; it.time = time; it.score = score; it.berries = berries; it.lives = lives; it.bubble = bubble; it.star = star; it.safe = safe
+        it.coyote = coyote; it.wish = wish; it.held = held; it.sprung = sprung; it.home = home; it.combo = combo; it.done = done
+    }
+
+    companion object {
+        const val H = 10; const val FLOOR = 8f; const val HALF = .36f; const val TALL = .84f; private const val PIECE = 8
+        const val SPEED = 5.4f; private const val GRAVITY = 36f; private const val JUMP = 15.4f; private const val SPRING = 21.5f
+
+        private const val G = "########"
+        // Ogni pezzo è largo 8 e comincia e finisce sul terreno; le righe mancanti in alto sono cielo.
+        private val easy = listOf(
+            listOf("...oo...", "..o..o..", "........", G, G),
+            listOf("...oo...", "..o..o..", "........", "###..###", "###..###"),
+            listOf("..b?b...", "........", "........", "......g.", G, G),
+            listOf(".....o..", "....##..", "..####..", G, G),
+            listOf("...oo...", "...==...", "........", "........", "...g....", G, G),
+            listOf("..oooo..", "........", "........", "..g..g..", G, G))
+        private val medium = listOf(
+            listOf("...oo...", "........", "........", "...==...", "##....##", "##....##"),
+            listOf("..ooo*..", "..====..", "........", "........", "........", ".T......", G, G),
+            listOf("...oo...", "........", "........", "...^^...", G, G),
+            listOf("...oo...", "........", "...##...", "#..##..#", "#..##..#"),
+            listOf("....f...", "........", "........", "###..###", "###..###"),
+            listOf("..oo.oo.", "..==.==.", "........", "........", "....g.g.", G, G),
+            listOf("..?.?...", "........", "........", ".....r..", G, G))
+        private val hard = listOf(
+            listOf("...oo...", "........", "...M....", "#......#", "#......#"),
+            listOf("...oo...", "...==...", "........", "........", "..^..^..", G, G),
+            listOf("..b?bb..", "........", "........", "...r..g.", G, G),
+            listOf("...f....", "........", "........", "...##...", "##.##.##", "##.##.##"),
+            listOf("......o.", ".....==.", "..==....", "........", "#......#", "#......#"),
+            listOf(".....oo.", ".....##.", "..##.##.", "..##.##.", "#.##.###", "#.##.###"))
+        private val start = listOf("....o...", "........", G, G)
+        private val treat = listOf("...!....", "........", "........", "........", G, G)
+        private val end = listOf(".....F..", G, G)
+
+        fun make(level: Int): Land {
+            val rnd = Random(level * 7919L)
+            val size = 7 + minOf(level, 9)
+            val rows = Array(H) { StringBuilder() }
+            fun put(p: List<String>) = rows.forEachIndexed { i, r -> r.append(p.getOrNull(i - (H - p.size)) ?: "........") }
+            put(start); var last: List<String>? = null
+            for (i in 0 until size) {
+                if (i == size / 2) put(treat)
+                val tier = rnd.nextFloat() * (1f + minOf(level, 8) * .28f)
+                val pool = if (tier < .75f) easy else if (tier < 1.7f) medium else hard
+                val p = pool.filter { it !== last }.random(rnd); last = p; put(p)
+            }
+            put(end)
+            val grid = Array(H) { rows[it].toString().toCharArray() }
+            val foes = ArrayList<Foe>(); val movers = ArrayList<Mover>(); var goal = 0f
+            for (y in 0 until H) for (x in grid[y].indices) {
+                val c = grid[y][x]; val mid = x + .5f
+                when (c) {
+                    'g' -> foes += Foe(Kind.PUFF, mid, y + 1f, y + 1f); 'r' -> foes += Foe(Kind.HOG, mid, y + 1f, y + 1f); 'f' -> foes += Foe(Kind.FLY, mid, y + 1f, y + 1f)
+                    'M' -> movers += Mover(mid + .5f, y.toFloat()); 'F' -> goal = mid
+                }
+                if (c in "grfMF") grid[y][x] = '.'
+            }
+            return Land(level, grid, foes, movers, goal)
+        }
+    }
+}

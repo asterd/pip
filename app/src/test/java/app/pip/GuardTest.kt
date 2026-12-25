@@ -1,0 +1,95 @@
+package app.pip
+
+import android.app.AlarmManager
+import android.app.ApplicationExitInfo
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.Notification
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowService
+import org.robolectric.shadows.ShadowSettings
+import java.util.concurrent.TimeUnit
+
+/** Un sistema che nega il primo piano, come Android 15 da sfondo. */
+@Implements(Service::class)
+class Stubborn : ShadowService() {
+    companion object { var no = false }
+    @Implementation public override fun startForeground(id: Int, n: Notification, type: Int) { if (no) throw ForegroundServiceStartNotAllowedException("no") }
+}
+
+/** Pip deve restare acceso, qualunque cosa faccia il sistema. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class GuardTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+    private val alarms get() = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
+    private fun PipService.field(n: String) = PipService::class.java.getDeclaredField(n).apply { isAccessible = true }.get(this)
+    private fun on(v: Boolean) = app.getSharedPreferences("pip", Context.MODE_PRIVATE).edit().putBoolean("on", v).commit()
+    private fun started() = generateSequence { shadowOf(app).nextStartedService }.count { it.component?.className == PipService::class.java.name }
+
+    @Before fun acceso() { ShadowSettings.setCanDrawOverlays(true); on(true); started() }
+
+    /** Android ricrea il servizio ma nega il primo piano: prima Pip andava in errore qui. */
+    @Test @Config(shadows = [Stubborn::class]) fun ripartenzaNegata() {
+        val c = Robolectric.buildService(PipService::class.java).create(); val s = c.get()
+        Stubborn.no = true
+        s.onStartCommand(null, 0, 1)
+        assertNotNull("Pip è comunque a schermo", s.field("handle")); assertEquals(0, started())
+        ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS); assertEquals("Riprova da solo", 1, started())
+        Stubborn.no = false; s.onStartCommand(Intent(), 0, 2)
+        ShadowLooper.idleMainLooper(20, TimeUnit.SECONDS); assertEquals("Riuscito, smette", 0, started())
+        c.destroy()
+    }
+
+    @Test fun controlloPeriodico() {
+        assertFalse(PipService.running); GuardReceiver().onReceive(app, Intent())
+        assertEquals(1, started()); assertEquals("Il controllo si rinnova", 1, alarms.size)
+        on(false); GuardReceiver().onReceive(app, Intent()); assertEquals("Spento resta spento", 0, started()); assertEquals(0, alarms.size)
+        on(true); ShadowSettings.setCanDrawOverlays(false); GuardReceiver().onReceive(app, Intent()); assertEquals(0, started())
+    }
+
+    @Test fun chiusoDalSistema() {
+        val c = Robolectric.buildService(PipService::class.java).create().startCommand(0, 1); c.destroy()
+        assertTrue("Torna entro pochi secondi", alarms.any { it.triggerAtMs - android.os.SystemClock.elapsedRealtime() <= 3_000 })
+    }
+
+    /** Il pannello si chiude se cambia lo schermo, non per una tastiera collegata. */
+    @Test fun cambiDiConfigurazione() {
+        val c = Robolectric.buildService(PipService::class.java).create(); val s = c.get(); s.onStartCommand(Intent().setAction(PipService.OPEN), 0, 1)
+        assertNotNull(s.field("panel"))
+        s.onConfigurationChanged(Configuration(app.resources.configuration).apply { keyboard = Configuration.KEYBOARD_QWERTY; mcc = 222 }); assertNotNull(s.field("panel"))
+        s.onConfigurationChanged(Configuration(app.resources.configuration).apply { orientation = Configuration.ORIENTATION_LANDSCAPE; screenWidthDp = 900 }); assertNull(s.field("panel"))
+        assertNotNull(s.field("handle")); c.destroy()
+    }
+
+    @Test fun datiRovinati() {
+        fun spoil(file: String, vararg keys: String) = app.getSharedPreferences(file, 0).edit().apply { keys.forEach { putString(it, "[{rotto") } }.commit()
+        spoil("reminders", "items"); spoil("notes", "items"); spoil("quick", "items"); spoil("habits", "apps", "timers")
+        assertEquals(0, Reminders.all(app).size); assertEquals(0, NoteStore(app).all().size); assertEquals(0, Quick.all(app).size); assertEquals(0, Habits.table(app).size); assertEquals(6, Habits.timers(app).size)
+        assertEquals("L'originale si conserva", "[{rotto", app.getSharedPreferences("notes", 0).getString("items.bad", null))
+    }
+
+    @Test fun motivi() {
+        assertEquals(R.string.stop_memory, Guard.why(ApplicationExitInfo.REASON_LOW_MEMORY)); assertNull(Guard.why(ApplicationExitInfo.REASON_PACKAGE_UPDATED))
+        val e = IllegalStateException("testo privato", RuntimeException("altro testo privato"))
+        assertFalse("Niente testi dell'utente", "privato" in Guard.describe(e)); assertTrue("GuardTest" in Guard.describe(e)); assertTrue(Guard.report(app).startsWith("Pip 0."))
+    }
+}

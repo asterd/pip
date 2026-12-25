@@ -1,0 +1,223 @@
+package app.pip
+
+import android.Manifest
+import android.app.Activity
+import android.app.StatusBarManager
+import android.content.ComponentName
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.widget.LinearLayout
+import android.widget.ScrollView
+
+/** Configurazione: i permessi, uno alla volta, e l'interruttore. */
+class SettingsActivity : Activity() {
+    private lateinit var p: Palette
+    private lateinit var column: LinearLayout
+    private var shift = 0
+    private val prefs by lazy { getSharedPreferences("pip", MODE_PRIVATE) }
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        p = Palette(this)
+        Reminders.rescheduleAll(this)
+        column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; pad(20, 16) }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(p.card); isFillViewport = true; clipToPadding = false; addView(column)
+            setOnApplyWindowInsetsListener { v, i ->
+                val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsets.CONSUMED
+            }
+        }
+        setContentView(scroll)
+        val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(if (p.dark) 0 else light, light)
+    }
+
+    override fun onResume() { super.onResume(); render() }
+
+    override fun onRequestPermissionsResult(c: Int, ps: Array<String>, r: IntArray) = render()
+
+    private fun render() {
+        val overlay = Settings.canDrawOverlays(this)
+        val usage = Apps.hasUsageAccess(this)
+        val notif = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val on = overlay && prefs.getBoolean("on", false)
+        Guard.ensure(this)
+        val pkg = Uri.parse("package:$packageName")
+
+        column.removeAllViews()
+        column.addView(PipView(this, false).apply { if (on) react(PipView.Mood.HAPPY, 2f); setOnClickListener { cuddle() } }, LinearLayout.LayoutParams(dp(168), dp(168)).apply { marginStart = -dp(14) })
+        column.addView(label(if (on) tr(R.string.on_title) else tr(R.string.off_title), 30f, p.text, true), space(4))
+        column.addView(label(
+            if (on) tr(R.string.on_text)
+            else tr(R.string.off_text),
+            16f, p.muted).apply { setLineSpacing(dp(4f), 1f) }, space(10))
+        // Senza il permesso Pip si apre comunque, come schermata normale.
+        button(if (on) tr(R.string.turn_off_pip) else if (overlay) tr(R.string.turn_on_pip) else tr(R.string.try_pip), !on, 20) {
+            if (!overlay) startActivity(Intent(this, PanelActivity::class.java))
+            else {
+                prefs.edit().putBoolean("on", !on).apply()
+                if (on) { stopService(Intent(this, PipService::class.java)); Guard.rest(this) } else Guard.ensure(this)
+                render()
+            }
+        }
+        val free = Guard.unrestricted(this)
+        if (on && !free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), false) { battery(pkg) }
+        button(tr(R.string.games), false, 8) { startActivity(Intent(this, GameActivity::class.java)) }
+        column.addView(label(tr(R.string.look), 16f, p.text, true), space(26))
+        column.addView(LinearLayout(this).apply {
+            Skin.entries.forEach { sk ->
+                val chosen = sk == Skin.current(context)
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(6), 0, dp(12))
+                    background = tappable(p.ripple, dp(20f), round(p.field, dp(20f)).apply { if (chosen) setStroke(dp(2), ACCENT) })
+                    addView(PipView(context, false, sk, null, true), LinearLayout.LayoutParams(dp(74), dp(74)))
+                    addView(label(tr(sk.title), 13f, if (chosen) p.text else p.muted, chosen).apply { maxLines = 1; gravity = Gravity.CENTER })
+                    isSelected = chosen; contentDescription = tr(R.string.look_x, tr(sk.title))
+                    setOnClickListener {
+                        Skin.choose(context, sk)
+                        if (PipService.running) startService(Intent(context, PipService::class.java))
+                        render()
+                    }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (sk.ordinal > 0) marginStart = dp(8) })
+            }
+        }, space(10))
+        column.addView(label(tr(R.string.app_icon), 16f, p.text, true), space(26))
+        column.addView(LinearLayout(this).apply {
+            val worn = icons.firstOrNull { packageManager.getComponentEnabledSetting(part(it.first)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED } ?: icons[0]
+            icons.forEachIndexed { n, icon ->
+                val (part, title, res) = icon; val name = tr(title); val chosen = icon == worn
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(12))
+                    background = tappable(p.ripple, dp(20f), round(p.field, dp(20f)).apply { if (chosen) setStroke(dp(2), ACCENT) })
+                    addView(android.widget.ImageView(context).apply { setImageResource(res) }, LinearLayout.LayoutParams(dp(52), dp(52)))
+                    addView(label(name, 13f, if (chosen) p.text else p.muted, chosen).apply { maxLines = 1; gravity = Gravity.CENTER }, space(8))
+                    isSelected = chosen; contentDescription = tr(R.string.icon_x, name)
+                    setOnClickListener { if (!chosen) { wear(part); render() } }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (n > 0) marginStart = dp(8) })
+            }
+        }, space(10))
+        column.addView(label(tr(R.string.outfits), 16f, p.text, true), space(26))
+        column.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(LinearLayout(context).apply {
+                val now = Outfit.choice(context)
+                val all = listOf(Triple(Outfit.AUTO, tr(R.string.automatic), Outfit.of(java.time.LocalDate.now())), Triple(Outfit.NONE, tr(R.string.none), null)) + Outfit.entries.map { Triple(it.name, tr(it.title), it) }
+                all.forEachIndexed { n, (key, name, o) ->
+                    val chosen = key == now
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(8), dp(6), dp(8), dp(12)); minimumWidth = dp(92)
+                        background = tappable(p.ripple, dp(20f), round(p.field, dp(20f)).apply { if (chosen) setStroke(dp(2), ACCENT) })
+                        addView(PipView(context, false, outfit = o, still = true), LinearLayout.LayoutParams(dp(74), dp(74)))
+                        addView(label(name, 13f, if (chosen) p.text else p.muted, chosen).apply { maxLines = 1; gravity = Gravity.CENTER })
+                        isSelected = chosen; contentDescription = tr(R.string.outfit_x, name)
+                        setOnClickListener {
+                            Outfit.choose(context, key)
+                            if (PipService.running) startService(Intent(context, PipService::class.java))
+                            shift = this@apply.let { (it.parent.parent as View).scrollX }; render()
+                        }
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (n > 0) marginStart = dp(8) })
+                }
+            })
+            post { scrollTo(shift, 0) }
+        }, space(10))
+        column.addView(View(this), space(12).apply { height = 1 })
+        step(tr(R.string.habits), if (Habits.on(this)) tr(R.string.habits_why) else tr(R.string.off), false, tr(R.string.open)) { startActivity(Intent(this, HabitsActivity::class.java)) }
+        step(tr(R.string.quick), Quick.all(this).let { q -> if (q.isEmpty()) tr(R.string.quick_why) else q.joinToString { it.name } }, false, tr(R.string.edit)) { startActivity(Intent(this, QuickActivity::class.java)) }
+        if (prefs.getBoolean("voiceService", false)) step(tr(R.string.dictation), tr(R.string.dictation_why), false, tr(R.string.revoke)) {
+            prefs.edit().remove("voiceService").apply(); render()
+        }
+        if (overlay) step(tr(R.string.thoughts_title), if (Life.loves(this)) tr(R.string.thoughts_why) else tr(R.string.off_m), false, if (Life.loves(this)) tr(R.string.turn_off) else tr(R.string.turn_on)) {
+            val now = !Life.loves(this); Life.setLoves(this, now)
+            // Quando si attivano, uno subito: così si vede com'è.
+            if (now && PipService.running) startService(Intent(this, PipService::class.java).setAction(PipService.LOVE))
+            render()
+        }
+
+        step(tr(R.string.perm_overlay), tr(R.string.perm_overlay_why), overlay) { go(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)) }
+        step(tr(R.string.perm_usage), tr(R.string.perm_usage_why), usage) { go(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+        if (!on || free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), free) { battery(pkg) }
+        step(tr(R.string.perm_notif), tr(R.string.perm_notif_why), notif) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        step(tr(R.string.perm_contacts), tr(R.string.perm_contacts_why), checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
+        }
+        if (Build.VERSION.SDK_INT >= 33) step(tr(R.string.tile), tr(R.string.tile_why), prefs.getBoolean("tile", false), tr(R.string.add)) {
+            getSystemService(StatusBarManager::class.java).requestAddTileService(ComponentName(this, PipTile::class.java), "Pip",
+                Icon.createWithResource(this, R.drawable.ic_stat), mainExecutor) { r ->
+                if (r == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED || r == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED)
+                    prefs.edit().putBoolean("tile", true).apply()
+                render()
+            }
+        }
+        if (!overlay || !usage) column.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; pad(16, 4)
+            addView(label(tr(R.string.blocked), 16f, p.text, true))
+            listOf(tr(R.string.blocked_1),
+                tr(R.string.blocked_2),
+                tr(R.string.blocked_3),
+                tr(R.string.blocked_4)).forEach {
+                addView(label(it, 15f, p.muted).apply { setLineSpacing(dp(3f), 1f) }, space(8))
+            }
+            addView(label(tr(R.string.app_info), 15f, p.accentText, true).apply {
+                gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(48); background = tappable(p.ripple, dp(14f))
+                setOnClickListener { go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) }
+            }, space(2))
+        }, space(16))
+
+        Guard.last(this)?.let { step(tr(R.string.last_stop), it, false, tr(R.string.send)) {
+            go(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Guard.report(this)), null))
+        } }
+        step(tr(R.string.about), tr(R.string.about_why), false, tr(R.string.open)) { startActivity(Intent(this, AboutActivity::class.java)) }
+
+        column.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        column.addView(label(if (prefs.getBoolean("voiceService", false)) tr(R.string.foot_voice) else tr(R.string.foot), 13f, p.muted).apply { gravity = Gravity.CENTER }, space(14))
+    }
+
+    private fun button(text: String, primary: Boolean, top: Int, act: () -> Unit) =
+        column.addView(label(text, 17f, if (primary) 0xFF1B1310.toInt() else p.text, true).apply {
+            gravity = Gravity.CENTER; minimumHeight = dp(56)
+            background = tappable(0x33000000, dp(20f), round(if (primary) ACCENT else p.field, dp(20f)))
+            setOnClickListener { act() }
+        }, space(top))
+
+    private val icons = listOf(Triple("MainActivity", R.string.icon_smile, R.mipmap.ic_launcher), Triple("IconClay", R.string.icon_cub, R.mipmap.ic_launcher_clay),
+        Triple("IconNight", R.string.icon_night, R.mipmap.ic_launcher_night), Triple("IconFluff", R.string.icon_plush, R.mipmap.ic_launcher_fluff))
+    private fun part(n: String) = ComponentName(packageName, "app.pip.$n")
+    /** Prima si accende la nuova, poi si spengono le altre: l'app non resta mai senza icona. */
+    private fun wear(n: String) = (listOf(n) + icons.map { it.first }.filter { it != n }).forEach {
+        packageManager.setComponentEnabledSetting(part(it), if (it == n) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+    }
+
+    private fun space(top: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(top) }
+
+    private fun step(name: String, why: String, done: Boolean, verb: String = tr(R.string.allow), act: () -> Unit) {
+        column.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; pad(16, 14)
+            background = tappable(p.ripple, dp(20f), round(p.field, dp(20f)))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(label(name, 16f, p.text, true)); addView(label(why, 14f, p.muted), space(5))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(label(if (done) tr(R.string.done) else verb, 15f, if (done) p.muted else p.accentText, true))
+            if (!done) setOnClickListener { act() }
+        }, space(8))
+    }
+
+    @android.annotation.SuppressLint("BatteryLife") // Pip deve restare acceso: è lo scopo dell'app, e non passa dal Play Store.
+    private fun battery(pkg: Uri) = go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
+
+    private fun go(i: Intent) = try { startActivity(i) } catch (e: ActivityNotFoundException) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+}

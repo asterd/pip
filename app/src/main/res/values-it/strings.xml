@@ -1,0 +1,415 @@
+<resources>
+    <string name="lang">it</string>
+    <string name="new_look">Nuovo look: %1$s.</string>
+    <string name="will_remind">Te lo ricordo %1$s.</string>
+    <string name="start_timer">Avvia timer · %1$s</string>
+    <string name="games">Giochi</string>
+    <string name="four_games">Quattro passatempi con Pip</string>
+    <string name="what_to_ask">Cosa puoi chiedere</string>
+    <string name="about">Informazioni su Pip</string>
+    <string name="close_pip">Chiudi Pip</string>
+    <string name="settings">Impostazioni</string>
+    <string name="input_hint">Cerca o chiedi qualcosa</string>
+    <string name="voice_stopped">D’accordo.</string>
+    <string name="listening">Ti ascolto…</string>
+    <string name="purr">Prrr…</string>
+    <string name="timer_started">Timer avviato.</string>
+    <string name="saved_no_alerts">Salvato. Per l’avviso attiva le notifiche.</string>
+    <string name="copied">Copiato.</string>
+    <string name="pick_duration">Scegli una durata.</string>
+    <string name="pick_time">Scegli un orario.</string>
+    <string name="note_updated">Nota aggiornata.</string>
+    <string name="note_saved">Nota salvata.</string>
+    <string name="heads">Testa.</string>
+    <string name="tails">Croce.</string>
+    <string name="rolled">È uscito il %1$d.</string>
+    <string name="help_intro">Qualche idea per iniziare.</string>
+    <string name="back_to_menu">Torna al menu</string>
+    <string name="stop_listening">Interrompi l’ascolto</string>
+    <string name="dictate">Detta</string>
+    <string name="back">Indietro</string>
+    <string name="search">Cerca</string>
+    <string name="run">Esegui</string>
+    <string name="save_as_note">Salva come nota</string>
+    <string name="save">Salva</string>
+    <string name="edit_note">Modifica la nota.</string>
+    <string name="ask_timer">Avvio il timer?</string>
+    <string name="ask_long">Per quanto tempo?</string>
+    <string name="ask_hour">A che ora?</string>
+    <string name="right_away">Subito.</string>
+    <string name="ask_remind">Te lo ricordo?</string>
+    <string name="ask_remind_too">Vuoi anche un promemoria?</string>
+    <string name="ask_when">Quando?</string>
+    <string name="result">Ecco il risultato.</string>
+    <string name="ask_note">La salvo tra le note?</string>
+    <string name="lets_play">Giochiamo.</string>
+    <string name="no_results">Nessun risultato. La salvo come nota?</string>
+    <string name="found">Trovato.</string>
+    <string name="found_app">Eccola.</string>
+    <string name="found_some">Ecco cosa ho trovato.</string>
+    <string name="torch_off">Spegni la torcia</string>
+    <string name="torch_on">Accendi la torcia</string>
+    <string name="flip_coin">Lancia una moneta</string>
+    <string name="roll_die">Tira un dado</string>
+    <string name="habits">Abitudini</string>
+    <string name="edit_quick">Modifica i numeri rapidi</string>
+    <string name="search_web">Cerca sul web</string>
+    <string name="open_maps">Apri in Mappe</string>
+    <string name="tap_copy">Tocca per copiare</string>
+    <string name="remind_me">Ricordamelo</string>
+    <string name="voice_how">Come vuoi dettare?</string>
+    <string name="voice_device">Sul dispositivo</string>
+    <string name="voice_device_why">Scarica la lingua una sola volta. L’audio resta sul telefono.</string>
+    <string name="voice_service">Servizio vocale del telefono</string>
+    <string name="voice_service_why">Pronto subito. L’audio può essere inviato online, di solito a Google.</string>
+    <string name="cancel">Annulla</string>
+    <string name="plus_minute">+1 min</string>
+    <string name="cancel_timer">Annulla timer</string>
+    <string name="timers_title">Timer</string>
+    <string name="reminders_title">Promemoria e timer</string>
+    <string name="reminder_deleted">Promemoria eliminato · Annulla</string>
+    <string name="done">Fatto</string>
+    <string name="delete_reminder">Elimina promemoria</string>
+    <string name="recent_apps">App recenti</string>
+    <string name="allow_usage">Consenti l’accesso ai dati di utilizzo</string>
+    <string name="usual_now">Di solito a quest’ora</string>
+    <string name="apps_empty">Qui troverai le app che apri.</string>
+    <string name="quick">Numeri rapidi</string>
+    <string name="edit">Modifica</string>
+    <string name="add_quick">Aggiungi un contatto</string>
+    <string name="frequent">Contatti frequenti</string>
+    <string name="call_name">Chiama %1$s</string>
+    <string name="save_note_as">Salva come nota: %1$s</string>
+    <string name="notes">Note</string>
+    <string name="note_deleted">Nota eliminata · Annulla</string>
+    <string name="delete_note">Elimina nota</string>
+    <string name="skin_cub">Cucciolo</string>
+    <string name="skin_bot">Robot</string>
+    <string name="skin_fluff">Pelosetto</string>
+    <string name="skin_monkey">Scimmietta</string>
+    <string name="feast_love">%1$s Un abbraccio da Pip.</string>
+    <string name="out_santa">Natale</string>
+    <string name="out_party">Capodanno</string>
+    <string name="out_hearts">San Valentino</string>
+    <string name="out_bunny">Pasqua</string>
+    <string name="out_shades">Estate</string>
+    <string name="out_witch">Halloween</string>
+    <string name="day_eve">Buona vigilia!</string>
+    <string name="day_xmas">Buon Natale!</string>
+    <string name="day_last">Ultimo giorno dell’anno!</string>
+    <string name="day_new">Buon anno!</string>
+    <string name="day_love">Buon San Valentino!</string>
+    <string name="day_aug">Buon Ferragosto!</string>
+    <string name="day_witch">Dolcetto o scherzetto?</string>
+    <string name="day_easter">Buona Pasqua!</string>
+    <string name="look_x">Aspetto: %1$s</string>
+    <string name="about_why">Versione, novità e privacy</string>
+    <string name="on_title">Pip è attivo</string>
+    <string name="off_title">Ciao, sono Pip</string>
+    <string name="on_text">Tocca Pip, o trascinalo verso l’interno, per aprire il pannello. Tienilo premuto per spostarlo: al bordo fa capolino, altrove si vede intero.</string>
+    <string name="off_text">App, note, promemoria e calcoli a portata di dito. Provalo subito, o concedi i permessi per tenerlo sul bordo dello schermo.</string>
+    <string name="turn_off_pip">Disattiva Pip</string>
+    <string name="turn_on_pip">Attiva Pip</string>
+    <string name="try_pip">Prova Pip</string>
+    <string name="look">Aspetto</string>
+    <string name="app_icon">Icona dell’app</string>
+    <string name="outfits">Accessori</string>
+    <string name="automatic">Automatico</string>
+    <string name="none">Nessuno</string>
+    <string name="icon_x">Icona: %1$s</string>
+    <string name="outfit_x">Accessorio: %1$s</string>
+    <string name="habits_why">App per fascia oraria e contatti frequenti</string>
+    <string name="off">Disattivate</string>
+    <string name="open">Apri</string>
+    <string name="quick_why">Chiama con un tocco</string>
+    <string name="dictation">Dettatura</string>
+    <string name="dictation_why">Usa il servizio vocale del telefono</string>
+    <string name="revoke">Revoca</string>
+    <string name="thoughts_title">Messaggi di Pip</string>
+    <string name="thoughts_why">Un pensiero ogni uno o due giorni</string>
+    <string name="off_m">Disattivati</string>
+    <string name="turn_off">Disattiva</string>
+    <string name="turn_on">Attiva</string>
+    <string name="perm_overlay">Mostra sopra altre app</string>
+    <string name="perm_overlay_why">Tiene Pip sul bordo dello schermo</string>
+    <string name="perm_usage">Accesso ai dati di utilizzo</string>
+    <string name="perm_usage_why">Mostra le app recenti</string>
+    <string name="perm_notif">Notifiche</string>
+    <string name="perm_notif_why">Per promemoria e timer</string>
+    <string name="perm_contacts">Contatti</string>
+    <string name="perm_contacts_why">Facoltativo. Li aggiunge alla ricerca</string>
+    <string name="tile">Riquadro Impostazioni rapide</string>
+    <string name="tile_why">Apre Pip dalla tendina, senza permessi</string>
+    <string name="add">Aggiungi</string>
+    <string name="allow">Consenti</string>
+    <string name="blocked">Il permesso è bloccato?</string>
+    <string name="blocked_1">1.  Tocca «Consenti» qui sopra e prova ad attivarlo. Chiudi l’avviso che compare.</string>
+    <string name="blocked_2">2.  Apri le informazioni sull’app con il tasto qui sotto.</string>
+    <string name="blocked_3">3.  Tocca ⋮ in alto a destra, poi «Consenti impostazioni con restrizioni».</string>
+    <string name="blocked_4">4.  Torna qui e tocca di nuovo «Consenti».</string>
+    <string name="app_info">Apri informazioni app</string>
+    <string name="foot_voice">Pip non accede a internet. Solo la dettatura usa il servizio vocale del telefono.</string>
+    <string name="foot">Pip non accede a internet. I tuoi dati restano sul telefono.</string>
+    <string name="icon_smile">Sorriso</string>
+    <string name="icon_cub">Cucciolo</string>
+    <string name="icon_night">Notte</string>
+    <string name="icon_plush">Peluche</string>
+    <string name="mic_denied">Per dettare serve il microfono.</string>
+    <string name="lang_download">Sto scaricando la lingua. Riprova tra poco.</string>
+    <string name="not_understood">Non ho capito. Riprova.</string>
+    <string name="lang_missing">Lingua non disponibile su questo telefono.</string>
+    <string name="voice_net">La dettatura richiede una connessione.</string>
+    <string name="voice_mic">Il servizio vocale non può usare il microfono.</string>
+    <string name="notif_open">Tocca per aprire il pannello</string>
+    <string name="handle">Apri Pip. Tieni premuto per spostarlo</string>
+    <string name="ch_running">Timer in corso</string>
+    <string name="time_left">Tempo rimanente</string>
+    <string name="ch_reminders">Promemoria</string>
+    <string name="ch_timers">Timer e sveglie</string>
+    <string name="reminder">Promemoria</string>
+    <string name="time_up">Tempo scaduto</string>
+    <string name="rang">Ha suonato per un minuto</string>
+    <string name="snooze">Posticipa 10 min</string>
+    <string name="peak">Più attività tra le %1$s e le %2$s.</string>
+    <string name="habits_intro">Servono a suggerire l’app giusta al momento giusto. I dati restano su questo telefono.</string>
+    <string name="most_used">Più usate, ultimi 7 giorni</string>
+    <string name="few_data">Non ci sono ancora abbastanza dati.</string>
+    <string name="need_usage">Attiva l’accesso ai dati di utilizzo nelle impostazioni di Pip.</string>
+    <string name="rhythm">Durante la giornata</string>
+    <string name="rhythm_few">Servono ancora alcuni giorni di utilizzo.</string>
+    <string name="calls_why">Con il registro chiamate, Pip mette in evidenza chi senti più spesso. Il registro non viene copiato e resta sul telefono.</string>
+    <string name="calls_allow">Consenti accesso al registro</string>
+    <string name="calls_few">Poche chiamate negli ultimi 60 giorni.</string>
+    <string name="your_data">I tuoi dati</string>
+    <string name="habits_stop">Disattiva ed elimina i dati</string>
+    <string name="habits_start">Attiva i suggerimenti</string>
+    <string name="confirm_delete">Tocca di nuovo per eliminare</string>
+    <string name="delete_data">Elimina i dati</string>
+    <string name="chart_opens">Aperture per ora del giorno</string>
+    <string name="quick_empty">I contatti che aggiungi qui compaiono nel pannello.</string>
+    <string name="quick_help">Tocca un contatto per modificarlo, la freccia per spostarlo in alto.</string>
+    <string name="move_up">Sposta %1$s in alto</string>
+    <string name="remove_x">Rimuovi %1$s</string>
+    <string name="from_contacts">Scegli dai contatti</string>
+    <string name="type_number">Inserisci un numero</string>
+    <string name="quick_max">Puoi salvare fino a %1$d numeri.</string>
+    <string name="direct">Chiamata diretta</string>
+    <string name="direct_on">La chiamata parte al tocco</string>
+    <string name="direct_off">Apre il telefono con il numero già inserito</string>
+    <string name="contact_unreadable">Contatto non leggibile</string>
+    <string name="number_twice">Numero già presente</string>
+    <string name="number_bad">Numero non valido</string>
+    <string name="name">Nome</string>
+    <string name="number">Numero</string>
+    <string name="new_number">Nuovo numero</string>
+    <string name="torch_none">Torcia non disponibile.</string>
+    <string name="torch_is_on">Torcia accesa.</string>
+    <string name="torch_is_off">Torcia spenta.</string>
+    <string name="camera_busy">La fotocamera è in uso.</string>
+    <string name="torch_error">La torcia non risponde.</string>
+    <string name="cant_open">Impossibile aprire %1$s</string>
+    <string name="cant_open_it">Impossibile aprire</string>
+    <string name="close_game">Chiudi il gioco</string>
+    <string name="paused">Pausa</string>
+    <string name="resume">Tocca per riprendere</string>
+    <string name="g_catch">Acchiappa le fragole</string>
+    <string name="g_catch_how">Prendi la frutta, evita i peperoncini</string>
+    <string name="g_puff">Pioggia di coccole</string>
+    <string name="g_puff_how">Fai pace con i batuffoli imbronciati</string>
+    <string name="g_land">Paese Morbido</string>
+    <string name="g_land_how">Corri, salta, arriva al cuore</string>
+    <string name="g_munch">Fame di numeri</string>
+    <string name="g_munch_how">Unisci i numeri, trova la somma</string>
+    <string name="best">Record: %1$d</string>
+    <string name="catch_cd">Trascina Pip per prendere le fragole ed evitare i peperoncini</string>
+    <string name="hot">Piccante!</string>
+    <string name="catch_1">Trascina Pip sotto le fragole.</string>
+    <string name="catch_2">Tre peperoncini e la partita finisce.</string>
+    <string name="tap_play">Tocca per giocare</string>
+    <string name="new_best">Nuovo record</string>
+    <string name="game_over">Partita finita</string>
+    <string name="your_best">Il tuo miglior risultato finora.</string>
+    <string name="tap_again">Tocca per rigiocare</string>
+    <string name="puff_cd">Trascina Pip: i cuori partono da soli. Evita le lacrime.</string>
+    <string name="triple">Cuori tripli</string>
+    <string name="fast">Più veloce</string>
+    <string name="bubble">Bolla</string>
+    <string name="extra_heart">Un cuore in più</string>
+    <string name="pop">Pop!</string>
+    <string name="ouch">Ahi!</string>
+    <string name="wave">Ondata %1$d</string>
+    <string name="boss">Arriva il Nuvolone</string>
+    <string name="wave_reached">Hai raggiunto l’ondata %1$d.</string>
+    <string name="wave_best">Ondata %1$d. Record: %2$d</string>
+    <string name="puff_1">I batuffoli sono di cattivo umore.</string>
+    <string name="puff_2">Trascina Pip: i cuori partono da soli.</string>
+    <string name="puff_3">Evita le lacrime.</string>
+    <string name="land_mint">Prato di Menta</string>
+    <string name="land_sugar">Colline di Zucchero</string>
+    <string name="land_wool">Notte di Lana</string>
+    <string name="land_cream">Neve di Panna</string>
+    <string name="land_cd">Frecce a sinistra per muoverti, tasto a destra per saltare</string>
+    <string name="three_berries">+3 fragole</string>
+    <string name="super_cuddle">Super coccola</string>
+    <string name="cuddle">Coccola!</string>
+    <string name="retry">Di nuovo</string>
+    <string name="level">Livello %1$d</string>
+    <string name="level_done">Livello completato</string>
+    <string name="land_result">Livello %1$d, %2$d fragole.</string>
+    <string name="land_again">Tocca per riprovare il livello</string>
+    <string name="land_level">Livello %1$d: %2$s</string>
+    <string name="land_tip">Salta sui batuffoli, non sui ricci.</string>
+    <string name="hello_hungry">Ho una certa fame: batteria al %1$d%%.</string>
+    <string name="hello_asleep">Zzz… Dimmi pure.</string>
+    <string name="hello_charging">Uno spuntino di corrente. Dimmi.</string>
+    <string name="hello_morning">Buongiorno. Cosa ti serve?</string>
+    <string name="hello_day">Ciao. Cosa ti serve?</string>
+    <string name="hello_evening">Buonasera. Cosa ti serve?</string>
+    <string name="hello_feast">%1$s Cosa ti serve?</string>
+    <string name="about_tag">Un piccolo compagno per le cose di ogni giorno.</string>
+    <string name="version">Versione</string>
+    <string name="version_x">%1$s (build %2$d)</string>
+    <string name="developer_title">Sviluppatore</string>
+    <string name="updated">Ultimo aggiornamento</string>
+    <string name="language">Lingua</string>
+    <string name="language_name">Italiano</string>
+    <string name="whats_new">Novità</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_text">Pip non ha accesso a internet, non contiene pubblicità e non raccoglie statistiche. Se scegli il servizio vocale del telefono, solo l’audio della dettatura può essere inviato online da quel servizio. Note, promemoria e abitudini restano su questo telefono e si eliminano disinstallando l’app.</string>
+    <string name="licenses">Licenze open source</string>
+    <string name="licenses_text">Kotlin Standard Library\n© JetBrains s.r.o. e collaboratori\nApache License 2.0 · apache.org/licenses/LICENSE-2.0</string>
+    <string name="m_cd">Unisci i numeri vicini fino alla somma chiesta da Pip</string>
+    <string name="m_classic">Classica</string>
+    <string name="m_classic_how">Un minuto, e ogni piatto ne regala un po’</string>
+    <string name="m_daily">Sfida del giorno</string>
+    <string name="m_daily_how">Quindici piatti, una partita al giorno</string>
+    <string name="m_daily_done">%1$d punti oggi. Tocca per condividere</string>
+    <string name="m_calm">Senza fretta</string>
+    <string name="m_calm_how">Niente tempo, riprendi quando vuoi</string>
+    <string name="m_calm_saved">Livello %1$d, %2$d punti. Riprendi</string>
+    <string name="m_restart">Ricomincia da capo</string>
+    <string name="m_streak">Serie di %1$d giorni</string>
+    <string name="m_share">Fame di numeri, sfida del %1$s: %2$d punti. Tocca a te.</string>
+    <string name="m_learn">Come si gioca</string>
+    <string name="m_sound">Suoni</string>
+    <string name="m_on">Attivi</string>
+    <string name="m_off">Disattivati</string>
+    <string name="m_stats">Statistiche</string>
+    <string name="m_games">Partite</string>
+    <string name="m_dishes">Piatti</string>
+    <string name="m_longest">Percorso più lungo</string>
+    <string name="m_level">Livello massimo</string>
+    <string name="m_goals">Traguardi · %1$d di %2$d</string>
+    <string name="m_want">Ho fame di</string>
+    <string name="m_exact">In %1$d batuffoli</string>
+    <string name="m_gold">Piatto d’oro</string>
+    <string name="m_yum">%1$d, gnam!</string>
+    <string name="m_now">ora %1$d</string>
+    <string name="m_status">Livello %1$d</string>
+    <string name="m_series">Livello %1$d  ·  serie x%2$d</string>
+    <string name="m_dish">Piatto %1$d di %2$d</string>
+    <string name="m_nope">%1$d? No…</string>
+    <string name="m_count">Giusto, ma in %1$d</string>
+    <string name="m_burp">Burp! Livello %1$d</string>
+    <string name="m_star">Una stella</string>
+    <string name="m_twice">Un ×2</string>
+    <string name="m_skip_time">Cambio piatto: −4 s</string>
+    <string name="m_skip_points">Cambio piatto: −30</string>
+    <string name="m_skip">Cambio piatto</string>
+    <string name="m_hint">Aiuto · %1$d</string>
+    <string name="m_mix">Mescola · %1$d</string>
+    <string name="m_mixed">Mescolati</string>
+    <string name="pause">Pausa</string>
+    <string name="m_learn_1">Trascina il dito sui numeri\nche fanno la somma richiesta.</string>
+    <string name="m_learn_2">Vale in ogni direzione,\nanche in diagonale.</string>
+    <string name="m_learn_3">Con quattro batuffoli o più\nvinci un premio.</string>
+    <string name="m_result">%1$s, livello %2$d.</string>
+    <string name="m_path">Percorso più lungo: %1$d</string>
+    <string name="m_goal">Traguardo: %1$s</string>
+    <string name="m_daily_end">Sfida completata</string>
+    <string name="m_tomorrow">Domani ce n’è un’altra.</string>
+    <string name="tap_back">Tocca per tornare al menu</string>
+    <string name="g1">Primo boccone</string>
+    <string name="g1_how">Servi un piatto</string>
+    <string name="g2">Buona forchetta</string>
+    <string name="g2_how">Servi 100 piatti</string>
+    <string name="g3">Senza fondo</string>
+    <string name="g3_how">Servi 1.000 piatti</string>
+    <string name="g4">Lungo giro</string>
+    <string name="g4_how">Unisci cinque batuffoli</string>
+    <string name="g5">Serpentone</string>
+    <string name="g5_how">Unisci sette batuffoli</string>
+    <string name="g6">Senza respiro</string>
+    <string name="g6_how">Arriva alla serie x4</string>
+    <string name="g7">Pancia piena</string>
+    <string name="g7_how">Arriva al livello 5</string>
+    <string name="g8">Stomaco di ferro</string>
+    <string name="g8_how">Arriva al livello 10</string>
+    <string name="g9">Gusti raffinati</string>
+    <string name="g9_how">Servi 10 piatti d’oro in tempo</string>
+    <string name="g10">Più, meno, per</string>
+    <string name="g10_how">Usa un ×2 e un numero negativo insieme</string>
+    <string name="g11">Presente</string>
+    <string name="g11_how">Completa una sfida del giorno</string>
+    <string name="g12">Buona abitudine</string>
+    <string name="g12_how">Sette sfide in sette giorni</string>
+    <plurals name="calls"><item quantity="one">%d chiamata</item><item quantity="many">%d chiamate</item><item quantity="other">%d chiamate</item></plurals>
+    <plurals name="dishes"><item quantity="one">%d piatto</item><item quantity="many">%d piatti</item><item quantity="other">%d piatti</item></plurals>
+    <string-array name="cuddles">
+        <item>Hihi.</item>
+        <item>Ancora.</item>
+        <item>Proprio lì.</item>
+        <item>Potrei abituarmici.</item>
+    </string-array>
+    <string-array name="news">
+        <item>Pip resta acceso: se il telefono lo chiude, torna da solo.</item>
+        <item>La ricerca riconosce le app anche se sbagli a scrivere.</item>
+        <item>Nelle impostazioni trovi il motivo dell’ultima interruzione.</item>
+    </string-array>
+    <string-array name="thoughts">
+        <item>Passavo solo per un saluto.</item>
+        <item>Un bicchiere d’acqua? Ti aspetto qui.</item>
+        <item>Oggi mi sembri in forma.</item>
+        <item>Un respiro lungo. Ecco, così.</item>
+        <item>Se la giornata è storta, domani la raddrizziamo.</item>
+        <item>Un abbraccio piccolo, ma fatto bene.</item>
+        <item>Hai già fatto tanto, sai?</item>
+        <item>Due minuti di pausa. Offro io.</item>
+        <item>Si sta bene qui con te.</item>
+        <item>Su con la schiena. Perfetto.</item>
+        <item>Pensavo a una fragola. Poi a te.</item>
+        <item>Una cosa alla volta.</item>
+        <item>Se serve, sono qui sul bordo.</item>
+        <item>Ti voglio bene. Fine del messaggio.</item>
+        <item>Le notifiche possono aspettare. Tu no.</item>
+        <item>Bella giornata per una buona notizia.</item>
+    </string-array>
+    <string-array name="help">
+        <item>timer 10 min|Timer, anche «timer pasta 8»</item>
+        <item>sveglia 7:30|Sveglia</item>
+        <item>ricordami domani alle 9 di chiamare Anna|Promemoria</item>
+        <item>segna comprare il latte|Nota</item>
+        <item>18% di 240|Calcoli</item>
+        <item>5 miglia in km|Conversioni</item>
+        <item>quanti giorni a Pasqua|Conto alla rovescia</item>
+        <item>torcia|Accende e spegne la torcia</item>
+        <item>cerca ricetta tiramisù|Ricerca sul web</item>
+        <item>portami a Perugia|Indicazioni</item>
+        <item>chiama Anna|Chiamata</item>
+        <item>numeri rapidi|Contatti da chiamare con un tocco</item>
+        <item>abitudini|App e contatti più frequenti</item>
+        <item>testa o croce|Oppure «dado»</item>
+        <item>gioca|Oppure «coccole», «avventura», «matematica»</item>
+    </string-array>
+    <string name="perm_battery">Batteria senza restrizioni</string>
+    <string name="perm_battery_why">Evita che Android chiuda Pip quando non lo usi</string>
+    <string name="last_stop">Ultima interruzione</string>
+    <string name="stop_line">%1$s: %2$s</string>
+    <string name="stop_memory">memoria del telefono esaurita</string>
+    <string name="stop_error">errore di Pip</string>
+    <string name="stop_stuck">Pip non rispondeva</string>
+    <string name="stop_user">chiuso dal telefono o da te</string>
+    <string name="stop_system">chiuso dal sistema</string>
+    <string name="maybe">Forse cercavi…</string>
+    <string name="send">Invia</string>
+</resources>
