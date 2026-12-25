@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.12](https://github.com/asterd/pip/releases/latest/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.12](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -31,7 +31,7 @@ Pip non è sul Play Store, quindi Android chiede qualche conferma in più. I nom
 
 ### 1. Installa il file
 
-1. Dal telefono, scarica [`Pip.apk`](https://github.com/asterd/pip/releases/latest/download/Pip.apk) e aprilo.
+1. Dal telefono, scarica [`Pip.apk`](https://github.com/asterd/pip/raw/main/download/Pip.apk) e aprilo.
 2. Se Android blocca l'installazione, tocca **Impostazioni** nell'avviso e attiva **Consenti da questa origine** per il browser o il gestore file che stai usando.
 3. Torna indietro e tocca **Installa**. Se Play Protect segnala un'app sconosciuta, puoi farla analizzare prima di continuare.
 4. A installazione finita, disattiva di nuovo **Consenti da questa origine**.
