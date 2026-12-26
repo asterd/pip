@@ -49,18 +49,21 @@ class SceneTest : Screens() {
         touch(0, 700f); for (i in 1..12) touch(2, 700f - i * 45); look(root, "s-scorre"); touch(1, 160f); calm(); has("Galassia"); org.junit.Assert.assertEquals("Resta una scena sola", 1, (0 until stage.childCount).count { stage.getChildAt(it) is SceneView })
         // Un accenno torna indietro; un tocco fa un'onda.
         touch(0, 400f); touch(2, 370f); touch(2, 350f); for (i in 1..9) touch(2, 350f); touch(1, 350f); calm(); has("Galassia"); touch(0, 300f); touch(1, 300f)
-        // Due posti, ognuno col suo stato e il suo "Rimuovi".
-        val none = { org.junit.Assert.assertTrue(find(root, "Pannello: Rimuovi") == null && find(root, "Schermate di Pip: Rimuovi") == null) }; none()
-        tap("Pannello: Usa"); org.junit.Assert.assertEquals(Scene.GALAXY, Scene.of(a, Scene.PANEL)); org.junit.Assert.assertNull(Scene.of(a, Scene.APP)); has("In uso"); look(root, "s-inuso")
-        tap("Schermate di Pip: Usa"); org.junit.Assert.assertEquals(Scene.GALAXY, Scene.of(a, Scene.APP)); tap("Neon"); calm(); has("Un tramonto anni Ottanta"); look(root, "s-altro")
-        tap("Pannello: Rimuovi"); org.junit.Assert.assertNull(Scene.of(a, Scene.PANEL)); org.junit.Assert.assertEquals(Scene.GALAXY, Scene.of(a, Scene.APP)); tap("Schermate di Pip: Rimuovi"); org.junit.Assert.assertNull(Scene.of(a, Scene.APP)); none(); tap("Galassia"); calm(); has("Una spirale che gira piano")
-        tap("Sfondo precedente"); calm(); has(a.getString(R.string.scene_aurora_how)); tap("Sfondo precedente"); calm(); has("Resta solo su questo telefono"); has("Scegli una foto"); assertTrue(find(root, "Pannello: Usa") == null); look(root, "s-foto")
+        // "Tutto Pip" vale anche per il pannello; il pannello può poi essere diverso.
+        fun at(app: Scene?, panel: Scene?) { org.junit.Assert.assertEquals(app, Scene.of(a, Scene.APP)); org.junit.Assert.assertEquals(panel, Scene.of(a, Scene.PANEL)) }
+        val none = { org.junit.Assert.assertTrue(find(root, "Tutto Pip: Rimuovi") == null && find(root, "Solo il pannello: Rimuovi") == null) }; none()
+        tap("Tutto Pip: Usa"); at(Scene.GALAXY, Scene.GALAXY); has("In uso"); look(root, "s-inuso"); tap("Neon"); calm(); has("Un tramonto anni Ottanta")
+        tap("Solo il pannello: Usa"); at(Scene.GALAXY, Scene.NEON); look(root, "s-altro"); tap("Tutto Pip: Rimuovi"); at(null, Scene.NEON); tap("Solo il pannello: Rimuovi"); at(null, null); none()
+        tap("Tutto Pip: Usa"); tap("Tutto Pip: Rimuovi"); at(null, null); none(); tap("Tutto Pip: Usa"); tap("Solo il pannello: Rimuovi"); at(Scene.NEON, null); has("Tutto Pip: Usa"); tap("Tutto Pip: Rimuovi"); at(null, null); tap("Galassia"); calm(); has("Una spirale che gira piano")
+        // Chi arriva dalla 0.21 con lo sfondo solo sulle schermate lo ritrova nel pannello, una volta sola.
+        val pr = a.getSharedPreferences("pip", 0); pr.edit().remove("sceneAll").putString(Scene.APP, "SEA").apply(); Scene.spread(a); at(Scene.SEA, Scene.SEA); Scene.choose(a, Scene.PANEL, null); Scene.spread(a); at(Scene.SEA, null); Scene.choose(a, Scene.APP, null); at(null, null)
+        tap("Sfondo precedente"); calm(); has(a.getString(R.string.scene_aurora_how)); tap("Sfondo precedente"); calm(); has("Resta solo su questo telefono"); has("Scegli una foto"); assertTrue(find(root, "Tutto Pip: Usa") == null); look(root, "s-foto")
         // Un file che non si apre si dice, senza perdere quello che c'era.
         SceneActivity::class.java.getDeclaredMethod("take", android.net.Uri::class.java).apply { isAccessible = true }.invoke(a, android.net.Uri.fromFile(File(a.cacheDir, "manca.jpg"))); Thread.sleep(400); calm()
         org.junit.Assert.assertEquals("Impossibile aprire questa foto.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast()); has("Scegli una foto")
         // Una foto larga riempie lo schermo senza deformarsi.
         val b = Bitmap.createBitmap(1600, 900, Bitmap.Config.ARGB_8888); android.graphics.Canvas(b).apply { drawColor(-0xff6634); drawCircle(800f, 300f, 160f, android.graphics.Paint().apply { color = -0x3400 }) }; Scene.file(a).outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }; c.pause().resume(); calm()
-        has("Cambia foto"); has("Pannello: Usa"); look(root, "s-foto2"); c.pause().stop().destroy()
+        has("Cambia foto"); has("Tutto Pip: Usa"); look(root, "s-foto2"); c.pause().stop().destroy()
     }
 
     /** Le altre schermate di Pip con lo sfondo: si leggono, e dalle impostazioni si toglie. */

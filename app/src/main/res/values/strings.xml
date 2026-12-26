@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>Everything responds the moment you touch it, and the panel follows the speed of your finger.</item>
-        <item>The panel changes height smoothly as you search or go back.</item>
-        <item>Tidier settings, with a single highlighted button per screen.</item>
+        <item>The background you choose for “All of Pip” now covers the panel that opens when you tap Pip.</item>
+        <item>Want the panel to look different? Use “Panel only”.</item>
+        <item>“Remove” on “All of Pip” clears the background from both.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>
@@ -521,7 +521,7 @@
     <string name="scene_photo">Your photo</string>
     <string name="scene_photo_how">Stays on this phone only</string>
     <string name="scenes">Backgrounds</string>
-    <string name="scenes_why">Choose a background for the panel and for Pip’s screens</string>
+    <string name="scenes_why">Choose a background for the panel and the other screens</string>
     <string name="scene_pick">Choose a photo</string>
     <string name="scene_change">Change photo</string>
     <string name="scene_bad_photo">Couldn’t open this photo.</string>
@@ -543,8 +543,8 @@
     <string name="scene_woods_how">Light through the trees and fireflies</string>
     <string name="scene_paper">Paper</string>
     <string name="scene_paper_how">Waves of coloured paper</string>
-    <string name="bg_panel">Panel</string>
-    <string name="bg_app">Pip’s screens</string>
+    <string name="bg_panel">Panel only</string>
+    <string name="bg_app">All of Pip</string>
     <string name="bg_none">No background</string>
     <string name="bg_use">Use</string>
     <string name="bg_used">In use</string>

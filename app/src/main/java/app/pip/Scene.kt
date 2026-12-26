@@ -41,11 +41,20 @@ enum class Scene(val title: Int, val how: Int, val top: Int, val mid: Int, val l
     val veil get() = when (this) { PAPER -> 0x80000000.toInt(); PETALS, CLOUDS, PHOTO, HILLS -> 0x59000000; else -> 0x33000000 }
 
     companion object {
-        /** Dove si usa uno sfondo: il pannello o le altre schermate di Pip. */
+        /** Dove si usa uno sfondo: tutto Pip, cioè schermate e pannello, oppure solo il pannello. */
         const val PANEL = "scene"; const val APP = "sceneApp"
         private fun prefs(c: Context) = c.getSharedPreferences("pip", Context.MODE_PRIVATE)
         fun of(c: Context, place: String): Scene? = prefs(c).getString(place, null)?.let { n -> entries.firstOrNull { it.name == n } }
-        fun choose(c: Context, place: String, s: Scene?) = prefs(c).edit().putString(place, s?.name).apply()
+        /** Quello di tutto Pip vale anche per il pannello. Togliendolo, resta solo un pannello scelto diverso. */
+        fun choose(c: Context, place: String, s: Scene?) {
+            val e = prefs(c).edit().putString(place, s?.name).putBoolean("sceneAll", true)
+            if (place == APP && (s != null || of(c, PANEL) == of(c, APP))) e.putString(PANEL, s?.name)
+            e.apply()
+        }
+        /** Già in uso qui, pannello compreso. */
+        fun used(c: Context, place: String, s: Scene) = of(c, place) == s && of(c, PANEL) == s
+        /** Prima della 0.22 lo sfondo delle schermate non arrivava al pannello: si porta una volta sola. */
+        fun spread(c: Context) { if (!prefs(c).getBoolean("sceneAll", false)) prefs(c).edit().putBoolean("sceneAll", true).apply { if (of(c, PANEL) == null) of(c, APP)?.let { putString(PANEL, it.name) } }.apply() }
         fun file(c: Context) = File(c.filesDir, "sfondo.jpg")
         fun hasPhoto(c: Context) = file(c).length() > 0
         fun asked(q: String) = Regex("^(gli |the |cambia |change |set )?(sfond[oi]|wallpapers?|backgrounds?)( .*)?$").matches(q.trim().lowercase())

@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.21](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.22](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -23,12 +23,12 @@ Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocch
 
 ![I quattordici sfondi animati di Pip](docs/sfondi.png)
 
-Quattordici scene animate, calcolate dalla scheda grafica, oppure una tua foto, che resta sul telefono. Si scelgono separatamente per due posti:
+Quattordici scene animate, calcolate dalla scheda grafica, oppure una tua foto, che resta sul telefono. Si possono usare in due modi:
 
-- **Pannello:** dietro e attraverso la scheda che si apre con Pip.
-- **Schermate di Pip:** impostazioni, giochi, abitudini, numeri rapidi e informazioni.
+- **Tutto Pip:** il pannello che si apre toccando Pip, le impostazioni, il menu dei giochi, le abitudini, i numeri rapidi e le informazioni.
+- **Solo il pannello:** per averlo diverso dal resto.
 
-La galleria si apre dalle impostazioni o scrivendo `sfondi`. Per togliere uno sfondo c'è **Rimuovi** accanto a ogni posto, sia nella galleria sia nelle impostazioni. Lo sfondo del telefono non viene mai modificato. Le scene si muovono da Android 13 in su; su Android 12 diventano sfumature.
+La galleria si apre dalle impostazioni o scrivendo `sfondi`. Per togliere uno sfondo c'è **Rimuovi** accanto a ogni voce, sia nella galleria sia nelle impostazioni. Lo sfondo del telefono non viene mai modificato. Le scene si muovono da Android 13 in su; su Android 12 diventano sfumature.
 
 ### Movimento
 
@@ -108,9 +108,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.21:
+SHA-256 di `Pip.apk` 0.22:
 
-    400772d0c9725f955f86fc1fcb5b7e5aee36bac462455472dc7d5cadd9fc1db6
+    5cf4b1907d5cb1428fdc173a053cb6e97989a267f777e853577cbdac5f98866f
 
 ## Compilare
 

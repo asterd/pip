@@ -41,7 +41,7 @@ class SceneActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); p = Palette(this, Palette.Look.GLASS); window.setDecorFitsSystemWindows(false)
-        at = (b?.getInt("at") ?: (Scene.of(this, intent.getStringExtra("place") ?: Scene.PANEL) ?: Scene.of(this, Scene.APP) ?: Scene.of(this, Scene.PANEL))?.ordinal ?: 0).coerceIn(all.indices)
+        at = (b?.getInt("at") ?: (Scene.of(this, intent.getStringExtra("place") ?: Scene.APP) ?: Scene.of(this, Scene.APP) ?: Scene.of(this, Scene.PANEL))?.ordinal ?: 0).coerceIn(all.indices)
         now = SceneView(this, all[at]); stage = Stage(); stage.addView(now)
         val foot = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
         pip = PipView(this).apply { setOnClickListener { cuddle() } }; pip.translationZ = 1f
@@ -87,7 +87,7 @@ class SceneActivity : Activity() {
         fresh = false; reel.post { val v = strip.getChildAt(at); reel.smoothScrollTo(v.left + v.width / 2 - reel.width / 2 + dp(20), 0) }
         buttons.removeAllViews(); buttons.setPadding(dp(12), 0, dp(12), 0)
         // Ogni posto ha la sua riga: si vede cosa c'è adesso, e si toglie da lì senza doverlo cercare.
-        if (has) for ((n, place) in listOf(Scene.PANEL, Scene.APP).withIndex()) { val used = Scene.of(this, place) == s
+        if (has) for ((n, place) in listOf(Scene.APP, Scene.PANEL).withIndex()) { val used = Scene.used(this, place, s)
             buttons.addView(placeRow(p, place, tr(if (used) R.string.bg_used else R.string.bg_use), !used, { Scene.choose(this, place, null); fill() }) { Scene.choose(this, place, s); pip.react(PipView.Mood.HAPPY, 2f); fill() }, wide(if (n == 0) 0 else 8)) }
         if (s == Scene.PHOTO) buttons.addView(button(tr(if (has) R.string.scene_change else R.string.scene_pick), !has) { pick() }, wide(if (has) 8 else 0))
     }

@@ -362,9 +362,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Ogni cosa risponde appena la tocchi, e il pannello segue la velocità del dito.</item>
-        <item>Il pannello cambia altezza senza scatti mentre cerchi o torni indietro.</item>
-        <item>Impostazioni più ordinate, con un solo pulsante in evidenza per schermata.</item>
+        <item>Lo sfondo scelto per «Tutto Pip» vale anche per il pannello che si apre toccando Pip.</item>
+        <item>Se vuoi un pannello diverso dal resto, usa «Solo il pannello».</item>
+        <item>«Rimuovi» su «Tutto Pip» toglie lo sfondo da entrambi.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>
@@ -520,7 +520,7 @@
     <string name="scene_photo">La tua foto</string>
     <string name="scene_photo_how">Resta solo su questo telefono</string>
     <string name="scenes">Sfondi</string>
-    <string name="scenes_why">Scegli lo sfondo del pannello e delle schermate di Pip</string>
+    <string name="scenes_why">Scegli lo sfondo del pannello e delle altre schermate</string>
     <string name="scene_pick">Scegli una foto</string>
     <string name="scene_change">Cambia foto</string>
     <string name="scene_bad_photo">Impossibile aprire questa foto.</string>
@@ -542,8 +542,8 @@
     <string name="scene_woods_how">Luce tra gli alberi e lucciole</string>
     <string name="scene_paper">Carta</string>
     <string name="scene_paper_how">Onde di carta colorata</string>
-    <string name="bg_panel">Pannello</string>
-    <string name="bg_app">Schermate di Pip</string>
+    <string name="bg_panel">Solo il pannello</string>
+    <string name="bg_app">Tutto Pip</string>
     <string name="bg_none">Nessuno sfondo</string>
     <string name="bg_use">Usa</string>
     <string name="bg_used">In uso</string>

@@ -97,7 +97,7 @@ class SettingsActivity : Activity() {
             }
         }, space(10))
         column.addView(label(tr(R.string.scenes), 16f, p.text, true), space(26))
-        for ((n, place) in listOf(Scene.PANEL, Scene.APP).withIndex()) column.addView(placeRow(p, place, tr(if (Scene.of(this, place) == null) R.string.bg_choose else R.string.bg_change), true, {
+        for ((n, place) in listOf(Scene.APP, Scene.PANEL).withIndex()) column.addView(placeRow(p, place, tr(if (Scene.of(this, place) == null) R.string.bg_choose else R.string.bg_change), true, {
             Scene.choose(this, place, null); if (place == Scene.APP) recreate() else render()
         }, false) { startActivity(Intent(this, SceneActivity::class.java).putExtra("place", place)) }, space(if (n == 0) 10 else 8))
         column.addView(label(tr(R.string.app_icon), 16f, p.text, true), space(26))
