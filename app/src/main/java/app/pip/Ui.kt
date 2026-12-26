@@ -1,12 +1,10 @@
 package app.pip
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.widget.TextView
 
@@ -41,7 +39,7 @@ fun Context.dp(v: Int) = (v * resources.displayMetrics.density + .5f).toInt()
 fun round(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radius }
 
 fun tappable(ripple: Int, radius: Float, content: Drawable? = null): Drawable =
-    RippleDrawable(ColorStateList.valueOf(ripple), content, round(-1, radius))
+    Press(ripple, content, round(-1, radius))
 
 fun Context.label(s: CharSequence, size: Float, color: Int, medium: Boolean = false) = TextView(this).apply {
     text = s; textSize = size; setTextColor(color); includeFontPadding = false

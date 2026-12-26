@@ -168,11 +168,11 @@ class SceneActivity : Activity() {
 }
 
 /** Una riga per ogni posto: nome, sfondo attuale, "Rimuovi" se ce n'è uno, e l'azione principale. */
-fun Activity.placeRow(p: Palette, place: String, verb: String, able: Boolean, remove: () -> Unit, act: () -> Unit) = LinearLayout(this).apply {
+fun Activity.placeRow(p: Palette, place: String, verb: String, able: Boolean, remove: () -> Unit, main: Boolean = true, act: () -> Unit) = LinearLayout(this).apply {
     val now = Scene.of(context, place); val name = tr(if (place == Scene.PANEL) R.string.bg_panel else R.string.bg_app)
     gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(60); setPadding(dp(14), dp(6), dp(6), dp(6)); background = round(p.field, dp(20f))
     addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; addView(label(name, 15f, p.text, true)); addView(label(tr(now?.title ?: R.string.bg_none), 13f, p.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) }) }, LinearLayout.LayoutParams(0, -2, 1f))
-    fun key(s: String, color: Int, back: Int?, on: () -> Unit) = addView(label(s, 14f, color, true).apply { gravity = Gravity.CENTER; minimumHeight = dp(48); minimumWidth = dp(64); pad(12, 0); background = tappable(p.ripple, dp(16f), back?.let { round(it, dp(16f)) }); contentDescription = "$name: $s"; setOnClickListener { on() } })
-    if (now != null) key(tr(R.string.bg_remove), p.accentText, null, remove)
-    if (able) key(verb, 0xFF1B1310.toInt(), ACCENT, act) else addView(label(verb, 14f, p.muted, true).apply { gravity = Gravity.CENTER; minimumHeight = dp(48); minimumWidth = dp(64); pad(12, 0) })
+    fun key(s: String, color: Int, back: Int?, on: () -> Unit) = addView(label(s, 14f, color, true).apply { gravity = Gravity.CENTER; minimumHeight = dp(48); minimumWidth = dp(64); pad(12, 0); background = tappable(p.ripple, dp(14f), back?.let { round(it, dp(14f)) }); contentDescription = "$name: $s"; setOnClickListener { on() } })
+    if (now != null) key(tr(R.string.bg_remove), if (main) p.accentText else p.muted, null, remove)
+    if (able) key(verb, if (main) 0xFF1B1310.toInt() else p.text, if (main) ACCENT else p.ripple, act) else addView(label(verb, 14f, p.muted, true).apply { gravity = Gravity.CENTER; minimumHeight = dp(48); minimumWidth = dp(64); pad(12, 0) })
 }

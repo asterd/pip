@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.20](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.21](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -29,6 +29,12 @@ Quattordici scene animate, calcolate dalla scheda grafica, oppure una tua foto, 
 - **Schermate di Pip:** impostazioni, giochi, abitudini, numeri rapidi e informazioni.
 
 La galleria si apre dalle impostazioni o scrivendo `sfondi`. Per togliere uno sfondo c'è **Rimuovi** accanto a ogni posto, sia nella galleria sia nelle impostazioni. Lo sfondo del telefono non viene mai modificato. Le scene si muovono da Android 13 in su; su Android 12 diventano sfumature.
+
+### Movimento
+
+Ogni cosa si abbassa appena la tocchi. Il pannello eredita la velocità del dito e si può fermare o invertire a metà strada; quando cambia contenuto, il bordo lo segue senza saltare. Mentre scrivi i risultati compaiono subito, senza animazioni. Con *Rimuovi animazioni* attivo in Android, tutto cambia all'istante.
+
+Le regole vengono dallo studio di guide aperte sul design delle interfacce: [emilkowalski/skills](https://github.com/emilkowalski/skills), [tactile-design](https://github.com/kosta4a/tactile-design), [genjutsu](https://github.com/AThevon/genjutsu), [impeccable](https://github.com/pbakaus/impeccable), [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) e [anti-slop](https://github.com/miqdadbadjuber/anti-slop). Nessun loro codice è incluso.
 
 ### Cinque giochi
 
@@ -102,9 +108,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.20:
+SHA-256 di `Pip.apk` 0.21:
 
-    226812858b37e97c6dbd791336c91dbcd5a0118c9c0b4dd33cc838e70658e149
+    400772d0c9725f955f86fc1fcb5b7e5aee36bac462455472dc7d5cadd9fc1db6
 
 ## Compilare
 
@@ -131,5 +137,6 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Sling*`, `Munch*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
 | `Castles` | I 24 castelli, costruiti a mano |
 | `Reach`, `Clip` | Lettere sotto al pollice; cosa fare di un testo copiato |
+| `Motion` | Molle, risposta al tocco, comparsa delle schermate |
 | `Scene`, `Shaders`, `SceneActivity` | Sfondi: disegno e galleria |
 | `Solid` | Fisica 3D dei castelli: urti, attrito, pile |

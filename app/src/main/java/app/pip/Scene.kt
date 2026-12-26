@@ -54,6 +54,7 @@ enum class Scene(val title: Int, val how: Int, val top: Int, val mid: Int, val l
 
 /** Mette lo sfondo scelto dietro a una schermata di Pip. Senza sfondo la schermata resta com'è. */
 fun android.app.Activity.backed(v: View): View {
+    ((v as? android.widget.ScrollView)?.getChildAt(0) as? android.view.ViewGroup)?.arrive()
     val s = Scene.of(this, Scene.APP) ?: return v; window.setDecorFitsSystemWindows(false)
     return android.widget.FrameLayout(this).apply { addView(SceneView(context, s, if (s.moves) 0x8C000000.toInt() else 0xA6000000.toInt())); addView(v, android.widget.FrameLayout.LayoutParams(-1, -1)) }
 }

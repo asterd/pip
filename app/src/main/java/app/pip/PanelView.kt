@@ -113,17 +113,24 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> return true
-                MotionEvent.ACTION_MOVE -> { watch(e, false); if (!drag && abs(e.rawY - y0) > slop) { drag = true; grab() }; if (drag) pull(from - (e.rawY - y0) / maxOf(1, room - low, context.dp(80)), from == 0f) }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (drag) { speed?.computeCurrentVelocity(1000); release(speed?.yVelocity ?: 0f) }; drag = false; speed?.recycle(); speed = null }
+                MotionEvent.ACTION_MOVE -> { watch(e, false); if (!drag && abs(e.rawY - y0) > slop) { drag = true; grab() }; if (drag) follow(e) }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (drag) { watch(e, false); if (e.actionMasked == MotionEvent.ACTION_UP) follow(e); speed?.computeCurrentVelocity(1000); release(speed?.yVelocity ?: 0f) }; drag = false; speed?.recycle(); speed = null }
             }
             return true
         }
-        private fun grab() { rising?.cancel(); from = if (home) up else 0f; parent.requestDisallowInterceptTouchEvent(true) }
+        private fun follow(e: MotionEvent) = pull(from - (e.rawY - y0) / span, from <= 0f)
+        private fun grab() { rise.stop(); from = if (home) rise.value else 0f; parent.requestDisallowInterceptTouchEvent(true) }
         // In coordinate dello schermo: la scheda si muove sotto al dito e falserebbe la velocità.
         private fun watch(e: MotionEvent, fresh: Boolean) { if (fresh) { speed?.recycle(); speed = null }; val v = speed ?: android.view.VelocityTracker.obtain().also { speed = it }; val m = MotionEvent.obtain(e); m.setLocation(e.rawX, e.rawY); v.addMovement(m); m.recycle() }
     }
     private val handle = ImageView(ctx)
-    private var rising: android.animation.ValueAnimator? = null
+    /** Altezza inseguita dal dito e dalla molla: oltre 1 e sotto 0 la scheda cede un po' e torna. */
+    private val rise = Glide(.34f, .76f) { place(it) }
+    /** La scheda cambia altezza secondo il contenuto: il bordo superiore la insegue invece di saltare. */
+    private val slab = Slab(p.card, ctx.dp(28f))
+    private val grow = Glide(.3f, 1f, .5f) { g -> slab.cut = g; head.translationY = g; handle.translationY = g; deck.clipBounds = if (g > 0) android.graphics.Rect(0, (g + handle.height - deck.top).toInt().coerceAtLeast(0), deck.width, deck.height) else null }
+    private var leaving = false; private var led = false; private var foot = 0
+    private val head = LinearLayout(ctx)
     /** Schermata iniziale, quella che si può alzare. */
     private var home = false
     /** Testo copiato o condiviso su cui scegliere cosa fare, e app di cui si vedono le opzioni. */
@@ -151,7 +158,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         setOnClickListener { close() }
         contentDescription = tr(R.string.close_pip)
 
-        val head = LinearLayout(ctx).apply {
+        head.apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(pip, LinearLayout.LayoutParams(ctx.dp(128), ctx.dp(120)))
             pip.setOnClickListener { cuddle() }
@@ -161,26 +168,32 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                 true
             }
             says.maxLines = 4
+            says.addTextChangedListener(object : TextWatcher {
+                private var was = ""
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { was = s.toString() }
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) { if (Motion.on && says.isAttachedToWindow && s.toString() != was) { says.animate().cancel(); says.alpha = .2f; says.translationY = ctx.dp(5f); says.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(Motion.out).start() } }
+            })
             says.accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
             petting()
-            addView(says, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = ctx.dp(8); marginEnd = ctx.dp(8) })
+            addView(says, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = ctx.dp(6); marginEnd = ctx.dp(6) })
             fun round(icon: Int, name: String, act: () -> Unit) = addView(ImageView(ctx).apply {
                 setImageResource(icon); imageTintList = ColorStateList.valueOf(Color.WHITE); scaleType = ImageView.ScaleType.CENTER
                 background = tappable(0x33FFFFFF, ctx.dp(24f), round(0x26FFFFFF, ctx.dp(24f))); contentDescription = name
                 setOnClickListener { act() }
-            }, LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46)).apply { marginEnd = ctx.dp(8) })
+            }, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply { marginEnd = ctx.dp(8) })
             round(R.drawable.ic_play, tr(R.string.games)) { play() }
             round(R.drawable.ic_tune, tr(R.string.settings)) { settings() }
         }
         card.apply {
             orientation = LinearLayout.VERTICAL; clipChildren = false
-            background = round(p.card, ctx.dp(28f)); clipToPadding = false
+            background = slab; clipToPadding = false
             isClickable = true
             setPadding(ctx.dp(12), 0, ctx.dp(12), ctx.dp(12))
         }
         handle.apply { setImageDrawable(round(p.muted and 0xFFFFFF or (0x66 shl 24), ctx.dp(3f)).apply { setSize(ctx.dp(36), ctx.dp(5)) }); scaleType = ImageView.ScaleType.CENTER; setOnClickListener { settle(if (up < .5f) 1f else 0f) } }
         card.addView(handle, LinearLayout.LayoutParams(ctx.dp(120), ctx.dp(28)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        scroll.isVerticalScrollBarEnabled = false
+        scroll.isVerticalScrollBarEnabled = false; scroll.isVerticalFadingEdgeEnabled = true; scroll.setFadingEdgeLength(ctx.dp(18))
         scroll.addView(list)
         deck.addView(scroll, LayoutParams(match, match)); deck.addView(reach, LayoutParams(match, match))
         crumb.apply { gravity = Gravity.CENTER_VERTICAL; pad(12, 0); compoundDrawablePadding = ctx.dp(8); val a = ctx.getDrawable(R.drawable.ic_back)!!.mutate(); a.setTint(p.accentText); a.setBounds(0, 0, ctx.dp(20), ctx.dp(20)); setCompoundDrawablesRelative(a, null, null, null); background = tappable(p.ripple, ctx.dp(18f), round(p.field, ctx.dp(18f))); visibility = GONE; setOnClickListener { reach.hide() } }
@@ -197,6 +210,11 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         head.clipChildren = false
         head.outlineProvider = null
         sheet.clipChildren = false; clipChildren = false
+        card.addOnLayoutChangeListener { _, _, _, _, _, _, t, _, b ->
+            // Se la guida il dito, o se è la tastiera a spostare tutto, il bordo è già dove deve stare.
+            val d = card.height - (b - t); if (d == 0 || b == t) return@addOnLayoutChangeListener
+            if (led || rise.running || closing || !Motion.on || !isAttachedToWindow || sheet.alpha < 1f || sheet.bottom != foot) grow.snap(0f) else { val v = grow.velocity; grow.snap(grow.value + d); grow.to(0f, v) }
+        }
         addView(sheet, LayoutParams(min(ctx.resources.displayMetrics.widthPixels - ctx.dp(20), ctx.dp(480)), wrap, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         render()
     }
@@ -204,27 +222,29 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     // ---- Altezza ----
 
     /** Lo sfondo passa anche sotto alle barre di sistema. */
-    override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(c, l, t, r, b); scenery?.fill(r - l, b - t) }
+    override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(c, l, t, r, b); scenery?.fill(r - l, b - t); led = false; foot = sheet.bottom }
     override fun onMeasure(w: Int, h: Int) { avail = MeasureSpec.getSize(h) - paddingTop - paddingBottom; super.onMeasure(w, h) }
 
     private fun raise(v: Float) {
-        val n = v.coerceIn(0f, 1f); if (n == up) return; val more = up == 0f; up = n
+        val n = v.coerceIn(0f, 1f); if (n == up) return; led = true; val more = up == 0f; up = n
         if ((more || n == 0f) && home) render() else deck.requestLayout()
         if (n == 1f || n == 0f) name()
     }
     private fun name() { handle.contentDescription = tr(if (up < .5f) R.string.raise_panel else R.string.lower_panel) }
     /** Il dito trascina la scheda. Un passo alla volta: da alzata si abbassa soltanto, da bassa scivola via. */
-    private fun pull(v: Float, away: Boolean) { raise(v); sheet.translationY = if (v < 0 && away) -v * maxOf(1, room - low, context.dp(80)) else 0f }
+    private val span get() = maxOf(1, room - low, context.dp(80)).toFloat()
+    private fun pull(v: Float, away: Boolean) { leaving = away; sheet.animate().cancel(); rise.snap(if (v > 1f) 1f + Motion.rubber((v - 1f) * span, room.toFloat()) / span else if (v < 0f && !away) -Motion.rubber(-v * span, room.toFloat()) / span else v) }
+    private fun place(v: Float) { raise(v); sheet.translationY = if (v < 0f) -v * span else if (v > 1f) (1f - v) * span else 0f }
     private fun release(v: Float) {
         val fast = context.dp(500f); val y = sheet.translationY
-        if (y > context.dp(90f) || y > 0 && v > fast) { close(); return }
-        if (y > 0) sheet.animate().translationY(0f).setDuration(200).setInterpolator(ease).start()
-        if (up > 0) settle(if (v < -fast) 1f else if (v > fast) 0f else if (up > .4f) 1f else 0f)
+        if (leaving && (y > context.dp(90f) || y > 0 && v > fast)) { close(); return }
+        // Conta dove il gesto stava andando, non solo dove si è fermato.
+        settle(if (home && (if (abs(v) > fast) v < 0 else up - Motion.glide(v) / span > .45f)) 1f else 0f, -v / span)
     }
-    private fun settle(to: Float) {
-        rising?.cancel(); if (to == up) return; if (to == 0f) scroll.smoothScrollTo(0, 0) else hush()
-        rising = android.animation.ValueAnimator.ofFloat(up, to).apply { duration = 280; interpolator = ease; addUpdateListener { raise(it.animatedValue as Float) }; start() }
-        handle.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    private fun settle(to: Float, v: Float = rise.velocity) {
+        if (to == rise.value) { rise.stop(); return }; if (to == 0f) scroll.smoothScrollTo(0, 0) else hush()
+        rise.to(to, v)
+        if (to != up) handle.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
     private fun hush() = context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
     private fun mark(k: String) = context.getSharedPreferences("pip", Context.MODE_PRIVATE).edit().putBoolean(k, true).apply()
@@ -251,7 +271,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         }, LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
     }
     /** Propone cosa fare con un testo: copiato, condiviso da un'altra app o preso da una nota. */
-    fun offer(t: String) { input.setText(""); note = null; menu = null; help = false; clip = t.take(4000); render(); scroll.scrollTo(0, 0) }
+    fun offer(t: String) { input.setText(""); note = null; menu = null; help = false; clip = t.take(4000); render(); scroll.scrollTo(0, 0); list.turn(1) }
     private fun clipRows(t: String) {
         pip.mood(PipView.Mood.READING); says.text = tr(R.string.clip_ask); val now = LocalDateTime.now()
         list.addView(context.label(t.trim(), 15f, p.muted).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(context.dp(3f), 1f); setPadding(context.dp(10), 0, context.dp(10), context.dp(12)) })
@@ -322,7 +342,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     private fun field() = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = round(p.field, context.dp(20f))
+        background = round(p.field, context.dp(16f))
         minimumHeight = context.dp(54)
         addView(lead.apply { scaleType = ImageView.ScaleType.CENTER; background = tappable(p.ripple, context.dp(20f)) }, LinearLayout.LayoutParams(context.dp(48), context.dp(48)).apply { marginStart = context.dp(3) })
         input.apply {
@@ -514,12 +534,12 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     }
 
     private var help = false; private var tried = false
-    private fun showHelp(on: Boolean) { help = on; tried = false; input.setText(""); if (on) context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0); render(); scroll.scrollTo(0, 0) }
+    private fun showHelp(on: Boolean) { help = on; tried = false; input.setText(""); if (on) context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0); render(); scroll.scrollTo(0, 0); list.turn(if (on) 1 else -1) }
 
     private var away = false
     /** Accanto al campo: la lente sulla schermata iniziale, la freccia per tornarci da tutte le altre, lettere comprese. */
     private fun lead() {
-        val out = away || reach.letter != null; lead.setImageResource(if (out) R.drawable.ic_back else R.drawable.ic_search); lead.imageTintList = ColorStateList.valueOf(if (out) p.text else p.muted)
+        val out = away || reach.letter != null; lead.swap(if (out) R.drawable.ic_back else R.drawable.ic_search); lead.imageTintList = ColorStateList.valueOf(if (out) p.text else p.muted)
         lead.contentDescription = tr(if (reach.letter != null) R.string.back_home else if (out) R.string.back else R.string.search); lead.setOnClickListener { if (away || reach.letter != null) back() else keyboard() }
     }
 
@@ -528,7 +548,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         when {
             closing -> {}
             reach.letter != null -> reach.hide()
-            clip != null || menu != null -> { clip = null; menu = null; render() }
+            clip != null || menu != null -> { clip = null; menu = null; render(); list.turn(-1) }
             help -> showHelp(false)
             query().isNotEmpty() && !hearing -> showHelp(tried)
             up > 0f && home -> settle(0f)
@@ -550,13 +570,13 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         if (q.isEmpty() && editing != null) editing = null
         save.visibility = if (q.isEmpty() || hearing) GONE else VISIBLE
         mic.visibility = if (hearing || q.isEmpty() && host.canListen) VISIBLE else GONE
-        mic.setImageResource(if (hearing) R.drawable.ic_close else R.drawable.ic_mic)
+        mic.swap(if (hearing) R.drawable.ic_close else R.drawable.ic_mic)
         mic.contentDescription = if (hearing) tr(R.string.stop_listening) else tr(R.string.dictate)
         mic.imageTintList = ColorStateList.valueOf(if (hearing) 0xFF1B1310.toInt() else p.accentText)
         mic.background = tappable(p.ripple, context.dp(16f), if (hearing) round(ACCENT, context.dp(16f)) else null)
         command = if (editing == null) Brain.command(q) else null
         val find = (command as? Brain.Open)?.name ?: q
-        save.setImageResource(if (editing != null) R.drawable.ic_check else R.drawable.ic_plus)
+        if (editing != null) save.swap(R.drawable.ic_check)
         list.removeAllViews(); clocks.clear(); filling++; if (q.isNotEmpty()) help = false
         val away = (help || q.isNotEmpty() || clip != null || menu != null) && !hearing
         home = !away && !hearing && voiceAsk == null && editing == null; letters.visibility = if (home && letters.ready) VISIBLE else GONE; handle.visibility = if (home) VISIBLE else INVISIBLE; if (!home) reach.hide(); name(); deck.requestLayout()
@@ -567,7 +587,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         if (answer != null && answer !is Answer.Value && answer !is Answer.Pick && answer !is Answer.Do && (answer as? Answer.Remind)?.asked != false) results = emptyList()
         if (editing == null) {
             val a = answer; val run = understood()
-            save.setImageResource(when { !run -> R.drawable.ic_plus; a is Answer.Remind && a.timer || a is Answer.Pick && a.timer -> R.drawable.ic_timer
+            save.swap(when { !run -> R.drawable.ic_plus; a is Answer.Remind && a.timer || a is Answer.Pick && a.timer -> R.drawable.ic_timer
                 a is Answer.Remind || a is Answer.When || a is Answer.Pick -> R.drawable.ic_bell; a is Answer.Value -> R.drawable.ic_check; else -> R.drawable.ic_go })
             save.contentDescription = if (run) tr(R.string.run) else tr(R.string.save_as_note)
         } else save.contentDescription = tr(R.string.save)
@@ -798,7 +818,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(7) })
         setOnClickListener { open(a) }
-        setOnLongClickListener { menu = a; note = null; render(); scroll.scrollTo(0, 0); true }
+        setOnLongClickListener { menu = a; note = null; render(); scroll.scrollTo(0, 0); list.turn(1); true }
     }
 
     private fun icon(a: AppEntry) = ImageView(context).apply {
@@ -897,7 +917,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
         pip.leave()
         // Scheda su un livello solo mentre sfuma, così le parti sovrapposte non si vedono in trasparenza.
-        rising?.cancel(); sheet.animate().alpha(0f).translationY(sheet.translationY + context.dp(56f)).setDuration(180).withLayer().start()
+        rise.stop(); sheet.animate().alpha(0f).translationY(sheet.translationY + context.dp(56f)).setDuration(180).withLayer().start()
         fade(scrim.alpha, 0, 220) { sheet.alpha = 0f; host.closed() }
     }
 

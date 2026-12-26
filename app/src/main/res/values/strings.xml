@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>Fourteen animated backgrounds, or your own photo, for the panel and for Pip’s screens.</item>
-        <item>To clear a background, tap “Remove” in the gallery or in settings.</item>
-        <item>“Back to home” takes you back from the letters, and icons show up faster.</item>
+        <item>Everything responds the moment you touch it, and the panel follows the speed of your finger.</item>
+        <item>The panel changes height smoothly as you search or go back.</item>
+        <item>Tidier settings, with a single highlighted button per screen.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>

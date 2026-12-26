@@ -79,4 +79,11 @@ class RaiseTest : Screens() {
         assertTrue(Clip.acts("  \n ", now).isEmpty()); assertTrue(Clip.acts("x".repeat(5000), now).isNotEmpty())
         Brain.english = true; try { assertEquals("12 Baker Street, London", arg("Meet at 12 Baker Street, London", Clip.Kind.MAP)) } finally { Brain.english = false }
     }
+
+    /** Uno strappo così rapido che arrivano solo due o tre punti: conta comunque. */
+    @Test fun strappo() {
+        val a = act(); val v = make(a); a.setContentView(v); settle(v, "r-x"); val x = v.width / 2f
+        fun flick(dy: Float) { val q = v.where(v.get("handle"))[1] + 20f; v.touch(0, x, q); v.touch(2, x, q + dy); v.touch(1, x, q + dy * 1.6f); settle(v, "r-x") }
+        flick(-300f); assertEquals(1f, v.get<Float>("up")); flick(300f); assertEquals(0f, v.get<Float>("up")); flick(-300f); assertEquals(1f, v.get<Float>("up"))
+    }
 }
