@@ -24,11 +24,12 @@ class SettingsActivity : Activity() {
     private lateinit var p: Palette
     private lateinit var column: LinearLayout
     private var shift = 0
+    private var worn: Scene? = null
     private val prefs by lazy { getSharedPreferences("pip", MODE_PRIVATE) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        p = Palette(this)
+        p = Palette.app(this); worn = Scene.of(this, Scene.APP)
         Reminders.rescheduleAll(this)
         column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; pad(20, 16) }
         val scroll = ScrollView(this).apply {
@@ -38,12 +39,12 @@ class SettingsActivity : Activity() {
                 v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsets.CONSUMED
             }
         }
-        setContentView(scroll)
+        setContentView(backed(scroll))
         val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (p.dark) 0 else light, light)
     }
 
-    override fun onResume() { super.onResume(); render() }
+    override fun onResume() { super.onResume(); if (Scene.of(this, Scene.APP) != worn) recreate() else render() }
 
     override fun onRequestPermissionsResult(c: Int, ps: Array<String>, r: IntArray) = render()
 
@@ -77,7 +78,6 @@ class SettingsActivity : Activity() {
         if (hit > 0) step(tr(R.string.maker_hit), tr(maker!!.how), false, tr(R.string.open)) { maker(maker, pkg) }
         if (on && !free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), false) { battery(pkg) }
         button(tr(R.string.games), false, 8) { startActivity(Intent(this, GameActivity::class.java)) }
-        button(tr(R.string.scenes), false, 8) { startActivity(Intent(this, SceneActivity::class.java)) }
         column.addView(label(tr(R.string.look), 16f, p.text, true), space(26))
         column.addView(LinearLayout(this).apply {
             Skin.entries.forEach { sk ->
@@ -96,6 +96,10 @@ class SettingsActivity : Activity() {
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (sk.ordinal > 0) marginStart = dp(8) })
             }
         }, space(10))
+        column.addView(label(tr(R.string.scenes), 16f, p.text, true), space(26))
+        for ((n, place) in listOf(Scene.PANEL, Scene.APP).withIndex()) column.addView(placeRow(p, place, tr(if (Scene.of(this, place) == null) R.string.bg_choose else R.string.bg_change), true, {
+            Scene.choose(this, place, null); if (place == Scene.APP) recreate() else render()
+        }) { startActivity(Intent(this, SceneActivity::class.java).putExtra("place", place)) }, space(if (n == 0) 10 else 8))
         column.addView(label(tr(R.string.app_icon), 16f, p.text, true), space(26))
         column.addView(LinearLayout(this).apply {
             val worn = icons.firstOrNull { packageManager.getComponentEnabledSetting(part(it.first)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED } ?: icons[0]

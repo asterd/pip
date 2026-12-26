@@ -58,7 +58,7 @@ class MunchBook(c: Context) {
 /** Prima schermata di "Fame di numeri": modalità, statistiche e traguardi. */
 @SuppressLint("ViewConstructor")
 class MunchHome(ctx: Context, private val play: (Munch.Mode) -> Unit) : ScrollView(ctx) {
-    private val p = Palette(ctx); private val book = MunchBook(ctx); private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT; private val match = ViewGroup.LayoutParams.MATCH_PARENT
+    private val p = Palette.app(ctx); private val book = MunchBook(ctx); private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT; private val match = ViewGroup.LayoutParams.MATCH_PARENT
     private val column = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; pad(20, 24) }
     init {
         setBackgroundColor(p.card); clipToPadding = false; isFillViewport = true; addView(column)

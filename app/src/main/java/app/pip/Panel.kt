@@ -20,35 +20,64 @@ import android.util.LruCache
 import android.widget.Toast
 import java.util.concurrent.Executors
 
+/** Icone già disegnate, salvate nella cache dell'app: Android può svuotarla quando serve spazio, e si ricreano da sole. */
+class IconStore(private val dir: java.io.File) {
+    private fun name(key: String) = java.security.MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).take(10).joinToString("") { "%02x".format(it) }
+    fun get(key: String, version: String, make: () -> Bitmap): Bitmap {
+        val n = name(key); val f = java.io.File(dir, "$n-${name(version)}.webp")
+        if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.path)?.let { return it }
+        val b = make()
+        try {
+            dir.mkdirs(); dir.listFiles { x -> x.name.startsWith("$n-") }?.forEach { it.delete() }
+            // Prima un file provvisorio: un'interruzione non lascia icone a metà.
+            val t = java.io.File(dir, "$n.${Thread.currentThread().id}.tmp"); t.outputStream().use { b.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 60, it) }; t.renameTo(f)
+        } catch (e: java.io.IOException) { Log.i("Pip", "Icona non salvata") }
+        return b
+    }
+    /** Elimina le icone delle app disinstallate. */
+    fun keep(keys: Set<String>) { val n = keys.map(::name).toSet(); dir.listFiles()?.filter { it.name.substringBefore('-').substringBefore('.') !in n }?.forEach { it.delete() } }
+}
+
 /** Elenco app, icone e avvio: condivisi tra la linguetta e il pannello aperto dal riquadro rapido. */
 class Hub private constructor(private val ctx: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
-    private val icons = LruCache<String, Bitmap>(200)
+    /** Icone in memoria, contate in byte, e una copia su disco: aprirle da lì costa molto meno che chiederle al sistema. */
+    private val icons = object : LruCache<String, Bitmap>(12 shl 20) { override fun sizeOf(k: String, b: Bitmap) = b.byteCount }
+    private val store = IconStore(java.io.File(ctx.cacheDir, "icone"))
+    private val painters = Executors.newFixedThreadPool(2) { r -> Thread(r, "icone").apply { priority = Thread.NORM_PRIORITY - 1 } }
+    private val waiting = HashMap<String, ArrayList<(Bitmap) -> Unit>>(); private var warmed = emptySet<String>()
 
     fun load(done: (List<AppEntry>, Usage, Boolean, List<Contact>) -> Unit) = io.execute {
         val a = try { Apps.load(ctx) } catch (e: Exception) { Log.w("Pip", "Elenco app non disponibile", e); return@execute }
         val u = try { Apps.usage(ctx) } catch (e: Exception) { Log.w("Pip", "Uso app non disponibile", e); Usage(emptyList(), emptyMap()) }
         val granted = Apps.hasUsageAccess(ctx)
         val people = try { Contacts.load(ctx) } catch (e: Exception) { Log.w("Pip", "Contatti non disponibili", e); emptyList() }
-        main.post { done(a, u, granted, people) }
+        main.post { done(a, u, granted, people); warm(a, u) }
     }
 
     /** Le icone si ricreano in un attimo: meno memoria occupata, meno motivi per essere chiusi. */
     fun trim() = icons.evictAll()
     /** A pannello chiuso bastano le icone delle app più usate. */
-    fun relax() = icons.trimToSize(40)
+    fun relax() = icons.trimToSize(4 shl 20)
 
+    /** Da chiamare sul thread principale. Chi chiede la stessa icona mentre arriva la riceve insieme agli altri. */
     fun icon(app: AppEntry, done: (Bitmap) -> Unit) {
         icons[app.key]?.let { done(it); return }
-        io.execute {
-            val size = ctx.dp(48)
-            val b = try {
-                val d = ctx.packageManager.getActivityIcon(ComponentName(app.pkg, app.activity))
-                Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { d.setBounds(0, 0, size, size); d.draw(Canvas(it)) }
-            } catch (e: Exception) { return@execute }
-            main.post { icons.put(app.key, b); done(b) }
+        waiting[app.key]?.let { it += done; return }; waiting[app.key] = arrayListOf(done)
+        painters.execute { val b = paint(app); main.post { val l = waiting.remove(app.key); if (b != null) { icons.put(app.key, b); l?.forEach { it(b) } } } }
+    }
+    private fun paint(app: AppEntry): Bitmap? = try {
+        val size = ctx.dp(48); val pm = ctx.packageManager
+        // Se l'app o Android si aggiornano, l'icona salvata non vale più.
+        store.get(app.key, "${pm.getPackageInfo(app.pkg, 0).lastUpdateTime}-${Build.TIME}-$size") {
+            val d = pm.getActivityIcon(ComponentName(app.pkg, app.activity)); Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { d.setBounds(0, 0, size, size); d.draw(Canvas(it)) }
         }
+    } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+    /** Prepara le icone prima che servano: le più usate in memoria, le altre su disco. Solo quando l'elenco delle app cambia. */
+    private fun warm(a: List<AppEntry>, u: Usage) {
+        val keys = a.map { it.key }.toSet(); if (keys == warmed) return; warmed = keys
+        val first = a.sortedByDescending { u.counts[it.pkg] ?: 0 }; first.take(40).forEach { icon(it) {} }; painters.execute { first.drop(40).forEach { paint(it) }; store.keep(keys) }
     }
 
     fun launch(from: Context, app: AppEntry) {

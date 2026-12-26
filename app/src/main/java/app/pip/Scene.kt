@@ -17,7 +17,7 @@ import java.time.LocalTime
 
 /**
  * Gli sfondi. Le scene non sono immagini: le calcola la scheda grafica, punto per punto, quindi pesano pochi byte e si muovono.
- * I tre colori servono dove gli shader non ci sono (Android 12) e per intonare i colori del telefono allo sfondo.
+ * I tre colori servono dove gli shader non ci sono (Android 12).
  */
 enum class Scene(val title: Int, val how: Int, val top: Int, val mid: Int, val low: Int) {
     AURORA(R.string.scene_aurora, R.string.scene_aurora_how, 0xFF081230.toInt(), 0xFF1F8F7F.toInt(), 0xFF101B33.toInt()),
@@ -26,24 +26,39 @@ enum class Scene(val title: Int, val how: Int, val top: Int, val mid: Int, val l
     DEEP(R.string.scene_deep, R.string.scene_deep_how, 0xFF1C86A8.toInt(), 0xFF0B4A78.toInt(), 0xFF041530.toInt()),
     SILK(R.string.scene_silk, R.string.scene_silk_how, 0xFFFF9A6E.toInt(), 0xFFE0607E.toInt(), 0xFF5B3A8C.toInt()),
     RAIN(R.string.scene_rain, R.string.scene_rain_how, 0xFF141B33.toInt(), 0xFF8A4A5C.toInt(), 0xFF23182E.toInt()),
+    SEA(R.string.scene_sea, R.string.scene_sea_how, 0xFF4A2F70.toInt(), 0xFFF58F5E.toInt(), 0xFF2B2450.toInt()),
+    SNOW(R.string.scene_snow, R.string.scene_snow_how, 0xFF0E1838.toInt(), 0xFF4D6A9E.toInt(), 0xFFB9CBE8.toInt()),
+    PETALS(R.string.scene_petals, R.string.scene_petals_how, 0xFFA5C0EA.toInt(), 0xFFF9D3D9.toInt(), 0xFFE0A9BC.toInt()),
+    CLOUDS(R.string.scene_clouds, R.string.scene_clouds_how, 0xFF46559F.toInt(), 0xFFF9C0B0.toInt(), 0xFF8278BE.toInt()),
+    LAVA(R.string.scene_lava, R.string.scene_lava_how, 0xFF2E1246.toInt(), 0xFFFF6B63.toInt(), 0xFF5E1A48.toInt()),
+    NEON(R.string.scene_neon, R.string.scene_neon_how, 0xFF0C0622.toInt(), 0xFFE0408A.toInt(), 0xFF1C0838.toInt()),
+    WOODS(R.string.scene_woods, R.string.scene_woods_how, 0xFF1C4238.toInt(), 0xFF7FA86A.toInt(), 0xFF08201F.toInt()),
+    PAPER(R.string.scene_paper, R.string.scene_paper_how, 0xFFFFE9D2.toInt(), 0xFFF0785F.toInt(), 0xFF3A3468.toInt()),
     PHOTO(R.string.scene_photo, R.string.scene_photo_how, 0xFF5A4A78.toInt(), 0xFFB26A7C.toInt(), 0xFF2A2440.toInt());
 
     val moves get() = this != PHOTO
+    /** Quanto scurirlo nel pannello perché le scritte bianche si leggano anche sui cieli chiari. */
+    val veil get() = when (this) { PAPER -> 0x80000000.toInt(); PETALS, CLOUDS, PHOTO, HILLS -> 0x59000000; else -> 0x33000000 }
 
     companion object {
-        /** Dove si usa uno sfondo: dietro al pannello o come sfondo del telefono. */
-        const val PANEL = "scene"; const val WALL = "wall"; const val TAKEN = "photoAt"
+        /** Dove si usa uno sfondo: il pannello o le altre schermate di Pip. */
+        const val PANEL = "scene"; const val APP = "sceneApp"
         private fun prefs(c: Context) = c.getSharedPreferences("pip", Context.MODE_PRIVATE)
         fun of(c: Context, place: String): Scene? = prefs(c).getString(place, null)?.let { n -> entries.firstOrNull { it.name == n } }
         fun choose(c: Context, place: String, s: Scene?) = prefs(c).edit().putString(place, s?.name).apply()
         fun file(c: Context) = File(c.filesDir, "sfondo.jpg")
-        /** La foto è cambiata: chi la mostra la ricarica. */
-        fun touch(c: Context) = prefs(c).edit().putLong(TAKEN, System.currentTimeMillis()).apply()
+        fun hasPhoto(c: Context) = file(c).length() > 0
         fun asked(q: String) = Regex("^(gli |the |cambia |change |set )?(sfond[oi]|wallpapers?|backgrounds?)( .*)?$").matches(q.trim().lowercase())
     }
 }
 
-/** Disegna uno sfondo su qualunque tela: pannello, galleria, sfondo del telefono. */
+/** Mette lo sfondo scelto dietro a una schermata di Pip. Senza sfondo la schermata resta com'è. */
+fun android.app.Activity.backed(v: View): View {
+    val s = Scene.of(this, Scene.APP) ?: return v; window.setDecorFitsSystemWindows(false)
+    return android.widget.FrameLayout(this).apply { addView(SceneView(context, s, if (s.moves) 0x8C000000.toInt() else 0xA6000000.toInt())); addView(v, android.widget.FrameLayout.LayoutParams(-1, -1)) }
+}
+
+/** Disegna uno sfondo su qualunque tela: pannello, galleria, schermate. */
 class Backdrop(private val ctx: Context, scene: Scene) {
     var scene = scene
         set(v) { if (v != field) { field = v; shader = null; photo = null; photoAt = -1L } }
@@ -52,27 +67,27 @@ class Backdrop(private val ctx: Context, scene: Scene) {
     /** Ora del giorno, da 0 a 24. Nei test si fissa. */
     var hour: () -> Float = { LocalTime.now().toSecondOfDay() / 3600f }
 
-    /** [t] secondi, [tx] [ty] ultimo tocco da 0 a 1, [age] secondi dal tocco, [slide] quanto è scorsa la schermata Home. */
-    fun draw(c: Canvas, w: Float, h: Float, t: Float, tx: Float = .5f, ty: Float = .5f, age: Float = 99f, slide: Float = 0f) {
-        if (scene == Scene.PHOTO && picture(c, w, h, slide)) return
-        paint.shader = if (scene.moves && Build.VERSION.SDK_INT >= 33 && c.isHardwareAccelerated) live(w, h, t, tx, ty, age, slide) else null
+    /** [t] secondi, [tx] [ty] ultimo tocco da 0 a 1, [age] secondi dal tocco. */
+    fun draw(c: Canvas, w: Float, h: Float, t: Float, tx: Float = .5f, ty: Float = .5f, age: Float = 99f) {
+        if (scene == Scene.PHOTO && picture(c, w, h)) return
+        paint.shader = if (scene.moves && Build.VERSION.SDK_INT >= 33 && c.isHardwareAccelerated) live(w, h, t, tx, ty, age) else null
         if (paint.shader == null) paint.shader = LinearGradient(0f, 0f, w * .3f, h, intArrayOf(scene.top, scene.mid, scene.low), null, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, paint)
     }
 
     @android.annotation.TargetApi(33)
-    private fun live(w: Float, h: Float, t: Float, tx: Float, ty: Float, age: Float, slide: Float): Shader? {
+    private fun live(w: Float, h: Float, t: Float, tx: Float, ty: Float, age: Float): Shader? {
         val s = shader as? RuntimeShader ?: try { RuntimeShader(Shaders.of(scene)).also { shader = it } } catch (e: RuntimeException) { android.util.Log.w("Pip", "Sfondo non disegnabile", e); return null }
-        s.setFloatUniform("r", w, h); s.setFloatUniform("t", t); s.setFloatUniform("hour", hour()); s.setFloatUniform("tap", tx, ty, age); s.setFloatUniform("slide", slide)
+        s.setFloatUniform("r", w, h); s.setFloatUniform("t", t); s.setFloatUniform("hour", hour()); s.setFloatUniform("tap", tx, ty, age);
         return s
     }
 
-    /** La foto riempie lo schermo senza deformarsi; scorrendo la Home si sposta appena. */
-    private fun picture(c: Canvas, w: Float, h: Float, slide: Float): Boolean {
+    /** La foto riempie lo schermo senza deformarsi. */
+    private fun picture(c: Canvas, w: Float, h: Float): Boolean {
         val f = Scene.file(ctx); val at = f.lastModified(); if (at == 0L) return false
         if (at != photoAt) { photoAt = at; photo = try { BitmapFactory.decodeFile(f.path) } catch (e: OutOfMemoryError) { null } }
         val b = photo ?: return false; val k = maxOf(w / b.width, h / b.height); val vw = (w / k).toInt().coerceAtMost(b.width); val vh = (h / k).toInt().coerceAtMost(b.height)
-        val x = ((b.width - vw) * (.5f + slide * .5f)).toInt().coerceIn(0, b.width - vw); val y = (b.height - vh) / 2
+        val x = (b.width - vw) / 2; val y = (b.height - vh) / 2
         src.set(x, y, x + vw, y + vh); dst.set(0f, 0f, w, h); paint.shader = null; c.drawBitmap(b, src, dst, paint); return true
     }
     fun forget() { photo = null; photoAt = -1L; shader = null }

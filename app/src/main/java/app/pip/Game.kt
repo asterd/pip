@@ -40,7 +40,7 @@ class GameActivity : Activity() {
     /** "Fame di numeri" e "Lancia Pip" hanno una schermata propria, da cui si sceglie come giocare. */
     private fun home(g: Game) {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); game = null; home = g; val light = !Palette(this).dark
-        setContentView(if (g == Game.MUNCH) MunchHome(this) { stage(MunchView(this, it) { leave() }, light) } else SlingHome(this) { stage(SlingView(this, it) { leave() }, true) }); bars(light)
+        setContentView(backed(if (g == Game.MUNCH) MunchHome(this) { stage(MunchView(this, it) { leave() }, light) } else SlingHome(this) { stage(SlingView(this, it) { leave() }, true) })); bars(!Palette.app(this).dark)
     }
     private fun stage(v: Playable, light: Boolean) {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -48,7 +48,7 @@ class GameActivity : Activity() {
     }
     private fun menu() {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        game = null; home = null; setContentView(GameMenu(this, ::play)); bars(!Palette(this).dark)
+        game = null; home = null; setContentView(backed(GameMenu(this, ::play))); bars(!Palette.app(this).dark)
     }
     /** Da un gioco si torna al menu, se è da lì che si è partiti. */
     private fun leave() { val h = home; if (game != null && h != null) home(h) else if ((game != null || h != null) && !direct) menu() else finish() }
@@ -61,7 +61,7 @@ class GameActivity : Activity() {
 @SuppressLint("ViewConstructor")
 class GameMenu(ctx: Context, pick: (Game) -> Unit) : android.widget.ScrollView(ctx) {
     init {
-        val p = Palette(ctx); setBackgroundColor(p.card); clipToPadding = false; isFillViewport = true
+        val p = Palette.app(ctx); setBackgroundColor(p.card); clipToPadding = false; isFillViewport = true
         setOnApplyWindowInsetsListener { v, i -> val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsets.CONSUMED }
         addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; pad(20, 24)

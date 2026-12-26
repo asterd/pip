@@ -362,9 +362,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Sfondi vivi: aurora, galassia, abisso e altri, dietro al pannello o sul telefono.</item>
-        <item>C’è posto anche per una tua foto.</item>
-        <item>Lettere più larghe, più facili da prendere col pollice.</item>
+        <item>Quattordici sfondi animati, o una tua foto, per il pannello e per le schermate di Pip.</item>
+        <item>Per togliere uno sfondo basta «Rimuovi», nella galleria o nelle impostazioni.</item>
+        <item>Dalle lettere torni indietro con «Torna alla home», e le icone compaiono più in fretta.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>
@@ -471,21 +471,21 @@
     <string name="fixed_notif_off">Nascosta. Pip resta attivo</string>
     <string name="show">Mostra</string>
     <string name="hide">Nascondi</string>
-    <string name="warn_notif">Avvisi di chiusura</string>
+    <string name="warn_notif">Avvisi quando Pip viene chiuso</string>
     <string name="warn_notif_why">Pip ti avvisa se il telefono lo ha chiuso o lo limita</string>
     <string name="raise_panel">Alza il pannello</string>
     <string name="lower_panel">Abbassa il pannello</string>
     <string name="all_apps">Tutte le app</string>
     <string name="hold_app">Tieni premuta un’app per fissarla in alto</string>
-    <string name="reach_hint">Scorri le lettere qui sotto.</string>
-    <string name="reach_up">Sali sull’app e lascia.</string>
+    <string name="reach_hint">Scorri sulle lettere per trovare un’app.</string>
+    <string name="reach_up">Sali fino all’app, poi lascia.</string>
     <string name="copied_phone">Hai copiato un numero</string>
     <string name="copied_address">Hai copiato un indirizzo</string>
     <string name="copied_link">Hai copiato un link</string>
     <string name="copied_mail">Hai copiato un’email</string>
     <string name="copied_text">Hai copiato un testo</string>
-    <string name="copied_use">Tocca: ti propongo cosa farne</string>
-    <string name="clip_ask">Cosa ne faccio?</string>
+    <string name="copied_use">Tocca per vedere cosa puoi farne</string>
+    <string name="clip_ask">Cosa vuoi farne?</string>
     <string name="clip_call">Chiama</string>
     <string name="clip_chat">Scrivi su WhatsApp</string>
     <string name="clip_chat_how">Senza salvare il contatto</string>
@@ -494,10 +494,10 @@
     <string name="clip_later">Ricordamelo</string>
     <string name="clip_remind">ricordami di %1$s</string>
     <string name="pin">Fissa in alto</string>
-    <string name="unpin">Togli dalle fissate</string>
+    <string name="unpin">Non fissare più</string>
     <string name="pin_how">La trovi sempre in cima al pannello</string>
-    <string name="pinned">%1$s è in cima.</string>
-    <string name="unpinned">%1$s non è più in cima.</string>
+    <string name="pinned">%1$s è fissata in alto.</string>
+    <string name="unpinned">%1$s non è più fissata.</string>
     <string name="pinned_apps">Le tue app</string>
     <string name="app_info_how">Notifiche, permessi, spazio</string>
     <string name="controls">Comandi rapidi</string>
@@ -510,29 +510,46 @@
     <string name="scene_galaxy">Galassia</string>
     <string name="scene_galaxy_how">Una spirale che gira piano</string>
     <string name="scene_hills">Colline</string>
-    <string name="scene_hills_how">Alba, giorno e notte all’ora vera</string>
+    <string name="scene_hills_how">Seguono l’ora: alba, giorno, tramonto e notte</string>
     <string name="scene_deep">Abisso</string>
     <string name="scene_deep_how">Meduse, raggi e bollicine</string>
     <string name="scene_silk">Seta</string>
-    <string name="scene_silk_how">I colori di Pip che scorrono</string>
+    <string name="scene_silk_how">I colori di Pip, in movimento</string>
     <string name="scene_rain">Pioggia</string>
-    <string name="scene_rain_how">La città dietro al vetro</string>
+    <string name="scene_rain_how">Luci di città dietro un vetro bagnato</string>
     <string name="scene_photo">La tua foto</string>
     <string name="scene_photo_how">Resta solo su questo telefono</string>
     <string name="scenes">Sfondi</string>
-    <string name="scenes_why">Scene vive, per il pannello e per il telefono</string>
-    <string name="scenes_hint">Scorri per cambiare, tocca per giocare</string>
-    <string name="scene_panel">Nel pannello</string>
-    <string name="scene_panel_off">Togli dal pannello</string>
-    <string name="scene_wall">Sul telefono</string>
+    <string name="scenes_why">Scegli lo sfondo del pannello e delle schermate di Pip</string>
     <string name="scene_pick">Scegli una foto</string>
     <string name="scene_change">Cambia foto</string>
-    <string name="scene_in_panel">Fatto: lo vedi dietro al pannello.</string>
-    <string name="scene_out">Tolto dal pannello.</string>
-    <string name="scene_on_wall">Fatto: è lo sfondo del telefono.</string>
-    <string name="scene_no_wall">Questo telefono non permette sfondi animati.</string>
-    <string name="scene_bad_photo">Non riesco ad aprire questa foto.</string>
+    <string name="scene_bad_photo">Impossibile aprire questa foto.</string>
     <string name="scene_prev">Sfondo precedente</string>
     <string name="scene_next">Sfondo successivo</string>
-    <string name="wall_name">Sfondi di Pip</string>
+    <string name="scene_sea">Tramonto</string>
+    <string name="scene_sea_how">Il sole scende sul mare</string>
+    <string name="scene_snow">Neve</string>
+    <string name="scene_snow_how">Luna piena, abeti e fiocchi</string>
+    <string name="scene_petals">Ciliegi</string>
+    <string name="scene_petals_how">Petali nel vento di primavera</string>
+    <string name="scene_clouds">Nuvole</string>
+    <string name="scene_clouds_how">L’alba vista dall’alto</string>
+    <string name="scene_lava">Lava</string>
+    <string name="scene_lava_how">Bolle calde che si fondono</string>
+    <string name="scene_neon">Neon</string>
+    <string name="scene_neon_how">Un tramonto anni Ottanta</string>
+    <string name="scene_woods">Bosco</string>
+    <string name="scene_woods_how">Luce tra gli alberi e lucciole</string>
+    <string name="scene_paper">Carta</string>
+    <string name="scene_paper_how">Onde di carta colorata</string>
+    <string name="bg_panel">Pannello</string>
+    <string name="bg_app">Schermate di Pip</string>
+    <string name="bg_none">Nessuno sfondo</string>
+    <string name="bg_use">Usa</string>
+    <string name="bg_used">In uso</string>
+    <string name="bg_remove">Rimuovi</string>
+    <string name="bg_choose">Scegli</string>
+    <string name="bg_change">Cambia</string>
+    <string name="bg_all">Tutti gli sfondi</string>
+    <string name="back_home">Torna alla home</string>
 </resources>

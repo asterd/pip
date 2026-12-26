@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>Living wallpapers: aurora, galaxy, deep sea and more, in the panel or on your phone.</item>
-        <item>There’s room for your own photo too.</item>
-        <item>Wider letters, easier to hit with your thumb.</item>
+        <item>Fourteen animated backgrounds, or your own photo, for the panel and for Pip’s screens.</item>
+        <item>To clear a background, tap “Remove” in the gallery or in settings.</item>
+        <item>“Back to home” takes you back from the letters, and icons show up faster.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>
@@ -472,21 +472,21 @@
     <string name="fixed_notif_off">Hidden. Pip stays on</string>
     <string name="show">Show</string>
     <string name="hide">Hide</string>
-    <string name="warn_notif">Closing alerts</string>
+    <string name="warn_notif">Alerts when Pip is closed</string>
     <string name="warn_notif_why">Pip tells you if the phone closed it or limits it</string>
     <string name="raise_panel">Raise the panel</string>
     <string name="lower_panel">Lower the panel</string>
     <string name="all_apps">All apps</string>
     <string name="hold_app">Hold an app to pin it to the top</string>
-    <string name="reach_hint">Slide along the letters below.</string>
-    <string name="reach_up">Up to the app, let go.</string>
+    <string name="reach_hint">Slide along the letters to find an app.</string>
+    <string name="reach_up">Move up to the app, then let go.</string>
     <string name="copied_phone">You copied a number</string>
     <string name="copied_address">You copied an address</string>
     <string name="copied_link">You copied a link</string>
     <string name="copied_mail">You copied an email</string>
     <string name="copied_text">You copied some text</string>
-    <string name="copied_use">Tap and I’ll suggest what to do</string>
-    <string name="clip_ask">What shall I do with it?</string>
+    <string name="copied_use">Tap to see what you can do with it</string>
+    <string name="clip_ask">What would you like to do?</string>
     <string name="clip_call">Call</string>
     <string name="clip_chat">Message on WhatsApp</string>
     <string name="clip_chat_how">Without saving the contact</string>
@@ -497,8 +497,8 @@
     <string name="pin">Pin to the top</string>
     <string name="unpin">Unpin</string>
     <string name="pin_how">Always at the top of the panel</string>
-    <string name="pinned">%1$s is at the top.</string>
-    <string name="unpinned">%1$s is no longer at the top.</string>
+    <string name="pinned">%1$s is pinned to the top.</string>
+    <string name="unpinned">%1$s is no longer pinned.</string>
     <string name="pinned_apps">Your apps</string>
     <string name="app_info_how">Notifications, permissions, storage</string>
     <string name="controls">Quick controls</string>
@@ -511,29 +511,46 @@
     <string name="scene_galaxy">Galaxy</string>
     <string name="scene_galaxy_how">A slowly turning spiral</string>
     <string name="scene_hills">Hills</string>
-    <string name="scene_hills_how">Dawn, day and night in real time</string>
+    <string name="scene_hills_how">They follow the clock: dawn, day, sunset and night</string>
     <string name="scene_deep">Deep sea</string>
     <string name="scene_deep_how">Jellyfish, sunbeams and bubbles</string>
     <string name="scene_silk">Silk</string>
-    <string name="scene_silk_how">Pip’s colours, flowing</string>
+    <string name="scene_silk_how">Pip’s colours in motion</string>
     <string name="scene_rain">Rain</string>
-    <string name="scene_rain_how">The city behind the glass</string>
+    <string name="scene_rain_how">City lights behind a wet window</string>
     <string name="scene_photo">Your photo</string>
     <string name="scene_photo_how">Stays on this phone only</string>
-    <string name="scenes">Wallpapers</string>
-    <string name="scenes_why">Living scenes for the panel and the phone</string>
-    <string name="scenes_hint">Swipe to change, tap to play</string>
-    <string name="scene_panel">In the panel</string>
-    <string name="scene_panel_off">Remove from panel</string>
-    <string name="scene_wall">On the phone</string>
+    <string name="scenes">Backgrounds</string>
+    <string name="scenes_why">Choose a background for the panel and for Pip’s screens</string>
     <string name="scene_pick">Choose a photo</string>
     <string name="scene_change">Change photo</string>
-    <string name="scene_in_panel">Done: it’s behind the panel now.</string>
-    <string name="scene_out">Removed from the panel.</string>
-    <string name="scene_on_wall">Done: it’s your phone wallpaper.</string>
-    <string name="scene_no_wall">This phone doesn’t allow live wallpapers.</string>
-    <string name="scene_bad_photo">I can’t open this photo.</string>
-    <string name="scene_prev">Previous wallpaper</string>
-    <string name="scene_next">Next wallpaper</string>
-    <string name="wall_name">Pip wallpapers</string>
+    <string name="scene_bad_photo">Couldn’t open this photo.</string>
+    <string name="scene_prev">Previous background</string>
+    <string name="scene_next">Next background</string>
+    <string name="scene_sea">Sunset</string>
+    <string name="scene_sea_how">The sun setting over the sea</string>
+    <string name="scene_snow">Snow</string>
+    <string name="scene_snow_how">Full moon, fir trees and snowflakes</string>
+    <string name="scene_petals">Cherry blossom</string>
+    <string name="scene_petals_how">Petals in the spring breeze</string>
+    <string name="scene_clouds">Clouds</string>
+    <string name="scene_clouds_how">Dawn from above</string>
+    <string name="scene_lava">Lava</string>
+    <string name="scene_lava_how">Warm blobs drifting together</string>
+    <string name="scene_neon">Neon</string>
+    <string name="scene_neon_how">An Eighties sunset</string>
+    <string name="scene_woods">Woods</string>
+    <string name="scene_woods_how">Light through the trees and fireflies</string>
+    <string name="scene_paper">Paper</string>
+    <string name="scene_paper_how">Waves of coloured paper</string>
+    <string name="bg_panel">Panel</string>
+    <string name="bg_app">Pip’s screens</string>
+    <string name="bg_none">No background</string>
+    <string name="bg_use">Use</string>
+    <string name="bg_used">In use</string>
+    <string name="bg_remove">Remove</string>
+    <string name="bg_choose">Choose</string>
+    <string name="bg_change">Change</string>
+    <string name="bg_all">All backgrounds</string>
+    <string name="back_home">Back to home</string>
 </resources>

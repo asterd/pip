@@ -46,7 +46,8 @@ class RaiseTest : Screens() {
         // La più usata è la più vicina: si sale e si lascia.
         val d = v.where(reach); v.touch(2, x('S'), d[1] + reach.height - 60); assertEquals("Spotify", reach.aimed?.label); shot(v, "r-app"); v.touch(1, x('S'), d[1] + reach.height - 60); assertEquals("Spotify", launched)
         // Lasciando sulla riga le app restano lì, da toccare con calma; indietro le chiude.
-        launched = null; val w = make(a); a.setContentView(w); settle(w, "r-x"); w.touch(0, x('W'), y); w.touch(1, x('W'), y); val r = w.get<Reach>("reach"); assertEquals('W', r.letter); assertNull(launched); w.back(); assertNull(r.letter)
+        launched = null; val w = make(a); a.setContentView(w); settle(w, "r-x"); w.touch(0, x('W'), y); w.touch(1, x('W'), y); val r = w.get<Reach>("reach"); assertEquals('W', r.letter); assertNull(launched); shot(w, "r-ferma"); val home = w.get<View>("crumb"); assertEquals(View.VISIBLE, home.visibility); assertEquals("Torna alla home", w.get<View>("lead").contentDescription); home.performClick(); assertNull(r.letter); assertEquals(View.GONE, home.visibility); assertEquals("Cerca", w.get<View>("lead").contentDescription)
+        w.touch(0, x('W'), y); w.touch(1, x('W'), y); w.back(); assertNull(r.letter)
         for (c in all) { w.touch(0, x(c), y); assertTrue(c in r.group!!); shot(w, "r-x"); val n = many.count { Reach.initial(it) in r.group!! }; val o = w.where(r); val hit = (0 until 5).flatMap { i -> (0 until 40).map { j -> r.at((i + .5f) * r.width / 5, r.height - j * r.height / 40f - 1) } }.filter { it >= 0 }.toSet(); assertEquals("Tutte raggiungibili: $c", n, hit.size); assertTrue("Accanto vale lo stesso", (0 until n).all { it in hit }); assertTrue(o[1] > 0); w.touch(3, 0f, 0f) }
     }
 

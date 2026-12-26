@@ -31,8 +31,8 @@ class SceneTest : Screens() {
 
     @Test fun pannello() {
         val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
-        assertTrue(listOf("sfondi", "sfondo", "cambia sfondo", "Wallpaper", "gli sfondi").all(Scene::asked)); assertTrue(!Scene.asked("sfondrini"))
-        for (s in listOf(Scene.AURORA, Scene.HILLS, Scene.DEEP)) { Scene.choose(a, Scene.PANEL, s); val v = panel(a); a.setContentView(v); v.enter(); calm(); v.pip.settle(); look(v, "s-pannello-${s.name.lowercase()}") }
+        assertTrue(listOf("sfondi", "sfondo", "cambia sfondo", "Wallpaper", "gli sfondi", "backgrounds").all(Scene::asked)); assertTrue(!Scene.asked("sfondrini"))
+        for (s in listOf(Scene.AURORA, Scene.HILLS, Scene.PAPER)) { Scene.choose(a, Scene.PANEL, s); val v = panel(a); a.setContentView(v); v.enter(); calm(); v.pip.settle(); look(v, "s-pannello-${s.name.lowercase()}") }
         val v = panel(a); a.setContentView(v); v.enter(); calm(); v.input.setText("sfondi"); calm(); v.pip.settle(); look(v, "s-cerca"); go(v); org.junit.Assert.assertEquals(SceneActivity::class.java.name, started?.component?.className)
         Scene.choose(a, Scene.PANEL, null); org.junit.Assert.assertNull(Scene.of(a, Scene.PANEL))
     }
@@ -49,14 +49,35 @@ class SceneTest : Screens() {
         touch(0, 700f); for (i in 1..12) touch(2, 700f - i * 45); look(root, "s-scorre"); touch(1, 160f); calm(); has("Galassia"); org.junit.Assert.assertEquals("Resta una scena sola", 1, (0 until stage.childCount).count { stage.getChildAt(it) is SceneView })
         // Un accenno torna indietro; un tocco fa un'onda.
         touch(0, 400f); touch(2, 370f); touch(2, 350f); for (i in 1..9) touch(2, 350f); touch(1, 350f); calm(); has("Galassia"); touch(0, 300f); touch(1, 300f)
-        tap("Nel pannello"); org.junit.Assert.assertEquals(Scene.GALAXY, Scene.of(a, Scene.PANEL)); tap("Togli dal pannello"); org.junit.Assert.assertNull(Scene.of(a, Scene.PANEL))
-        tap("Sul telefono"); org.junit.Assert.assertEquals(Scene.GALAXY, Scene.of(a, Scene.WALL)); org.junit.Assert.assertEquals(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, org.robolectric.Shadows.shadowOf(a).nextStartedActivity.action)
-        tap("Sfondo precedente"); calm(); has("Aurora"); tap("Sfondo precedente"); calm(); has("La tua foto"); has("Scegli una foto"); assertTrue(find(root, "Nel pannello") == null); look(root, "s-foto")
+        // Due posti, ognuno col suo stato e il suo "Rimuovi".
+        val none = { org.junit.Assert.assertTrue(find(root, "Pannello: Rimuovi") == null && find(root, "Schermate di Pip: Rimuovi") == null) }; none()
+        tap("Pannello: Usa"); org.junit.Assert.assertEquals(Scene.GALAXY, Scene.of(a, Scene.PANEL)); org.junit.Assert.assertNull(Scene.of(a, Scene.APP)); has("In uso"); look(root, "s-inuso")
+        tap("Schermate di Pip: Usa"); org.junit.Assert.assertEquals(Scene.GALAXY, Scene.of(a, Scene.APP)); tap("Neon"); calm(); has("Un tramonto anni Ottanta"); look(root, "s-altro")
+        tap("Pannello: Rimuovi"); org.junit.Assert.assertNull(Scene.of(a, Scene.PANEL)); org.junit.Assert.assertEquals(Scene.GALAXY, Scene.of(a, Scene.APP)); tap("Schermate di Pip: Rimuovi"); org.junit.Assert.assertNull(Scene.of(a, Scene.APP)); none(); tap("Galassia"); calm(); has("Una spirale che gira piano")
+        tap("Sfondo precedente"); calm(); has(a.getString(R.string.scene_aurora_how)); tap("Sfondo precedente"); calm(); has("Resta solo su questo telefono"); has("Scegli una foto"); assertTrue(find(root, "Pannello: Usa") == null); look(root, "s-foto")
         // Un file che non si apre si dice, senza perdere quello che c'era.
         SceneActivity::class.java.getDeclaredMethod("take", android.net.Uri::class.java).apply { isAccessible = true }.invoke(a, android.net.Uri.fromFile(File(a.cacheDir, "manca.jpg"))); Thread.sleep(400); calm()
-        org.junit.Assert.assertEquals("Non riesco ad aprire questa foto.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast()); has("Scegli una foto")
+        org.junit.Assert.assertEquals("Impossibile aprire questa foto.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast()); has("Scegli una foto")
         // Una foto larga riempie lo schermo senza deformarsi.
-        val b = Bitmap.createBitmap(1600, 900, Bitmap.Config.ARGB_8888); android.graphics.Canvas(b).apply { drawColor(-0xff6634); drawCircle(800f, 300f, 160f, android.graphics.Paint().apply { color = -0x3400 }) }; Scene.file(a).outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }; Scene.touch(a); c.pause().resume(); calm()
-        has("Cambia foto"); has("Nel pannello"); look(root, "s-foto2"); c.pause().stop().destroy()
+        val b = Bitmap.createBitmap(1600, 900, Bitmap.Config.ARGB_8888); android.graphics.Canvas(b).apply { drawColor(-0xff6634); drawCircle(800f, 300f, 160f, android.graphics.Paint().apply { color = -0x3400 }) }; Scene.file(a).outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }; c.pause().resume(); calm()
+        has("Cambia foto"); has("Pannello: Usa"); look(root, "s-foto2"); c.pause().stop().destroy()
+    }
+
+    /** Le altre schermate di Pip con lo sfondo: si leggono, e dalle impostazioni si toglie. */
+    @Test fun schermate() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication(); Scene.choose(app, Scene.APP, Scene.SEA); fun root(a: android.app.Activity) = a.findViewById<android.view.ViewGroup>(android.R.id.content)
+        fun open(k: Class<out android.app.Activity>, n: String): android.app.Activity { val a = org.robolectric.Robolectric.buildActivity(k).setup().get(); calm(); look(root(a), n); return a }
+        val a = open(SettingsActivity::class.java, "s-imp"); val sc = (root(a).getChildAt(0) as android.view.ViewGroup).getChildAt(1) as android.widget.ScrollView; sc.scrollTo(0, 900); look(root(a), "s-imp2")
+        Scene.choose(app, Scene.APP, Scene.PETALS); open(GameActivity::class.java, "s-giochi"); open(AboutActivity::class.java, "s-info"); open(HabitsActivity::class.java, "s-abit"); open(QuickActivity::class.java, "s-num")
+        Scene.choose(app, Scene.APP, null); val b = org.robolectric.Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); assertTrue(root(b).getChildAt(0) is android.widget.ScrollView)
+    }
+
+    /** L'icona si disegna una volta; poi arriva dal disco finché l'app non si aggiorna o si toglie. */
+    @Test fun icone() {
+        val d = File(org.robolectric.RuntimeEnvironment.getApplication().cacheDir, "prova"); d.deleteRecursively(); val s = IconStore(d); var made = 0
+        val make = { made++; Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).apply { eraseColor(-0xff6634) } }
+        s.get("a/M", "1", make); val b = s.get("a/M", "1", make); org.junit.Assert.assertEquals(1, made); org.junit.Assert.assertEquals(96, b.width); org.junit.Assert.assertEquals(-0xff6634, b.getPixel(40, 40))
+        s.get("a/M", "2", make); org.junit.Assert.assertEquals(2, made); org.junit.Assert.assertEquals("La versione vecchia non resta", 1, d.listFiles()!!.size); s.get("b/M", "1", make); s.keep(setOf("b/M")); org.junit.Assert.assertEquals(1, d.listFiles()!!.size); s.get("b/M", "1", make); org.junit.Assert.assertEquals(3, made)
+        d.listFiles()!!.forEach { it.writeText("rotta") }; org.junit.Assert.assertEquals("Un file rovinato si rifà", 96, s.get("b/M", "1", make).width)
     }
 }

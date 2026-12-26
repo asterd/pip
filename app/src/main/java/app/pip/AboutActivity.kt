@@ -24,11 +24,11 @@ class AboutActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        p = Palette(this); column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; pad(20, 24) }
-        setContentView(ScrollView(this).apply {
+        p = Palette.app(this); column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; pad(20, 24) }
+        setContentView(backed(ScrollView(this).apply {
             setBackgroundColor(p.card); clipToPadding = false; isFillViewport = true; addView(column)
             setOnApplyWindowInsetsListener { v, i -> val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsets.CONSUMED }
-        })
+        }))
         val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (p.dark) 0 else light, light)
         fill()

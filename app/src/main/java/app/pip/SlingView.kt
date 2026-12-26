@@ -481,7 +481,7 @@ class SlingBook(c: Context) {
 @SuppressLint("ViewConstructor")
 class SlingHome(ctx: Context, play: (Int) -> Unit) : android.widget.ScrollView(ctx) {
     init {
-        val p = Palette(ctx); val book = SlingBook(ctx); val match = android.view.ViewGroup.LayoutParams.MATCH_PARENT; val wrap = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        val p = Palette.app(ctx); val book = SlingBook(ctx); val match = android.view.ViewGroup.LayoutParams.MATCH_PARENT; val wrap = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         setBackgroundColor(p.card); clipToPadding = false; isFillViewport = true
         setOnApplyWindowInsetsListener { v, i -> val s = i.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); android.view.WindowInsets.CONSUMED }
         fun space(top: Int) = android.widget.LinearLayout.LayoutParams(match, wrap).apply { topMargin = ctx.dp(top) }
@@ -502,7 +502,7 @@ class SlingHome(ctx: Context, play: (Int) -> Unit) : android.widget.ScrollView(c
         }, space(28))
     }
     private class Cell(ctx: Context, private val level: Int, world: Int, private val stars: Int, private val open: Boolean, go: () -> Unit) : android.view.View(ctx) {
-        private val art = Art(); private val p = Palette(ctx); private val hue = intArrayOf(0xFF6CC58A.toInt(), 0xFFB08CF5.toInt(), 0xFFFF9A6B.toInt(), 0xFF55B9DD.toInt())[world]
+        private val art = Art(); private val p = Palette.app(ctx); private val hue = intArrayOf(0xFF6CC58A.toInt(), 0xFFB08CF5.toInt(), 0xFFFF9A6B.toInt(), 0xFF55B9DD.toInt())[world]
         private val type = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
         init { background = if (open) tappable(p.ripple, ctx.dp(22f), round(hue, ctx.dp(22f))) else round(p.field, ctx.dp(22f)); contentDescription = tr(R.string.sling_castle, level) + ". " + if (open) resources.getQuantityString(R.plurals.sling_stars, stars, stars) else tr(R.string.sling_locked); if (open) setOnClickListener { go() } }
         override fun onDraw(c: Canvas) {

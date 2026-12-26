@@ -53,7 +53,7 @@ interface PanelHost {
 }
 
 class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
-    private val p = Palette(ctx, Scene.of(ctx, Scene.PANEL) != null)
+    private val p = Palette.panel(ctx)
     private val match = ViewGroup.LayoutParams.MATCH_PARENT
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
     private val ease = PathInterpolator(.2f, .9f, .25f, 1f)
@@ -62,7 +62,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private val scrim = android.graphics.drawable.ColorDrawable(0x99000000.toInt())
     private var veil: android.animation.ValueAnimator? = null
     /** Sfondo scelto, al posto del velo grigio. */
-    private val scenery = Scene.of(ctx, Scene.PANEL)?.let { SceneView(ctx, it, 0x33000000) }
+    private val scenery = Scene.of(ctx, Scene.PANEL)?.let { SceneView(ctx, it, it.veil) }
     val pip = PipView(ctx)
     var vibe = mood(ctx)
         set(v) { field = v; note = null; render() }
@@ -76,7 +76,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private var command: Brain.Command? = null
     private var undoReminder: Reminder? = null
     private val clocks = ArrayList<() -> Unit>()
-    private val says = ctx.label(vibe.hello(ctx), 16f, Color.WHITE, true)
+    private val says = ctx.label(vibe.hello(ctx), if (ctx.resources.configuration.screenWidthDp < 390) 14f else 16f, Color.WHITE, true)
     private val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     private val scroll = ScrollView(ctx)
     /** Altezza del pannello: 0 come si apre, 1 tutto alzato. */
@@ -84,15 +84,17 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private var room = 0; private var low = 0; private var avail = 0
     private val reach = Reach(ctx, p, host::icon, { mark("reachKnown"); open(it) }) { on ->
         if (on) { pip.mood(PipView.Mood.READING); if (!context.getSharedPreferences("pip", Context.MODE_PRIVATE).getBoolean("reachKnown", false)) says.text = tr(R.string.reach_up) } else { pip.mood(vibe.mood); says.text = note ?: vibe.hello(context) }
-        scroll.alpha = if (on) 0f else 1f; deck.requestLayout()
+        scroll.alpha = if (on) 0f else 1f; crumb.visibility = if (on) VISIBLE else GONE; lead(); letters.invalidate(); deck.requestLayout()
     }
-    private val letters = LetterBar(ctx, p, reach)
+    /** Sopra alle app di una lettera: il modo esplicito di tornare alla schermata iniziale. */
+    private val crumb = ctx.label(tr(R.string.back_home), 15f, p.accentText, true)
+    private val letters: LetterBar = LetterBar(ctx, p, reach)
     private val deck: FrameLayout = object : FrameLayout(ctx) {
         override fun onMeasure(w: Int, h: Int) {
             val size = MeasureSpec.getSize(h); val base = min(size, context.dp(380))
             super.onMeasure(w, MeasureSpec.makeMeasureSpec(base, MeasureSpec.AT_MOST)); low = measuredHeight
             room = (avail - context.dp(103) - card.paddingTop - card.paddingBottom - (0 until card.childCount).map { card.getChildAt(it) }.filter { it !== this && it.visibility != GONE }.sumOf { it.measuredHeight + (it.layoutParams as MarginLayoutParams).topMargin }).coerceAtLeast(low)
-            val want = maxOf(min(maxOf(size, low), low + ((room - low) * if (home) up else 0f).toInt()), if (reach.letter != null) min(size, context.dp(300)) else 0)
+            val want = maxOf(min(maxOf(size, low), low + ((room - low) * if (home) up else 0f).toInt()), if (reach.letter != null) min(min(size, room), reach.need) else 0)
             if (want != low) super.onMeasure(w, MeasureSpec.makeMeasureSpec(want, MeasureSpec.EXACTLY))
         }
     }
@@ -158,7 +160,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                 say(tr(R.string.new_look, tr(pip.skin.title)))
                 true
             }
-            says.maxLines = 3
+            says.maxLines = 4
             says.accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
             petting()
             addView(says, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = ctx.dp(8); marginEnd = ctx.dp(8) })
@@ -181,6 +183,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         scroll.isVerticalScrollBarEnabled = false
         scroll.addView(list)
         deck.addView(scroll, LayoutParams(match, match)); deck.addView(reach, LayoutParams(match, match))
+        crumb.apply { gravity = Gravity.CENTER_VERTICAL; pad(12, 0); compoundDrawablePadding = ctx.dp(8); val a = ctx.getDrawable(R.drawable.ic_back)!!.mutate(); a.setTint(p.accentText); a.setBounds(0, 0, ctx.dp(20), ctx.dp(20)); setCompoundDrawablesRelative(a, null, null, null); background = tappable(p.ripple, ctx.dp(18f), round(p.field, ctx.dp(18f))); visibility = GONE; setOnClickListener { reach.hide() } }
+        deck.addView(crumb, LayoutParams(wrap, ctx.dp(44)))
         card.addView(deck, LinearLayout.LayoutParams(match, 0, 1f).apply { height = wrap })
         letters.contentDescription = tr(R.string.all_apps); letters.setOnClickListener { settle(1f) }
         card.addView(letters, LinearLayout.LayoutParams(match, ctx.dp(48)).apply { topMargin = ctx.dp(2); marginStart = -ctx.dp(8); marginEnd = -ctx.dp(8) })
@@ -192,7 +196,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         head.elevation = 1f
         head.clipChildren = false
         head.outlineProvider = null
-        sheet.clipChildren = false
+        sheet.clipChildren = false; clipChildren = false
         addView(sheet, LayoutParams(min(ctx.resources.displayMetrics.widthPixels - ctx.dp(20), ctx.dp(480)), wrap, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         render()
     }
@@ -512,6 +516,13 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private var help = false; private var tried = false
     private fun showHelp(on: Boolean) { help = on; tried = false; input.setText(""); if (on) context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0); render(); scroll.scrollTo(0, 0) }
 
+    private var away = false
+    /** Accanto al campo: la lente sulla schermata iniziale, la freccia per tornarci da tutte le altre, lettere comprese. */
+    private fun lead() {
+        val out = away || reach.letter != null; lead.setImageResource(if (out) R.drawable.ic_back else R.drawable.ic_search); lead.imageTintList = ColorStateList.valueOf(if (out) p.text else p.muted)
+        lead.contentDescription = tr(if (reach.letter != null) R.string.back_home else if (out) R.string.back else R.string.search); lead.setOnClickListener { if (away || reach.letter != null) back() else keyboard() }
+    }
+
     /** Un passo indietro: dall'esempio all'elenco, dall'elenco all'inizio, dall'inizio si chiude. */
     fun back() {
         when {
@@ -549,8 +560,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         list.removeAllViews(); clocks.clear(); filling++; if (q.isNotEmpty()) help = false
         val away = (help || q.isNotEmpty() || clip != null || menu != null) && !hearing
         home = !away && !hearing && voiceAsk == null && editing == null; letters.visibility = if (home && letters.ready) VISIBLE else GONE; handle.visibility = if (home) VISIBLE else INVISIBLE; if (!home) reach.hide(); name(); deck.requestLayout()
-        lead.setImageResource(if (away) R.drawable.ic_back else R.drawable.ic_search); lead.imageTintList = ColorStateList.valueOf(if (away) p.text else p.muted)
-        lead.contentDescription = if (away) tr(R.string.back) else tr(R.string.search); lead.setOnClickListener { if (away) back() else keyboard() }
+        this.away = away; lead()
         results = if (editing != null || command is Brain.Jot) emptyList() else AppSearch.search(find, apps, usage.counts)
         if (command == null && editing == null && results.isEmpty()) Regex("^(?:nota|note)\\s+(.+)$", RegexOption.IGNORE_CASE).find(q)?.let { command = Brain.Jot(it.groupValues[1].replaceFirstChar { c -> c.uppercase() }) }
         answer = if (editing != null || q.isEmpty() || command != null) null else Brain.answer(q, LocalDateTime.now())
