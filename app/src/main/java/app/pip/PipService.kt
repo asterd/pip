@@ -262,7 +262,7 @@ class PipService : Service(), PanelHost {
 
     override fun closed() {
         val v = panel ?: return
-        panel = null; v.visibility = View.INVISIBLE
+        panel = null; hub.relax(); v.visibility = View.INVISIBLE
         // Si toglie la finestra dopo che l'ultimo fotogramma trasparente è arrivato a schermo.
         v.postOnAnimation { v.post { if (v.isAttachedToWindow) hide(v) } }
         handle?.dress()

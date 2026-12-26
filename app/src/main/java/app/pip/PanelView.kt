@@ -76,10 +76,55 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private val clocks = ArrayList<() -> Unit>()
     private val says = ctx.label(vibe.hello(ctx), 16f, Color.WHITE, true)
     private val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-    private val scroll = object : ScrollView(ctx) {
-        override fun onMeasure(w: Int, h: Int) =
-            super.onMeasure(w, MeasureSpec.makeMeasureSpec(min(MeasureSpec.getSize(h), context.dp(380)), MeasureSpec.AT_MOST))
+    private val scroll = ScrollView(ctx)
+    /** Altezza del pannello: 0 come si apre, 1 tutto alzato. */
+    private var up = 0f
+    private var room = 0; private var low = 0; private var avail = 0
+    private val reach = Reach(ctx, p, host::icon, { mark("reachKnown"); open(it) }) { on ->
+        if (on) { pip.mood(PipView.Mood.READING); if (!context.getSharedPreferences("pip", Context.MODE_PRIVATE).getBoolean("reachKnown", false)) says.text = tr(R.string.reach_up) } else { pip.mood(vibe.mood); says.text = note ?: vibe.hello(context) }
+        deck.requestLayout()
     }
+    private val letters = LetterBar(ctx, p, reach)
+    private val deck: FrameLayout = object : FrameLayout(ctx) {
+        override fun onMeasure(w: Int, h: Int) {
+            val size = MeasureSpec.getSize(h); val base = min(size, context.dp(380))
+            super.onMeasure(w, MeasureSpec.makeMeasureSpec(base, MeasureSpec.AT_MOST)); low = measuredHeight
+            room = (avail - context.dp(103) - card.paddingTop - card.paddingBottom - (0 until card.childCount).map { card.getChildAt(it) }.filter { it !== this && it.visibility != GONE }.sumOf { it.measuredHeight + (it.layoutParams as MarginLayoutParams).topMargin }).coerceAtLeast(low)
+            val want = maxOf(min(maxOf(size, low), low + ((room - low) * if (home) up else 0f).toInt()), if (reach.letter != null) min(size, context.dp(300)) else 0)
+            if (want != low) super.onMeasure(w, MeasureSpec.makeMeasureSpec(want, MeasureSpec.EXACTLY))
+        }
+    }
+    private val card = object : LinearLayout(ctx) {
+        private var x0 = 0f; private var y0 = 0f; private var from = 0f; private var drag = false; private val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
+        private var speed: android.view.VelocityTracker? = null
+        override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; drag = false; watch(e, true) }
+                MotionEvent.ACTION_MOVE -> { watch(e, false); val dy = e.rawY - y0
+                    if (abs(dy) > slop && abs(dy) > abs(e.rawX - x0) && (if (dy < 0) home && up < 1f else scroll.scrollY == 0 || e.y < context.dp(40))) { drag = true; grab(); return true } }
+            }
+            return false
+        }
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> return true
+                MotionEvent.ACTION_MOVE -> { watch(e, false); if (!drag && abs(e.rawY - y0) > slop) { drag = true; grab() }; if (drag) pull(from - (e.rawY - y0) / maxOf(1, room - low, context.dp(80)), from == 0f) }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (drag) { speed?.computeCurrentVelocity(1000); release(speed?.yVelocity ?: 0f) }; drag = false; speed?.recycle(); speed = null }
+            }
+            return true
+        }
+        private fun grab() { rising?.cancel(); from = if (home) up else 0f; parent.requestDisallowInterceptTouchEvent(true) }
+        // In coordinate dello schermo: la scheda si muove sotto al dito e falserebbe la velocità.
+        private fun watch(e: MotionEvent, fresh: Boolean) { if (fresh) { speed?.recycle(); speed = null }; val v = speed ?: android.view.VelocityTracker.obtain().also { speed = it }; val m = MotionEvent.obtain(e); m.setLocation(e.rawX, e.rawY); v.addMovement(m); m.recycle() }
+    }
+    private val handle = ImageView(ctx)
+    private var rising: android.animation.ValueAnimator? = null
+    /** Schermata iniziale, quella che si può alzare. */
+    private var home = false
+    /** Testo copiato o condiviso su cui scegliere cosa fare, e app di cui si vedono le opzioni. */
+    private var clip: String? = null; private var menu: AppEntry? = null
+    private var copied: android.content.ClipDescription? = null
     val input = EditText(ctx)
     private val save = ImageView(ctx)
     private val mic = ImageView(ctx)
@@ -122,16 +167,21 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             round(R.drawable.ic_play, tr(R.string.games)) { play() }
             round(R.drawable.ic_tune, tr(R.string.settings)) { settings() }
         }
-        val card = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
+        card.apply {
+            orientation = LinearLayout.VERTICAL; clipChildren = false
             background = round(p.card, ctx.dp(28f))
             isClickable = true
-            setPadding(ctx.dp(12), ctx.dp(20), ctx.dp(12), ctx.dp(12))
+            setPadding(ctx.dp(12), 0, ctx.dp(12), ctx.dp(12))
         }
+        handle.apply { setImageDrawable(round(p.muted and 0xFFFFFF or (0x66 shl 24), ctx.dp(3f)).apply { setSize(ctx.dp(36), ctx.dp(5)) }); scaleType = ImageView.ScaleType.CENTER; setOnClickListener { settle(if (up < .5f) 1f else 0f) } }
+        card.addView(handle, LinearLayout.LayoutParams(ctx.dp(120), ctx.dp(28)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         scroll.isVerticalScrollBarEnabled = false
         scroll.addView(list)
-        card.addView(scroll, LinearLayout.LayoutParams(match, 0, 1f).apply { height = wrap })
-        card.addView(field(), LinearLayout.LayoutParams(match, wrap).apply { topMargin = ctx.dp(10) })
+        deck.addView(scroll, LayoutParams(match, match)); deck.addView(reach, LayoutParams(match, match))
+        card.addView(deck, LinearLayout.LayoutParams(match, 0, 1f).apply { height = wrap })
+        letters.contentDescription = tr(R.string.all_apps); letters.setOnClickListener { settle(1f) }
+        card.addView(letters, LinearLayout.LayoutParams(match, ctx.dp(40)).apply { topMargin = ctx.dp(4) })
+        card.addView(field(), LinearLayout.LayoutParams(match, wrap).apply { topMargin = ctx.dp(4) })
 
         // Le zampe di Pip scendono sul bordo della scheda: la testata si sovrappone e resta davanti.
         sheet.addView(head, LinearLayout.LayoutParams(match, ctx.dp(120)).apply { marginStart = ctx.dp(16) })
@@ -143,6 +193,123 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         addView(sheet, LayoutParams(min(ctx.resources.displayMetrics.widthPixels - ctx.dp(20), ctx.dp(480)), wrap, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         render()
     }
+
+    // ---- Altezza ----
+
+    override fun onMeasure(w: Int, h: Int) { avail = MeasureSpec.getSize(h) - paddingTop - paddingBottom; super.onMeasure(w, h) }
+
+    private fun raise(v: Float) {
+        val n = v.coerceIn(0f, 1f); if (n == up) return; val more = up == 0f; up = n
+        if ((more || n == 0f) && home) render() else deck.requestLayout()
+        if (n == 1f || n == 0f) name()
+    }
+    private fun name() { handle.contentDescription = tr(if (up < .5f) R.string.raise_panel else R.string.lower_panel) }
+    /** Il dito trascina la scheda. Un passo alla volta: da alzata si abbassa soltanto, da bassa scivola via. */
+    private fun pull(v: Float, away: Boolean) { raise(v); sheet.translationY = if (v < 0 && away) -v * maxOf(1, room - low, context.dp(80)) else 0f }
+    private fun release(v: Float) {
+        val fast = context.dp(500f); val y = sheet.translationY
+        if (y > context.dp(90f) || y > 0 && v > fast) { close(); return }
+        if (y > 0) sheet.animate().translationY(0f).setDuration(200).setInterpolator(ease).start()
+        if (up > 0) settle(if (v < -fast) 1f else if (v > fast) 0f else if (up > .4f) 1f else 0f)
+    }
+    private fun settle(to: Float) {
+        rising?.cancel(); if (to == up) return; if (to == 0f) scroll.smoothScrollTo(0, 0) else hush()
+        rising = android.animation.ValueAnimator.ofFloat(up, to).apply { duration = 280; interpolator = ease; addUpdateListener { raise(it.animatedValue as Float) }; start() }
+        handle.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+    private fun hush() = context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
+    private fun mark(k: String) = context.getSharedPreferences("pip", Context.MODE_PRIVATE).edit().putBoolean(k, true).apply()
+
+    // ---- Testo copiato ----
+
+    /** Guarda solo se c'è qualcosa di copiato da poco e di che tipo: il testo si legge soltanto quando si tocca la riga. */
+    override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) peek() }
+    internal var clock: () -> Long = System::currentTimeMillis
+    fun peek() {
+        val d = try { context.getSystemService(ClipboardManager::class.java).primaryClipDescription } catch (e: RuntimeException) { android.util.Log.w("Pip", "Appunti non disponibili", e); null }
+        val used = context.getSharedPreferences("pip", Context.MODE_PRIVATE).getLong("clipUsed", 0)
+        val good = d != null && d.label != "Pip" && d.hasMimeType("text/*") && d.timestamp != used && clock() - d.timestamp < 10 * 60_000 && d.extras?.getBoolean("android.content.extra.IS_SENSITIVE") != true
+        val was = copied?.timestamp; copied = if (good) d else null; if (was != copied?.timestamp && home && !closing) render()
+    }
+    private fun copiedRow() {
+        val d = copied ?: return; fun sure(t: String) = d.classificationStatus == android.content.ClipDescription.CLASSIFICATION_COMPLETE && d.getConfidenceScore(t) > .5f
+        val head = when { sure(android.view.textclassifier.TextClassifier.TYPE_PHONE) -> R.string.copied_phone; sure(android.view.textclassifier.TextClassifier.TYPE_ADDRESS) -> R.string.copied_address
+            sure(android.view.textclassifier.TextClassifier.TYPE_URL) -> R.string.copied_link; sure(android.view.textclassifier.TextClassifier.TYPE_EMAIL) -> R.string.copied_mail; else -> R.string.copied_text }
+        list.addView(big(R.drawable.ic_paste, tr(head), tr(R.string.copied_use)) {
+            context.getSharedPreferences("pip", Context.MODE_PRIVATE).edit().putLong("clipUsed", d.timestamp).apply(); copied = null
+            val t = context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+            if (t.isNullOrBlank()) render() else offer(t)
+        }, LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
+    }
+    /** Propone cosa fare con un testo: copiato, condiviso da un'altra app o preso da una nota. */
+    fun offer(t: String) { input.setText(""); note = null; menu = null; help = false; clip = t.take(4000); render(); scroll.scrollTo(0, 0) }
+    private fun clipRows(t: String) {
+        pip.mood(PipView.Mood.READING); says.text = tr(R.string.clip_ask); val now = LocalDateTime.now()
+        list.addView(context.label(t.trim(), 15f, p.muted).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(context.dp(3f), 1f); setPadding(context.dp(10), 0, context.dp(10), context.dp(12)) })
+        val fromNote = host.notes.all().any { it.text == t.trim() }
+        Clip.acts(t, now).filter { it.kind != Clip.Kind.NOTE || !fromNote }.forEachIndexed { i, a -> val r = a.remind
+            val (icon, head, sub) = when (a.kind) {
+                Clip.Kind.CALL -> Triple(R.drawable.ic_phone, tr(R.string.clip_call), a.arg); Clip.Kind.CHAT -> Triple(R.drawable.ic_chat, tr(R.string.clip_chat), tr(R.string.clip_chat_how))
+                Clip.Kind.MAIL -> Triple(R.drawable.ic_go, tr(R.string.clip_mail), a.arg); Clip.Kind.LINK -> Triple(R.drawable.ic_link, tr(R.string.clip_link), a.arg.substringAfter("://"))
+                Clip.Kind.MAP -> Triple(R.drawable.ic_place, tr(R.string.open_maps), a.arg); Clip.Kind.VALUE -> Triple(R.drawable.ic_check, a.arg, tr(R.string.tap_copy))
+                Clip.Kind.REMIND -> Triple(R.drawable.ic_bell, Brain.describe(r!!.at, now), a.arg); Clip.Kind.NOTE -> Triple(R.drawable.ic_note, tr(R.string.save_as_note), null)
+                Clip.Kind.LATER -> Triple(R.drawable.ic_bell, tr(R.string.clip_later), null); Clip.Kind.WEB -> Triple(R.drawable.ic_search, tr(R.string.search_web), null)
+            }
+            list.addView(big(icon, head, sub, i == 0) { act(a) })
+        }
+    }
+    private fun act(a: Clip.Act) {
+        fun go(i: Intent) { host.start(i); close() }; fun view(u: String) = go(Intent(Intent.ACTION_VIEW, Uri.parse(u)))
+        when (a.kind) {
+            Clip.Kind.CALL -> go(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", a.arg, null)))
+            Clip.Kind.CHAT -> view("https://wa.me/" + (android.telephony.PhoneNumberUtils.formatNumberToE164(a.arg, country()) ?: a.arg).filter { it.isDigit() })
+            Clip.Kind.MAIL -> go(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", a.arg, null))); Clip.Kind.LINK -> view(a.arg)
+            Clip.Kind.MAP -> perform(Answer.Do(Answer.Kind.MAP, a.arg)); Clip.Kind.WEB -> perform(Answer.Do(Answer.Kind.WEB, a.arg))
+            Clip.Kind.VALUE -> { clip = null; render(); copy(a.arg) }
+            Clip.Kind.REMIND -> { clip = null; remind(a.remind!!) }
+            Clip.Kind.NOTE -> { clip = null; host.notes.add(a.arg); render(); performHapticFeedback(HapticFeedbackConstants.CONFIRM); pip.act(PipView.Act.TYPE); say(tr(R.string.note_saved)) }
+            Clip.Kind.LATER -> { clip = null; input.setText(tr(R.string.clip_remind, a.arg)); input.setSelection(input.length()) }
+        }
+    }
+    private fun country(): String = context.getSystemService(android.telephony.TelephonyManager::class.java)?.simCountryIso?.ifEmpty { null }?.uppercase() ?: resources.configuration.locales[0].country.ifEmpty { "IT" }
+
+    // ---- App ----
+
+    private fun menuRows(a: AppEntry) {
+        pip.mood(PipView.Mood.READING); says.text = a.label; val on = a.key in Pins.all(context)
+        list.addView(big(R.drawable.ic_pin, tr(if (on) R.string.unpin else R.string.pin), tr(R.string.pin_how)) { menu = null; note = tr(if (Pins.flip(context, a.key)) R.string.pinned else R.string.unpinned, a.label); performHapticFeedback(HapticFeedbackConstants.CONFIRM); render() })
+        list.addView(big(R.drawable.ic_tune, tr(R.string.app_info), tr(R.string.app_info_how), false) { host.start(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.pkg, null))); close() })
+    }
+    private fun pinned() = Pins.all(context).mapNotNull { k -> apps.firstOrNull { it.key == k } }
+    private fun pins() {
+        val l = pinned(); if (l.isEmpty()) return
+        list.addView(title(tr(R.string.pinned_apps))); l.chunked(5).forEach { list.addView(tiles(it)) }
+    }
+    private fun tiles(l: List<AppEntry>) = LinearLayout(context).apply { weightSum = 5f; l.forEach { addView(tile(it), LinearLayout.LayoutParams(0, wrap, 1f)) } }
+
+    /** Solo a pannello alzato: comandi del telefono e tutte le app. */
+    private fun extras() {
+        list.addView(title(tr(R.string.controls)).apply { setPadding(paddingLeft, context.dp(16), paddingRight, context.dp(8)) })
+        list.addView(LinearLayout(context).apply {
+            fun knob(icon: Int, name: Int, on: Boolean = false, act: () -> Unit) = addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; minimumHeight = context.dp(76); background = tappable(p.ripple, context.dp(20f), round(if (on) ACCENT else p.field, context.dp(20f))); val ink = if (on) 0xFF1B1310.toInt() else p.text
+                addView(ImageView(context).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(context.dp(24), context.dp(24)))
+                addView(context.label(tr(name), 12f, ink).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(7) }); setOnClickListener { act() }
+            }, LinearLayout.LayoutParams(0, wrap, 1f).apply { if (childCount > 0) marginStart = context.dp(8) })
+            fun sys(a: String) { host.start(Intent(a)); close() }
+            knob(R.drawable.ic_torch, R.string.torch, Torch.on) { val t = Torch.set(context, !Torch.on); render(); say(t); performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+            knob(R.drawable.ic_net, R.string.net) { sys(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY) }
+            knob(R.drawable.ic_volume, R.string.volume) { sys(android.provider.Settings.Panel.ACTION_VOLUME) }
+            knob(R.drawable.ic_timer, R.string.timer) { input.setText("timer"); input.setSelection(input.length()) }
+        }, LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
+        if (apps.isEmpty()) return
+        list.addView(title(tr(R.string.all_apps)).apply { setPadding(paddingLeft, paddingTop, paddingRight, context.dp(2)) }); list.addView(context.label(tr(R.string.hold_app), 13f, p.muted).apply { setPadding(context.dp(8), 0, context.dp(8), context.dp(8)) })
+        // Poche righe per volta, così alzando il pannello il dito non sente scatti.
+        val rows = apps.sortedBy { it.norm }.chunked(5); val turn = ++filling
+        fun fill(from: Int) { if (turn != filling) return; for (i in from until min(from + 4, rows.size)) list.addView(tiles(rows[i])); if (from + 4 < rows.size) list.post { fill(from + 4) } }
+        fill(0)
+    }
+    private var filling = 0
 
     private fun field() = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -161,7 +328,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: Editable?) { undo = null; undoReminder = null; if (!s.isNullOrBlank()) { note = null; voiceAsk = null }; idle(); render() }
+                override fun afterTextChanged(s: Editable?) { undo = null; undoReminder = null; if (!s.isNullOrBlank()) { note = null; voiceAsk = null; clip = null; menu = null; reach.hide() }; idle(); render() }
             })
             setOnEditorActionListener { _, _, e ->
                 if (e == null || e.action == KeyEvent.ACTION_DOWN) submit()
@@ -212,7 +379,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     fun setData(apps: List<AppEntry>, usage: Usage, granted: Boolean, people: List<Contact> = emptyList()) {
         // I numeri rapidi si trovano anche senza il permesso Contatti.
-        this.people = (quick + people).distinctBy { Quick.key(it.number) to it.name }; this.apps = apps; this.usage = usage; usageGranted = granted; loaded = true
+        this.people = (quick + people).distinctBy { Quick.key(it.number) to it.name }; this.apps = apps; this.usage = usage; usageGranted = granted; loaded = true; reach.apps = apps; reach.counts = usage.counts; letters.set(apps)
         render()
     }
 
@@ -342,8 +509,11 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     fun back() {
         when {
             closing -> {}
+            reach.letter != null -> reach.hide()
+            clip != null || menu != null -> { clip = null; menu = null; render() }
             help -> showHelp(false)
             query().isNotEmpty() && !hearing -> showHelp(tried)
+            up > 0f && home -> settle(0f)
             else -> close()
         }
     }
@@ -369,8 +539,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         command = if (editing == null) Brain.command(q) else null
         val find = (command as? Brain.Open)?.name ?: q
         save.setImageResource(if (editing != null) R.drawable.ic_check else R.drawable.ic_plus)
-        list.removeAllViews(); clocks.clear(); if (q.isNotEmpty()) help = false
-        val away = (help || q.isNotEmpty()) && !hearing
+        list.removeAllViews(); clocks.clear(); filling++; if (q.isNotEmpty()) help = false
+        val away = (help || q.isNotEmpty() || clip != null || menu != null) && !hearing
+        home = !away && !hearing && voiceAsk == null && editing == null; letters.visibility = if (home && letters.ready) VISIBLE else GONE; handle.visibility = if (home) VISIBLE else INVISIBLE; if (!home) reach.hide(); name(); deck.requestLayout()
         lead.setImageResource(if (away) R.drawable.ic_back else R.drawable.ic_search); lead.imageTintList = ColorStateList.valueOf(if (away) p.text else p.muted)
         lead.contentDescription = if (away) tr(R.string.back) else tr(R.string.search); lead.setOnClickListener { if (away) back() else keyboard() }
         results = if (editing != null || command is Brain.Jot) emptyList() else AppSearch.search(find, apps, usage.counts)
@@ -385,9 +556,11 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         } else save.contentDescription = tr(R.string.save)
         when {
             help && q.isEmpty() && !hearing && voiceAsk == null -> { pip.mood(PipView.Mood.CALM); helpRows() }
+            clip != null && q.isEmpty() && !hearing -> clipRows(clip!!)
+            menu != null && q.isEmpty() && !hearing -> menuRows(menu!!)
             editing != null -> { pip.mood(PipView.Mood.READING); says.text = tr(R.string.edit_note); notes() }
             voiceAsk != null && q.isEmpty() -> voiceRows(voiceAsk!!)
-            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); reminders(); recents(); rapid(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }) }
+            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) copiedRow(); reminders(); pins(); recents(); rapid(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
             else -> {
                 val found = if (command != null) emptyList() else Contacts.search(q, people); val a = answer; val game = Game.known(q)
                 val lost = results.isEmpty() && loaded && a == null && found.isEmpty() && !game && command !is Brain.Jot
@@ -545,9 +718,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             list.addView(row(R.drawable.ic_plus, tr(R.string.allow_usage), p.accentText) { host.grantUsage() })
             return
         }
-        val byPkg = apps.groupBy { it.pkg }
-        val usual = usage.usual.mapNotNull { byPkg[it]?.first() }.take(5).takeIf { it.size >= 3 }.orEmpty()
-        val recent = usage.recent.filter { p -> usual.none { it.pkg == p } }.mapNotNull { byPkg[it]?.first() }.take(if (usual.isEmpty()) 10 else 5)
+        val byPkg = apps.groupBy { it.pkg }; val fixed = pinned().map { it.pkg }.toSet()
+        val usual = usage.usual.filter { it !in fixed }.mapNotNull { byPkg[it]?.first() }.take(5).takeIf { it.size >= 3 }.orEmpty()
+        val recent = usage.recent.filter { p -> p !in fixed && usual.none { it.pkg == p } }.mapNotNull { byPkg[it]?.first() }.take(if (usual.isEmpty() && fixed.isEmpty()) 10 else 5)
         if (usual.isNotEmpty()) {
             list.addView(title(tr(R.string.usual_now)))
             list.addView(LinearLayout(context).apply { weightSum = 5f; usual.forEach { addView(tile(it), LinearLayout.LayoutParams(0, wrap, 1f)) } })
@@ -607,6 +780,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(7) })
         setOnClickListener { open(a) }
+        setOnLongClickListener { menu = a; note = null; render(); scroll.scrollTo(0, 0); true }
     }
 
     private fun icon(a: AppEntry) = ImageView(context).apply {
@@ -665,6 +839,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                 setOnClickListener {
                     editing = n; input.setText(n.text); input.setSelection(input.length()); keyboard()
                 }
+                setOnLongClickListener { offer(n.text); true }
             })
         }
     }
@@ -677,6 +852,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     fun enter() {
         if (vibe.mood != PipView.Mood.SLEEPY) pip.wave() else pip.yawn()
         fade(0, 255, 200) {}
+        // Le lettere si spiegano da sole le prime volte, finché non si usano.
+        val prefs = context.getSharedPreferences("pip", Context.MODE_PRIVATE); val seen = prefs.getInt("reachSeen", 0)
+        if (!prefs.getBoolean("reachKnown", false) && seen < 4 && note == null) { prefs.edit().putInt("reachSeen", seen + 1).apply(); say(tr(R.string.reach_hint)) }
         sheet.alpha = 0f
         sheet.translationY = context.dp(90f)
         sheet.animate().alpha(1f).translationY(0f).setDuration(340).setInterpolator(ease).start()
@@ -700,7 +878,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
         pip.leave()
         // Scheda su un livello solo mentre sfuma, così le parti sovrapposte non si vedono in trasparenza.
-        sheet.animate().alpha(0f).translationY(context.dp(56f)).setDuration(180).withLayer().start()
+        rising?.cancel(); sheet.animate().alpha(0f).translationY(sheet.translationY + context.dp(56f)).setDuration(180).withLayer().start()
         fade(scrim.alpha, 0, 220) { sheet.alpha = 0f; host.closed() }
     }
 

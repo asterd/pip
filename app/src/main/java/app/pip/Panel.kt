@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
 class Hub private constructor(private val ctx: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
-    private val icons = LruCache<String, Bitmap>(80)
+    private val icons = LruCache<String, Bitmap>(200)
 
     fun load(done: (List<AppEntry>, Usage, Boolean, List<Contact>) -> Unit) = io.execute {
         val a = try { Apps.load(ctx) } catch (e: Exception) { Log.w("Pip", "Elenco app non disponibile", e); return@execute }
@@ -36,6 +36,8 @@ class Hub private constructor(private val ctx: Context) {
 
     /** Le icone si ricreano in un attimo: meno memoria occupata, meno motivi per essere chiusi. */
     fun trim() = icons.evictAll()
+    /** A pannello chiuso bastano le icone delle app più usate. */
+    fun relax() = icons.trimToSize(40)
 
     fun icon(app: AppEntry, done: (Bitmap) -> Unit) {
         icons[app.key]?.let { done(it); return }
@@ -93,7 +95,9 @@ class PanelActivity : Activity(), PanelHost {
         hub.load { a, u, granted, people -> if (!isDestroyed) panel.setData(a, u, granted, people) }
     }
 
-    private fun hearIfAsked(i: Intent?) { if (i?.getBooleanExtra(LISTEN, false) == true) panel.post { voice.start() } }
+    private fun hearIfAsked(i: Intent?) { if (i?.getBooleanExtra(LISTEN, false) == true) panel.post { voice.start() }
+        // "Condividi" da un'altra app: Pip chiede cosa farne.
+        if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { panel.offer(it) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); hearIfAsked(i) }
     override fun onRequestPermissionsResult(c: Int, ps: Array<String>, r: IntArray) {
         if (c == Voice.REQUEST && r.isNotEmpty()) voice.permission(r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
@@ -110,7 +114,7 @@ class PanelActivity : Activity(), PanelHost {
     override fun icon(app: AppEntry, done: (Bitmap) -> Unit) = hub.icon(app, done)
     override fun grantUsage() { startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); panel.close() }
     override fun start(i: Intent) = hub.start(this, i)
-    override fun closed() { finish(); still(false) }
+    override fun closed() { hub.relax(); finish(); still(false) }
 
     @Suppress("DEPRECATION")
     private fun still(opening: Boolean) {

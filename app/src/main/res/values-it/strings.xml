@@ -362,9 +362,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Lancia Pip rifatto: 24 castelli, quattro poteri, biscotti che si spezzano e popcorn che esplode.</item>
-        <item>Giochi più ricchi: calamita, abbraccione, stelline e suoni.</item>
-        <item>La notifica di Pip non torna più dopo averla scacciata, e puoi nasconderla.</item>
+        <item>Il pannello si alza: trascinalo in su per i comandi rapidi e tutte le app.</item>
+        <item>Lettere sotto al pollice: scorri, sali sull’app e lascia. Un gesto solo.</item>
+        <item>Copia o condividi un testo e Pip ti propone cosa farne.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>
@@ -473,4 +473,36 @@
     <string name="hide">Nascondi</string>
     <string name="warn_notif">Avvisi di chiusura</string>
     <string name="warn_notif_why">Pip ti avvisa se il telefono lo ha chiuso o lo limita</string>
+    <string name="raise_panel">Alza il pannello</string>
+    <string name="lower_panel">Abbassa il pannello</string>
+    <string name="all_apps">Tutte le app</string>
+    <string name="hold_app">Tieni premuta un’app per fissarla in alto</string>
+    <string name="reach_hint">Scorri le lettere qui sotto.</string>
+    <string name="reach_up">Sali sull’app e lascia.</string>
+    <string name="copied_phone">Hai copiato un numero</string>
+    <string name="copied_address">Hai copiato un indirizzo</string>
+    <string name="copied_link">Hai copiato un link</string>
+    <string name="copied_mail">Hai copiato un’email</string>
+    <string name="copied_text">Hai copiato un testo</string>
+    <string name="copied_use">Tocca: ti propongo cosa farne</string>
+    <string name="clip_ask">Cosa ne faccio?</string>
+    <string name="clip_call">Chiama</string>
+    <string name="clip_chat">Scrivi su WhatsApp</string>
+    <string name="clip_chat_how">Senza salvare il contatto</string>
+    <string name="clip_mail">Scrivi un’email</string>
+    <string name="clip_link">Apri il link</string>
+    <string name="clip_later">Ricordamelo</string>
+    <string name="clip_remind">ricordami di %1$s</string>
+    <string name="pin">Fissa in alto</string>
+    <string name="unpin">Togli dalle fissate</string>
+    <string name="pin_how">La trovi sempre in cima al pannello</string>
+    <string name="pinned">%1$s è in cima.</string>
+    <string name="unpinned">%1$s non è più in cima.</string>
+    <string name="pinned_apps">Le tue app</string>
+    <string name="app_info_how">Notifiche, permessi, spazio</string>
+    <string name="controls">Comandi rapidi</string>
+    <string name="torch">Torcia</string>
+    <string name="net">Internet</string>
+    <string name="volume">Volume</string>
+    <string name="timer">Timer</string>
 </resources>

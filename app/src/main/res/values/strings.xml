@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>Fling Pip rebuilt: 24 castles, four powers, breaking biscuits and exploding popcorn.</item>
-        <item>Richer games: magnet, big hug, stars and sounds.</item>
-        <item>Pip’s notification no longer comes back once dismissed, and you can hide it.</item>
+        <item>The panel goes up: drag it for quick controls and all your apps.</item>
+        <item>Letters under your thumb: slide, move up to the app, let go. One gesture.</item>
+        <item>Copy or share some text and Pip suggests what to do with it.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>
@@ -474,4 +474,36 @@
     <string name="hide">Hide</string>
     <string name="warn_notif">Closing alerts</string>
     <string name="warn_notif_why">Pip tells you if the phone closed it or limits it</string>
+    <string name="raise_panel">Raise the panel</string>
+    <string name="lower_panel">Lower the panel</string>
+    <string name="all_apps">All apps</string>
+    <string name="hold_app">Hold an app to pin it to the top</string>
+    <string name="reach_hint">Slide along the letters below.</string>
+    <string name="reach_up">Up to the app, let go.</string>
+    <string name="copied_phone">You copied a number</string>
+    <string name="copied_address">You copied an address</string>
+    <string name="copied_link">You copied a link</string>
+    <string name="copied_mail">You copied an email</string>
+    <string name="copied_text">You copied some text</string>
+    <string name="copied_use">Tap and I’ll suggest what to do</string>
+    <string name="clip_ask">What shall I do with it?</string>
+    <string name="clip_call">Call</string>
+    <string name="clip_chat">Message on WhatsApp</string>
+    <string name="clip_chat_how">Without saving the contact</string>
+    <string name="clip_mail">Write an email</string>
+    <string name="clip_link">Open the link</string>
+    <string name="clip_later">Remind me</string>
+    <string name="clip_remind">remind me to %1$s</string>
+    <string name="pin">Pin to the top</string>
+    <string name="unpin">Unpin</string>
+    <string name="pin_how">Always at the top of the panel</string>
+    <string name="pinned">%1$s is at the top.</string>
+    <string name="unpinned">%1$s is no longer at the top.</string>
+    <string name="pinned_apps">Your apps</string>
+    <string name="app_info_how">Notifications, permissions, storage</string>
+    <string name="controls">Quick controls</string>
+    <string name="torch">Flashlight</string>
+    <string name="net">Internet</string>
+    <string name="volume">Volume</string>
+    <string name="timer">Timer</string>
 </resources>

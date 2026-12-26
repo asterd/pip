@@ -2,15 +2,17 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.17](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,6 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.18](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,6 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
 ## Cosa fa
 
-![Il pannello di Pip: app recenti e note, un promemoria, i timer, la ricerca con un errore di battitura](docs/pannello.png)
+![Il pannello di Pip: alzato con comandi e tutte le app, le lettere sotto al pollice, cosa fare di un testo copiato, un promemoria](docs/pannello.png)
 
 - **App:** le recenti e quelle che usi di solito a quell'ora. La ricerca accetta pezzi di nome, iniziali ed errori di battitura.
+- **Un gesto, un'app:** scorri le lettere in basso, sali sull'app e lascia. Trascina il pannello in su per i comandi rapidi e tutte le app; tieni premuta un'app per fissarla in cima.
+- **Testi copiati o condivisi:** Pip propone di chiamare, scrivere su WhatsApp senza salvare il contatto, aprire la mappa, ricordartelo. Legge gli appunti solo quando tocchi la riga.
 - **Promemoria, timer e sveglie:** scrivi o detta `ricordami domani alle 9 di chiamare Anna` oppure `timer pasta 8`.
 - **Note** al volo e **numeri rapidi** da chiamare.
 - **Risposte:** `18% di 240`, `5 miglia in km`, `quanti giorni a Pasqua`.
@@ -89,9 +91,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.17:
+SHA-256 di `Pip.apk` 0.18:
 
-    d3fa73472ed7f56859052d26bfdba2d94ae32b327407018256aac1239296df32
+    f6bd365da1cf03c66cbcb6a79bafd6e758f5db6a790dbe7140e4f18394a57941
 
 ## Compilare
 
@@ -117,4 +119,5 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Stage`, `Game` | Base comune dei giochi, menu |
 | `Sling*`, `Munch*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
 | `Castles` | I 24 castelli, costruiti a mano |
+| `Reach`, `Clip` | Lettere sotto al pollice; cosa fare di un testo copiato |
 | `Solid` | Fisica 3D dei castelli: urti, attrito, pile |
