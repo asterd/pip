@@ -12,10 +12,11 @@ import android.widget.TextView
 
 const val ACCENT = 0xFFFF7440.toInt()
 
-class Palette(ctx: Context) {
+/** [glass]: la scheda lascia intravedere lo sfondo, e i campi si staccano da qualunque colore ci sia sotto. */
+class Palette(ctx: Context, glass: Boolean = false) {
     val dark = ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    val card = if (dark) 0xFF17171A.toInt() else 0xFFFFFFFF.toInt()
-    val field = if (dark) 0xFF26262B.toInt() else 0xFFF1F1F4.toInt()
+    val card = if (dark) (if (glass) 0xEB17171A else 0xFF17171A).toInt() else (if (glass) 0xEFFFFFFF else 0xFFFFFFFF).toInt()
+    val field = if (glass) { if (dark) 0x1FFFFFFF else 0x12101030 } else if (dark) 0xFF26262B.toInt() else 0xFFF1F1F4.toInt()
     val text = if (dark) 0xFFF4F4F6.toInt() else 0xFF17171A.toInt()
     val muted = if (dark) 0xFFA0A0AA.toInt() else 0xFF65656F.toInt()
     val ripple = if (dark) 0x22FFFFFF else 0x14000000

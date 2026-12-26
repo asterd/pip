@@ -14,6 +14,7 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent>
@@ -87,6 +88,12 @@
         </activity-alias>
         <activity android:name=".HabitsActivity" android:exported="false" />
         <activity android:name=".AboutActivity" android:exported="false" />
+        <activity android:name=".SceneActivity" android:exported="false" android:theme="@style/Pip.Scene" />
+        <!-- Solo il sistema può collegarsi: è lo sfondo animato del telefono. -->
+        <service android:name=".PipWallpaper" android:exported="true" android:label="@string/wall_name" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />
+        </service>
         <activity android:name=".QuickActivity" android:exported="false" />
         <activity android:name=".GameActivity" android:exported="false" android:screenOrientation="portrait" tools:ignore="LockedOrientationActivity" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />

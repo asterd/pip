@@ -77,6 +77,7 @@ class SettingsActivity : Activity() {
         if (hit > 0) step(tr(R.string.maker_hit), tr(maker!!.how), false, tr(R.string.open)) { maker(maker, pkg) }
         if (on && !free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), false) { battery(pkg) }
         button(tr(R.string.games), false, 8) { startActivity(Intent(this, GameActivity::class.java)) }
+        button(tr(R.string.scenes), false, 8) { startActivity(Intent(this, SceneActivity::class.java)) }
         column.addView(label(tr(R.string.look), 16f, p.text, true), space(26))
         column.addView(LinearLayout(this).apply {
             Skin.entries.forEach { sk ->

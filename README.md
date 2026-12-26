@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.18](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,6 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.19](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -18,6 +18,12 @@ Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocch
 - **Risposte:** `18% di 240`, `5 miglia in km`, `quanti giorni a Pasqua`.
 - **Comandi:** torcia, indicazioni, ricerca sul web, testa o croce.
 - **Carattere:** quattro aspetti, accessori per le feste, fa le fusa se lo accarezzi.
+
+### Sfondi vivi
+
+![Aurora, Galassia, Colline, Abisso, Seta e Pioggia](docs/sfondi.png)
+
+Sei scene calcolate dalla scheda grafica, da mettere dietro al pannello o come sfondo animato del telefono: *Aurora*, *Galassia*, *Colline* (che seguono l'ora vera), *Abisso*, *Seta* e *Pioggia*. Al tocco fanno un'onda. In alternativa c'è una tua foto, che resta sul telefono. Si aprono dalle impostazioni o scrivendo `sfondi`. Le scene si muovono da Android 13 in su; su Android 12 diventano sfumature.
 
 ### Cinque giochi
 
@@ -91,9 +97,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.18:
+SHA-256 di `Pip.apk` 0.19:
 
-    f6bd365da1cf03c66cbcb6a79bafd6e758f5db6a790dbe7140e4f18394a57941
+    596a7eed6f70259d235f3828be4008a5cfd8564566e9b0354bf8434a75a6a5f5
 
 ## Compilare
 
@@ -120,4 +126,5 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Sling*`, `Munch*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
 | `Castles` | I 24 castelli, costruiti a mano |
 | `Reach`, `Clip` | Lettere sotto al pollice; cosa fare di un testo copiato |
+| `Scene`, `Shaders`, `SceneActivity`, `PipWallpaper` | Sfondi: disegno, galleria, sfondo del telefono |
 | `Solid` | Fisica 3D dei castelli: urti, attrito, pile |

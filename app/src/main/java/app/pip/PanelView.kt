@@ -53,7 +53,7 @@ interface PanelHost {
 }
 
 class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
-    private val p = Palette(ctx)
+    private val p = Palette(ctx, Scene.of(ctx, Scene.PANEL) != null)
     private val match = ViewGroup.LayoutParams.MATCH_PARENT
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
     private val ease = PathInterpolator(.2f, .9f, .25f, 1f)
@@ -61,6 +61,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     /** Velo dietro la scheda, animato a parte: niente sfocatura da spegnere di colpo. */
     private val scrim = android.graphics.drawable.ColorDrawable(0x99000000.toInt())
     private var veil: android.animation.ValueAnimator? = null
+    /** Sfondo scelto, al posto del velo grigio. */
+    private val scenery = Scene.of(ctx, Scene.PANEL)?.let { SceneView(ctx, it, 0x33000000) }
     val pip = PipView(ctx)
     var vibe = mood(ctx)
         set(v) { field = v; note = null; render() }
@@ -82,7 +84,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private var room = 0; private var low = 0; private var avail = 0
     private val reach = Reach(ctx, p, host::icon, { mark("reachKnown"); open(it) }) { on ->
         if (on) { pip.mood(PipView.Mood.READING); if (!context.getSharedPreferences("pip", Context.MODE_PRIVATE).getBoolean("reachKnown", false)) says.text = tr(R.string.reach_up) } else { pip.mood(vibe.mood); says.text = note ?: vibe.hello(context) }
-        deck.requestLayout()
+        scroll.alpha = if (on) 0f else 1f; deck.requestLayout()
     }
     private val letters = LetterBar(ctx, p, reach)
     private val deck: FrameLayout = object : FrameLayout(ctx) {
@@ -143,6 +145,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     init {
         background = scrim
+        scenery?.let { clipToPadding = false; addView(it, LayoutParams(match, match)); it.alpha = 0f; says.setShadowLayer(ctx.dp(6f), 0f, ctx.dp(1f), 0xB3000000.toInt()) }
         setOnClickListener { close() }
         contentDescription = tr(R.string.close_pip)
 
@@ -169,7 +172,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         }
         card.apply {
             orientation = LinearLayout.VERTICAL; clipChildren = false
-            background = round(p.card, ctx.dp(28f))
+            background = round(p.card, ctx.dp(28f)); clipToPadding = false
             isClickable = true
             setPadding(ctx.dp(12), 0, ctx.dp(12), ctx.dp(12))
         }
@@ -180,7 +183,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         deck.addView(scroll, LayoutParams(match, match)); deck.addView(reach, LayoutParams(match, match))
         card.addView(deck, LinearLayout.LayoutParams(match, 0, 1f).apply { height = wrap })
         letters.contentDescription = tr(R.string.all_apps); letters.setOnClickListener { settle(1f) }
-        card.addView(letters, LinearLayout.LayoutParams(match, ctx.dp(40)).apply { topMargin = ctx.dp(4) })
+        card.addView(letters, LinearLayout.LayoutParams(match, ctx.dp(48)).apply { topMargin = ctx.dp(2); marginStart = -ctx.dp(8); marginEnd = -ctx.dp(8) })
         card.addView(field(), LinearLayout.LayoutParams(match, wrap).apply { topMargin = ctx.dp(4) })
 
         // Le zampe di Pip scendono sul bordo della scheda: la testata si sovrappone e resta davanti.
@@ -196,6 +199,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     // ---- Altezza ----
 
+    /** Lo sfondo passa anche sotto alle barre di sistema. */
+    override fun onLayout(c: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(c, l, t, r, b); scenery?.fill(r - l, b - t) }
     override fun onMeasure(w: Int, h: Int) { avail = MeasureSpec.getSize(h) - paddingTop - paddingBottom; super.onMeasure(w, h) }
 
     private fun raise(v: Float) {
@@ -425,6 +430,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     override fun onDetachedFromWindow() { super.onDetachedFromWindow(); removeCallbacks(bored); removeCallbacks(tick) }
 
     private fun settings() { host.start(Intent(context, SettingsActivity::class.java)); close() }
+    private fun wallpapers() { host.start(Intent(context, SceneActivity::class.java)); close() }
     private fun play(g: Game? = null) { host.start(Intent(context, GameActivity::class.java).putExtra("game", g?.name)); close() }
 
     private fun remind(r: Answer.Remind) {
@@ -457,6 +463,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             a is Answer.Do && !(plainSettings(a) && first != null) -> perform(a)
             a is Answer.Value -> copy(a.text)
             Game.known(query()) -> play(Game.asked(query()))
+            Scene.asked(query()) -> wallpapers()
             first != null -> open(first)
             Contacts.isCall(query()) && Contacts.search(query(), people).isNotEmpty() -> dial(Contacts.search(query(), people).first())
             else -> saveNote()
@@ -562,8 +569,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             voiceAsk != null && q.isEmpty() -> voiceRows(voiceAsk!!)
             q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) copiedRow(); reminders(); pins(); recents(); rapid(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
             else -> {
-                val found = if (command != null) emptyList() else Contacts.search(q, people); val a = answer; val game = Game.known(q)
-                val lost = results.isEmpty() && loaded && a == null && found.isEmpty() && !game && command !is Brain.Jot
+                val found = if (command != null) emptyList() else Contacts.search(q, people); val a = answer; val game = Game.known(q); val wall = Scene.asked(q)
+                val lost = results.isEmpty() && loaded && a == null && found.isEmpty() && !game && !wall && command !is Brain.Jot
                 pip.mood(if (lost) PipView.Mood.PUZZLED else PipView.Mood.READING)
                 pip.lookAt(-.4f + q.length / 14f)
                 says.text = when {
@@ -599,7 +606,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                     null -> {}
                 }
                 if (game) { val g = Game.asked(q); list.addView(big(R.drawable.ic_play, tr(g?.title ?: R.string.games), tr(g?.how ?: R.string.four_games)) { play(g) }) }
-                results.forEachIndexed { i, r -> list.addView(result(r, find, i == 0 && !game && (a == null || a is Answer.Remind || a is Answer.Do && plainSettings(a))) ) }
+                if (wall) list.addView(big(R.drawable.ic_wall, tr(R.string.scenes), tr(R.string.scenes_why)) { wallpapers() })
+                results.forEachIndexed { i, r -> list.addView(result(r, find, i == 0 && !game && !wall && (a == null || a is Answer.Remind || a is Answer.Do && plainSettings(a))) ) }
                 found.forEach { c -> list.addView(big(R.drawable.ic_phone, c.name, c.number, false) { dial(c) }) }
                 if (a is Answer.Remind && !a.asked) list.addView(big(R.drawable.ic_bell, Brain.describe(a.at, now), tr(R.string.remind_me), false) { remind(a) })
                 list.addView(saveRow((command as? Brain.Jot)?.text ?: q))
@@ -860,12 +868,13 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         sheet.animate().alpha(1f).translationY(0f).setDuration(340).setInterpolator(ease).start()
     }
 
+    private fun veil(a: Int) { scrim.alpha = a; scenery?.alpha = a / 255f }
     private fun fade(from: Int, to: Int, ms: Long, end: () -> Unit) {
         veil?.removeAllListeners(); veil?.cancel()
-        scrim.alpha = from
+        veil(from)
         veil = android.animation.ValueAnimator.ofInt(from, to).apply {
             duration = ms; interpolator = android.view.animation.LinearInterpolator()
-            addUpdateListener { scrim.alpha = it.animatedValue as Int }
+            addUpdateListener { veil(it.animatedValue as Int) }
             addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(a: android.animation.Animator) = end() })
             start()
         }

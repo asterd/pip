@@ -362,9 +362,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Il pannello si alza: trascinalo in su per i comandi rapidi e tutte le app.</item>
-        <item>Lettere sotto al pollice: scorri, sali sull’app e lascia. Un gesto solo.</item>
-        <item>Copia o condividi un testo e Pip ti propone cosa farne.</item>
+        <item>Sfondi vivi: aurora, galassia, abisso e altri, dietro al pannello o sul telefono.</item>
+        <item>C’è posto anche per una tua foto.</item>
+        <item>Lettere più larghe, più facili da prendere col pollice.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>
@@ -505,4 +505,34 @@
     <string name="net">Internet</string>
     <string name="volume">Volume</string>
     <string name="timer">Timer</string>
+    <string name="scene_aurora">Aurora</string>
+    <string name="scene_aurora_how">Tende di luce sul lago</string>
+    <string name="scene_galaxy">Galassia</string>
+    <string name="scene_galaxy_how">Una spirale che gira piano</string>
+    <string name="scene_hills">Colline</string>
+    <string name="scene_hills_how">Alba, giorno e notte all’ora vera</string>
+    <string name="scene_deep">Abisso</string>
+    <string name="scene_deep_how">Meduse, raggi e bollicine</string>
+    <string name="scene_silk">Seta</string>
+    <string name="scene_silk_how">I colori di Pip che scorrono</string>
+    <string name="scene_rain">Pioggia</string>
+    <string name="scene_rain_how">La città dietro al vetro</string>
+    <string name="scene_photo">La tua foto</string>
+    <string name="scene_photo_how">Resta solo su questo telefono</string>
+    <string name="scenes">Sfondi</string>
+    <string name="scenes_why">Scene vive, per il pannello e per il telefono</string>
+    <string name="scenes_hint">Scorri per cambiare, tocca per giocare</string>
+    <string name="scene_panel">Nel pannello</string>
+    <string name="scene_panel_off">Togli dal pannello</string>
+    <string name="scene_wall">Sul telefono</string>
+    <string name="scene_pick">Scegli una foto</string>
+    <string name="scene_change">Cambia foto</string>
+    <string name="scene_in_panel">Fatto: lo vedi dietro al pannello.</string>
+    <string name="scene_out">Tolto dal pannello.</string>
+    <string name="scene_on_wall">Fatto: è lo sfondo del telefono.</string>
+    <string name="scene_no_wall">Questo telefono non permette sfondi animati.</string>
+    <string name="scene_bad_photo">Non riesco ad aprire questa foto.</string>
+    <string name="scene_prev">Sfondo precedente</string>
+    <string name="scene_next">Sfondo successivo</string>
+    <string name="wall_name">Sfondi di Pip</string>
 </resources>

@@ -41,13 +41,13 @@ class RaiseTest : Screens() {
 
     @Test fun lettere() {
         val a = act(); val v = make(a); a.setContentView(v); settle(v, "r-x"); val bar = v.get<LetterBar>("letters"); val reach = v.get<Reach>("reach"); val b = v.where(bar); val y = b[1] + 40
-        val all = many.map(Reach::initial).distinct().sortedBy { if (it == '#') '\uFFFF' else it }; fun x(c: Char) = b[0] + (all.indexOf(c) + .5f) * bar.width / all.size
+        val all = many.map(Reach::initial).distinct().sortedBy { if (it == '#') '\uFFFF' else it }; fun x(c: Char) = b[0] + bar.center(c)
         v.touch(0, x('M'), y); v.touch(2, x('P'), y); v.touch(2, x('S'), y); assertEquals('S', reach.letter); shot(v, "r-lettera"); shot(v, "r-lettera")
         // La più usata è la più vicina: si sale e si lascia.
         val d = v.where(reach); v.touch(2, x('S'), d[1] + reach.height - 60); assertEquals("Spotify", reach.aimed?.label); shot(v, "r-app"); v.touch(1, x('S'), d[1] + reach.height - 60); assertEquals("Spotify", launched)
         // Lasciando sulla riga le app restano lì, da toccare con calma; indietro le chiude.
         launched = null; val w = make(a); a.setContentView(w); settle(w, "r-x"); w.touch(0, x('W'), y); w.touch(1, x('W'), y); val r = w.get<Reach>("reach"); assertEquals('W', r.letter); assertNull(launched); w.back(); assertNull(r.letter)
-        for (c in all) { w.touch(0, x(c), y); assertEquals(c, r.letter); shot(w, "r-x"); val n = many.count { Reach.initial(it) == c }; val o = w.where(r); val hit = (0 until 5).flatMap { i -> (0 until 40).map { j -> r.at((i + .5f) * r.width / 5, r.height - j * r.height / 40f - 1) } }.filter { it >= 0 }.toSet(); assertEquals("Tutte raggiungibili: $c", n, hit.size); assertTrue("Accanto vale lo stesso", (0 until n).all { it in hit }); assertTrue(o[1] > 0); w.touch(3, 0f, 0f) }
+        for (c in all) { w.touch(0, x(c), y); assertTrue(c in r.group!!); shot(w, "r-x"); val n = many.count { Reach.initial(it) in r.group!! }; val o = w.where(r); val hit = (0 until 5).flatMap { i -> (0 until 40).map { j -> r.at((i + .5f) * r.width / 5, r.height - j * r.height / 40f - 1) } }.filter { it >= 0 }.toSet(); assertEquals("Tutte raggiungibili: $c", n, hit.size); assertTrue("Accanto vale lo stesso", (0 until n).all { it in hit }); assertTrue(o[1] > 0); w.touch(3, 0f, 0f) }
     }
 
     @Test fun fissaEcopia() {

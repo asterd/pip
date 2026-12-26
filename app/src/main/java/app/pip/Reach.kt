@@ -18,19 +18,21 @@ import kotlin.math.exp
 @SuppressLint("ViewConstructor")
 class Reach(ctx: Context, private val p: Palette, private val icon: (AppEntry, (Bitmap) -> Unit) -> Unit, private val open: (AppEntry) -> Unit, private val shown: (Boolean) -> Unit) : View(ctx) {
     var apps = emptyList<AppEntry>(); var counts = emptyMap<String, Int>()
-    var letter: Char? = null; private set
+    /** Lettere aperte: di solito una, due quando dividono la stessa casella della riga. */
+    var group: String? = null; private set
+    val letter get() = group?.first()
     private var items = emptyList<AppEntry>(); private var spots = IntArray(0); private var anchor = 0f; private var rows = 1; private var rowH = 0f; private var over = -1
     private val icons = HashMap<String, Bitmap>(); private val fill = Paint(Paint.ANTI_ALIAS_FLAG); private val smooth = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG); private val box = RectF()
     private val type = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
     init { visibility = GONE; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
-    fun show(l: Char, x: Float) {
-        if (l == letter) { aim(-1); return }
-        letter = l; anchor = x; over = -1; items = apps.filter { initial(it) == l }.sortedWith(compareByDescending<AppEntry> { counts[it.pkg] ?: 0 }.thenBy { it.norm }); icons.clear()
-        for (a in items) icon(a) { if (letter == l) { icons[a.key] = it; invalidate() } }
+    fun show(l: String, x: Float) {
+        if (l == group) { aim(-1); return }
+        group = l; anchor = x; over = -1; items = apps.filter { initial(it) in l }.sortedWith(compareByDescending<AppEntry> { counts[it.pkg] ?: 0 }.thenBy { it.norm }); icons.clear()
+        for (a in items) icon(a) { if (group == l) { icons[a.key] = it; invalidate() } }
         place(); if (visibility != VISIBLE) { visibility = VISIBLE; shown(true) }; tick(); invalidate()
     }
-    fun hide() { if (letter == null) return; letter = null; over = -1; items = emptyList(); icons.clear(); visibility = GONE; shown(false) }
+    fun hide() { if (letter == null) return; group = null; over = -1; items = emptyList(); icons.clear(); visibility = GONE; shown(false) }
 
     /** Le caselle si riempiono dalla più vicina alla lettera toccata. */
     private fun place() {
@@ -61,7 +63,7 @@ class Reach(ctx: Context, private val p: Palette, private val icon: (AppEntry, (
     }
 
     override fun onDraw(c: Canvas) {
-        c.drawColor(p.card); val w = width / COLS.toFloat(); val s = context.dp(48f)
+        val w = width / COLS.toFloat(); val s = context.dp(48f)
         for (i in items.indices) {
             val x = (spots[i] % COLS + .5f) * w; val y = height - (spots[i] / COLS + .5f) * rowH; val on = i == over; val k = if (on) 1.18f else 1f; val top = y - context.dp(12f)
             if (on) { fill.color = p.field; box.set(x - w / 2 + 2, y - rowH / 2, x + w / 2 - 2, y + rowH / 2); c.drawRoundRect(box, context.dp(18f), context.dp(18f), fill) }
@@ -73,23 +75,39 @@ class Reach(ctx: Context, private val p: Palette, private val icon: (AppEntry, (
 }
 @Suppress("DEPRECATION") private fun android.util.DisplayMetrics.scaledDensity() = scaledDensity
 
-/** Le iniziali delle app in una riga sotto al pollice: si scorre fino alla lettera, si sale sull'app e si lascia. */
+/**
+ * Le iniziali delle app in una riga sotto al pollice: si scorre fino alla lettera, si sale sull'app e si lascia.
+ * Le caselle hanno una larghezza minima: quando le lettere sono troppe, quelle con poche app stanno in due nella stessa.
+ */
 @SuppressLint("ViewConstructor")
 class LetterBar(ctx: Context, private val p: Palette, private val reach: Reach) : View(ctx) {
-    private var letters = emptyList<Char>(); private var finger = -1f; private var rise = 0f
+    private var counts = sortedMapOf<Char, Int>(compareBy { if (it == '#') '\uFFFF' else it }); private var cells = emptyList<String>(); private var finger = -1f; private var rise = 0f; private var now = -1
     private val type = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
-    val ready get() = letters.size > 2
-    fun set(apps: List<AppEntry>) { letters = apps.map(Reach::initial).distinct().sortedBy { if (it == '#') '\uFFFF' else it }; invalidate() }
+    val ready get() = counts.size > 2
+    fun set(apps: List<AppEntry>) { counts.clear(); apps.forEach { val c = Reach.initial(it); counts[c] = (counts[c] ?: 0) + 1 }; split(); invalidate() }
+    private fun split() {
+        val l = counts.keys.map { it.toString() }.toMutableList(); val most = if (width == 0) l.size else (width / context.dp(MIN)).toInt()
+        fun sum(s: String) = s.sumOf { counts[it] ?: 0 }
+        while (l.size > most) { val i = (0 until l.size - 1).filter { l[it].length + l[it + 1].length == 2 && '#' !in l[it + 1] }.minByOrNull { sum(l[it]) + sum(l[it + 1]) } ?: break; l[i] += l.removeAt(i + 1) }
+        cells = l
+    }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) = split()
+    /** Centro della casella di una lettera. */
+    fun center(c: Char) = (cells.indexOfFirst { c in it } + .5f) * width / cells.size
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (letters.isEmpty()) return false
+        if (cells.isEmpty()) return false; val w = width / cells.size.toFloat(); val dx = left - (reach.parent as View).left
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                parent.requestDisallowInterceptTouchEvent(true); if (e.actionMasked == MotionEvent.ACTION_DOWN) reach.hide()
+                parent.requestDisallowInterceptTouchEvent(true); if (e.actionMasked == MotionEvent.ACTION_DOWN) { reach.hide(); now = -1 }
                 // Finché il dito sta sulla riga si sceglie la lettera; appena sale, la lettera resta ferma e si sceglie l'app.
-                if (e.y > -context.dp(8f) || reach.letter == null) { finger = e.x; val i = (e.x / width * letters.size).toInt().coerceIn(letters.indices); reach.show(letters[i], (i + .5f) * width / letters.size) }
-                else reach.aim(reach.at(e.x, e.y + top - (reach.parent as View).top))
+                if (e.y > -context.dp(8f) || reach.letter == null) {
+                    finger = e.x
+                    // La lettera scelta trattiene un po' il dito: un tremolio sul confine non la cambia.
+                    if (now !in cells.indices || e.x < (now - HOLD) * w || e.x > (now + 1 + HOLD) * w) now = (e.x / w).toInt().coerceIn(cells.indices)
+                    reach.show(cells[now], (now + .5f) * w + dx)
+                } else reach.aim(reach.at(e.x + dx, e.y + top - (reach.parent as View).top))
                 invalidate()
             }
             MotionEvent.ACTION_UP -> { finger = -1f; reach.drop(); invalidate() }
@@ -98,11 +116,12 @@ class LetterBar(ctx: Context, private val p: Palette, private val reach: Reach) 
         return true
     }
     override fun onDraw(c: Canvas) {
-        val n = letters.size; if (n == 0) return; val w = width / n.toFloat(); val base = height / 2f + context.dp(4.5f); val size = minOf(context.dp(13f), w * 1.05f)
+        val n = cells.size; if (n == 0) return; val w = width / n.toFloat(); val base = height / 2f + context.dp(5f); val size = minOf(context.dp(15f), w * .9f)
         val goal = if (finger >= 0) 1f else 0f; rise += (goal - rise) * .35f; if (kotlin.math.abs(goal - rise) > .01f) postInvalidateOnAnimation() else rise = goal
         for (i in 0 until n) {
-            val x = (i + .5f) * w; val on = letters[i] == reach.letter; val d = (x - finger) / context.dp(34f); val k = if (finger >= 0) exp(-d * d) * rise else 0f
-            type.textSize = size * (1 + k * .7f); type.color = if (on) p.accentText else p.muted; c.drawText(letters[i].toString(), x, base - k * context.dp(16f), type)
+            val x = (i + .5f) * w; val on = cells[i] == reach.group; val d = (x - finger) / context.dp(36f); val k = if (finger >= 0) exp(-d * d) * rise else 0f
+            type.textSize = size * (if (cells[i].length > 1) .82f else 1f) * (1 + k * .7f); type.color = if (on) p.accentText else p.muted; c.drawText(cells[i], x, base - k * context.dp(18f), type)
         }
     }
+    companion object { private const val MIN = 19f; private const val HOLD = .22f }
 }

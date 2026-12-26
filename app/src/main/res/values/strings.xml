@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>The panel goes up: drag it for quick controls and all your apps.</item>
-        <item>Letters under your thumb: slide, move up to the app, let go. One gesture.</item>
-        <item>Copy or share some text and Pip suggests what to do with it.</item>
+        <item>Living wallpapers: aurora, galaxy, deep sea and more, in the panel or on your phone.</item>
+        <item>There’s room for your own photo too.</item>
+        <item>Wider letters, easier to hit with your thumb.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>
@@ -506,4 +506,34 @@
     <string name="net">Internet</string>
     <string name="volume">Volume</string>
     <string name="timer">Timer</string>
+    <string name="scene_aurora">Aurora</string>
+    <string name="scene_aurora_how">Curtains of light over the lake</string>
+    <string name="scene_galaxy">Galaxy</string>
+    <string name="scene_galaxy_how">A slowly turning spiral</string>
+    <string name="scene_hills">Hills</string>
+    <string name="scene_hills_how">Dawn, day and night in real time</string>
+    <string name="scene_deep">Deep sea</string>
+    <string name="scene_deep_how">Jellyfish, sunbeams and bubbles</string>
+    <string name="scene_silk">Silk</string>
+    <string name="scene_silk_how">Pip’s colours, flowing</string>
+    <string name="scene_rain">Rain</string>
+    <string name="scene_rain_how">The city behind the glass</string>
+    <string name="scene_photo">Your photo</string>
+    <string name="scene_photo_how">Stays on this phone only</string>
+    <string name="scenes">Wallpapers</string>
+    <string name="scenes_why">Living scenes for the panel and the phone</string>
+    <string name="scenes_hint">Swipe to change, tap to play</string>
+    <string name="scene_panel">In the panel</string>
+    <string name="scene_panel_off">Remove from panel</string>
+    <string name="scene_wall">On the phone</string>
+    <string name="scene_pick">Choose a photo</string>
+    <string name="scene_change">Change photo</string>
+    <string name="scene_in_panel">Done: it’s behind the panel now.</string>
+    <string name="scene_out">Removed from the panel.</string>
+    <string name="scene_on_wall">Done: it’s your phone wallpaper.</string>
+    <string name="scene_no_wall">This phone doesn’t allow live wallpapers.</string>
+    <string name="scene_bad_photo">I can’t open this photo.</string>
+    <string name="scene_prev">Previous wallpaper</string>
+    <string name="scene_next">Next wallpaper</string>
+    <string name="wall_name">Pip wallpapers</string>
 </resources>
