@@ -362,7 +362,7 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Un gioco nuovo in tre dimensioni: Sole e nanna.</item>
+        <item>Un gioco nuovo in tre dimensioni: Lancia Pip, con la fionda contro i castelli di cuscini.</item>
         <item>Giochi più ricchi: calamita, abbraccione, stelline e suoni.</item>
         <item>La notifica di Pip non torna più dopo averla scacciata, e puoi nasconderla.</item>
     </string-array>
@@ -422,26 +422,21 @@
     <string name="maker_motorola">In Batteria apri «Gestisci le app in background», scegli Pip e consentigli di restare sempre attivo</string>
     <string name="maker_hit">Il telefono continua a chiudere Pip</string>
     <string name="stop_saver">chiuso dal risparmio energetico del telefono</string>
-    <string name="g_globe">Sole e nanna</string>
-    <string name="g_globe_how">Gira il mondo: chi al sole, chi al buio</string>
-    <string name="globe_cd">Trascina il pianeta: porta i girasoli al sole e i dormiglioni al buio</string>
-    <string name="globe_meadow">Pianeta Prato</string>
-    <string name="globe_biscuit">Pianeta Biscotto</string>
-    <string name="globe_sugar">Pianeta Zucchero</string>
-    <string name="globe_snow">Pianeta Neve</string>
-    <string name="globe_1">Gira il pianeta con un dito.</string>
-    <string name="globe_2">Girasoli al sole, dormiglioni al buio.</string>
-    <string name="globe_3">Passa sulle stelle, non sui ricci.</string>
-    <string name="globe_learn_1">Porta il girasole al sole</string>
-    <string name="globe_learn_2">Ora il dormiglione al buio</string>
-    <string name="globe_yawn">Ora ha sonno</string>
-    <string name="globe_harmony">Armonia x%1$d</string>
-    <string name="globe_sad">Che broncio…</string>
-    <string name="globe_eclipse">Eclissi!</string>
-    <string name="globe_day">Giorno %1$d</string>
-    <string name="globe_day_x">Giorno %1$d · Armonia x%2$d</string>
-    <string name="globe_reached">Sei arrivato al giorno %1$d.</string>
-    <string name="globe_best">Giorno %1$d. Record: %2$d</string>
+    <string name="g_sling">Lancia Pip</string>
+    <string name="g_sling_how">Butta giù i castelli di cuscini, in 3D</string>
+    <string name="sling_cd">Tira indietro e lascia per lanciare Pip. In volo, tocca per gonfiarlo</string>
+    <string name="sling_1">Tira indietro Pip e lascialo andare.</string>
+    <string name="sling_2">In volo toccalo: si gonfia e fa boing.</string>
+    <string name="sling_3">Il tiro dopo parte da dove atterra.</string>
+    <string name="sling_learn_1">Trascina verso il basso, poi lascia</string>
+    <string name="sling_learn_2">Tocca ora: Pip si gonfia!</string>
+    <string name="sling_learn_3">Dove atterri è da dove riparti</string>
+    <string name="sling_extra">Un tiro in più!</string>
+    <string name="sling_oops">Oplà! Una nuvola lo riporta su</string>
+    <string name="sling_castle">Castello %1$d</string>
+    <string name="sling_clear">Tutti liberi!</string>
+    <string name="sling_reached">Sei arrivato al castello %1$d.</string>
+    <string name="sling_best">Castello %1$d. Record: %2$d</string>
     <string name="magnet">Calamita</string>
     <string name="milk">Latte fresco</string>
     <string name="cool">Niente bruciore</string>

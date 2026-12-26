@@ -185,9 +185,9 @@ enum class Game(val title: Int, val how: Int, val key: String) {
     PUFF(R.string.g_puff, R.string.g_puff_how, "bestPuff"),
     LAND(R.string.g_land, R.string.g_land_how, "bestLand"),
     MUNCH(R.string.g_munch, R.string.g_munch_how, "bestMunch"),
-    GLOBE(R.string.g_globe, R.string.g_globe_how, "bestGlobe");
+    SLING(R.string.g_sling, R.string.g_sling_how, "bestSling");
 
-    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit); MUNCH -> MunchView(c, quit = quit); GLOBE -> GlobeView(c, quit) }
+    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit); MUNCH -> MunchView(c, quit = quit); SLING -> SlingView(c, quit) }
 
     companion object {
         private val words = mapOf("fragole" to CATCH, "acchiappa le fragole" to CATCH, "gioca fragole" to CATCH, "sparatutto" to PUFF, "coccole" to PUFF, "pioggia di coccole" to PUFF, "batuffoli" to PUFF,
@@ -195,7 +195,7 @@ enum class Game(val title: Int, val how: Int, val key: String) {
             "fame di numeri" to MUNCH, "matematica" to MUNCH, "gioco matematico" to MUNCH, "somme" to MUNCH, "sfida del giorno" to MUNCH, "sfida" to MUNCH,
             "strawberries" to CATCH, "strawberry catch" to CATCH, "cuddles" to PUFF, "cuddle rain" to PUFF, "shooter" to PUFF, "adventure" to LAND, "softland" to LAND, "platformer" to LAND,
             "maths" to MUNCH, "math" to MUNCH, "math game" to MUNCH, "maths game" to MUNCH, "number munch" to MUNCH, "daily challenge" to MUNCH,
-            "sole e nanna" to GLOBE, "pianeta" to GLOBE, "pianetino" to GLOBE, "gioco 3d" to GLOBE, "3d" to GLOBE, "sun and snooze" to GLOBE, "sun & snooze" to GLOBE, "planet" to GLOBE, "3d game" to GLOBE)
+            "lancia pip" to SLING, "fionda" to SLING, "castelli" to SLING, "angry birds" to SLING, "gioco 3d" to SLING, "3d" to SLING, "fling pip" to SLING, "slingshot" to SLING, "castles" to SLING, "3d game" to SLING)
         private val any = setOf("gioca", "gioco", "giochi", "giochiamo", "giochiamo?", "play", "game", "games", "let's play")
         /** Il gioco chiesto a parole; [known] dice se è una richiesta di gioco, anche senza sceglierne uno. */
         fun asked(q: String): Game? = AppSearch.normalize(q).removePrefix("gioca a ").removePrefix("gioca al ").removePrefix("play ").let { words[it] }

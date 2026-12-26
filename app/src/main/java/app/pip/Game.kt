@@ -35,7 +35,7 @@ class GameActivity : Activity() {
     }
     private fun play(g: Game) {
         if (g == Game.MUNCH) return home()
-        stage(g.view(this) { leave() }, g != Game.GLOBE && (!Palette(this).dark || g == Game.LAND))
+        stage(g.view(this) { leave() }, !Palette(this).dark || g == Game.LAND || g == Game.SLING)
     }
     /** "Fame di numeri" ha una schermata propria, con modalità e traguardi. */
     private fun home() {
@@ -66,7 +66,7 @@ class GameMenu(ctx: Context, pick: (Game) -> Unit) : android.widget.ScrollView(c
         addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; pad(20, 24)
             addView(ctx.label(tr(R.string.games), 30f, p.text, true).apply { isAccessibilityHeading = true })
-            for (g in Game.entries.sortedByDescending { it == Game.GLOBE }) addView(LinearLayout(ctx).apply {
+            for (g in Game.entries.sortedByDescending { it == Game.SLING }) addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL; background = tappable(p.ripple, ctx.dp(26f), round(p.field, ctx.dp(26f))); setOnClickListener { pick(g) }
                 addView(Cover(ctx, g), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(132)))
                 val best = ctx.getSharedPreferences("pip", Context.MODE_PRIVATE).getInt(g.key, 0)
@@ -97,12 +97,12 @@ class GameMenu(ctx: Context, pick: (Game) -> Unit) : android.widget.ScrollView(c
             clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height + ctx.dp(26), ctx.dp(26f)) }
         }
         override fun onLayout(ch: Boolean, l: Int, t: Int, r: Int, b: Int) {
-            val w = r - l; val h = b - t; val s = (h * if (g == Game.LAND) .5f else if (g == Game.GLOBE) .42f else .68f).toInt(); val e = MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY); pip.measure(e, e)
-            val x = if (g == Game.LAND) (w * .3f).toInt() else (w - s) / 2; val y = if (g == Game.LAND) (h * .74f - s * .84f).toInt() else if (g == Game.GLOBE) (h * .47f - s * .84f).toInt() else h - s + s / 12
+            val w = r - l; val h = b - t; val s = (h * if (g == Game.LAND) .5f else if (g == Game.SLING) .56f else .68f).toInt(); val e = MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY); pip.measure(e, e)
+            val x = if (g == Game.LAND) (w * .3f).toInt() else if (g == Game.SLING) (w * .36f).toInt() else (w - s) / 2; val y = if (g == Game.LAND) (h * .74f - s * .84f).toInt() else if (g == Game.SLING) (h * .16f).toInt() else h - s + s / 12
             pip.layout(x, y, x + s, y + s)
-            val (a, z) = when (g) { Game.CATCH -> 0xFFFFE3B8 to 0xFFFFB9A3; Game.PUFF -> 0xFFC9D8FF to 0xFFF3C6E6; Game.LAND -> 0xFFB5E3FF to 0xFFE9FAEC; Game.MUNCH -> 0xFFFFEFC2 to 0xFFFFC9BD; Game.GLOBE -> 0xFF1B1B4B to 0xFF6A4C9C }
+            val (a, z) = when (g) { Game.CATCH -> 0xFFFFE3B8 to 0xFFFFB9A3; Game.PUFF -> 0xFFC9D8FF to 0xFFF3C6E6; Game.LAND -> 0xFFB5E3FF to 0xFFE9FAEC; Game.MUNCH -> 0xFFFFEFC2 to 0xFFFFC9BD; Game.SLING -> 0xFF8FCFFF to 0xFFFFF1DC }
             sky.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), a.toInt(), z.toInt(), Shader.TileMode.CLAMP)
-            if (coats.isEmpty()) coats = when (g) { Game.CATCH -> emptyList(); Game.PUFF -> listOf(0, 1, 2).map { Art.coat(it, h * .2f) }; Game.LAND -> listOf(Art.coat(1, h * .15f)); Game.MUNCH -> listOf(0, 1, 2, 5).map { Art.coat(it, h * .17f) }; Game.GLOBE -> listOf(5, 1).map { Art.coat(it, h * .13f) } }
+            if (coats.isEmpty()) coats = when (g) { Game.CATCH -> emptyList(); Game.PUFF -> listOf(0, 1, 2).map { Art.coat(it, h * .2f) }; Game.LAND -> listOf(Art.coat(1, h * .15f)); Game.MUNCH -> listOf(0, 1, 2, 5).map { Art.coat(it, h * .17f) }; Game.SLING -> listOf(0, 1).map { Art.coat(it, h * .13f) } }
         }
         override fun onDraw(c: Canvas) {
             val w = width.toFloat(); val h = height.toFloat(); c.drawRect(0f, 0f, w, h, sky)
@@ -117,14 +117,17 @@ class GameMenu(ctx: Context, pick: (Game) -> Unit) : android.widget.ScrollView(c
                     val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); color = Art.INK; textSize = h * .18f }
                     at.forEachIndexed { i, (x, y) -> at(x, y) { val q = h * .221f; c.drawBitmap(coats[i], null, android.graphics.RectF(-q, -q, q, q), null); art.fill.color = 0x8CFFFFFF.toInt(); c.drawCircle(0f, 0f, h * .11f, art.fill); c.drawText(listOf("3", "5", "7", "×2")[i], 0f, h * .065f, t) } }
                 }
-                Game.GLOBE -> {
-                    art.stars(c, w, h, 34, 0xB3FFFFFF.toInt())
-                    art.fill.color = 0x33FFD257; c.drawCircle(w * .1f, h * .3f, h * .34f, art.fill); art.fill.color = 0xFFFFD257.toInt(); c.drawCircle(w * .1f, h * .3f, h * .2f, art.fill)
-                    art.moon(c, w * .9f, h * .32f, h * .13f)
-                    val r = h * .66f; val y = h * 1.12f; art.fill.shader = LinearGradient(w * .5f - r, y - r * .5f, w * .5f + r, y, intArrayOf(0xFF9BE59A.toInt(), 0xFF6CCB8C.toInt(), 0xFF2F4E8C.toInt(), 0xFF232A66.toInt()), floatArrayOf(0f, .48f, .6f, 1f), Shader.TileMode.CLAMP)
-                    art.fill.color = -1; c.drawCircle(w * .5f, y, r, art.fill); art.fill.shader = null
-                    at(.36f, .66f, -24f) { art.petals(c, h * .13f); art.fluff(c, coats[0], h * .13f, 1f, .4f, false) }
-                    at(.64f, .66f, 24f) { art.fluff(c, coats[1], h * .13f, 1f, -.4f, false); art.nightcap(c, h * .13f) }
+                Game.SLING -> {
+                    art.cloud(c, w * .2f, h * .3f, h * .17f, 0xCCFFFFFF.toInt()); art.cloud(c, w * .55f, h * .16f, h * .13f, 0xB3FFFFFF.toInt())
+                    art.fill.color = 0xFF8AD68F.toInt(); c.drawOval(-w * .1f, h * .74f, w * 1.1f, h * 1.5f, art.fill)
+                    // Un castello di cuscini in assonometria, che Pip sta per centrare.
+                    val u = h * .2f; fun cube(x: Float, y: Float, k: Int, turn: Float = 0f) { c.save(); c.translate(w * .76f + x * u, h * .86f - y * u); c.rotate(turn); val t = u * .3f
+                        fun side(k: Int, vararg q: Float) { val p = android.graphics.Path(); p.moveTo(q[0], q[1]); for (i in 2 until q.size step 2) p.lineTo(q[i], q[i + 1]); p.close(); art.fill.color = k; c.drawPath(p, art.fill); art.line.color = k; art.line.strokeWidth = u * .16f; c.drawPath(p, art.line) }
+                        val b = intArrayOf(0xFFFF8FAB.toInt(), 0xFF7ED6B7.toInt(), 0xFFB79BFF.toInt(), 0xFFFFCB57.toInt())[k]; val d = intArrayOf(0xFFE0708F.toInt(), 0xFF5CBB9A.toInt(), 0xFF9779E6.toInt(), 0xFFE8AC35.toInt())[k]; val l = intArrayOf(0xFFFFB9CA.toInt(), 0xFFABEBD5.toInt(), 0xFFD3C2FF.toInt(), 0xFFFFE08F.toInt())[k]; val s = u * .84f
+                        side(d, s + 2f, -s * .95f, s + t, -s - t * .6f, s + t, -t * .8f, s + 2f, -s * .05f); side(l, 0f, -s, s, -s, s + t * .9f, -s - t * .7f, t * .9f, -s - t * .7f); side(b, 0f, 0f, s, 0f, s, -s, 0f, -s); art.fill.color = l; c.drawCircle(s / 2, -s / 2, u * .09f, art.fill); c.restore() }
+                    cube(-1.1f, 0f, 1); cube(0f, 0f, 0); cube(1.1f, 0f, 3); cube(-.55f, 1.1f, 2); cube(.6f, 1.12f, 1, 9f); cube(-2.05f, 1.9f, 3, -28f)
+                    at(.775f, .235f) { art.fluff(c, coats[1], h * .13f, 0f, -.8f, false) }
+                    art.fill.color = 0xE6FFFFFF.toInt(); for (i in 0..5) c.drawCircle(w * (.06f + i * .055f), h * (.8f - .09f * i + .006f * i * i), h * (.018f + i * .004f), art.fill)
                 }
                 Game.LAND -> {
                     art.cloud(c, w * .2f, h * .26f, h * .2f, 0xCCFFFFFF.toInt()); art.cloud(c, w * .62f, h * .18f, h * .15f, 0xCCFFFFFF.toInt())

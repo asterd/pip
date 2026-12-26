@@ -271,22 +271,19 @@ class ScreensTest : Screens() {
         }
         assertEquals(Stage.Phase.OVER, g.phase); org.junit.Assert.assertTrue(pr.getInt("bestPuff", 0) > 0); ev(g, 0, 400f); assertEquals(Stage.Phase.OVER, g.phase); shot(g, "n-coccole3")
 
-        // Il pianeta: inizio, partita, giorno dopo, eclissi e fine.
-        val o = GlobeView(a) {}; shot(o, "p-inizio"); val globe = GlobeView::class.java.getDeclaredField("game").apply { isAccessible = true }; fun world() = globe.get(o) as Globe
-        fun at(t: Int, x: Float, y: Float, ms: Long) = o.onTouchEvent(android.view.MotionEvent.obtain(0, ms, t, x, y, 0))
-        at(0, 400f, 1100f, 0); at(1, 400f, 1100f, 20); var ms = 100L; var last = 1; var many = false; var dark = false
-        repeat(60 * 150) { k ->
-            if (o.phase != Stage.Phase.PLAY) return@repeat
-            if (k % 90 == 0) at(0, 300f, 1100f, ms); if (k % 90 in 1..30) at(2, 300f + k % 90 * 7f, 1100f + (k % 90) * 3f, ms); if (k % 90 == 31) at(1, 510f, 1190f, ms)
-            Globe::class.java.getDeclaredField("lives").apply { isAccessible = true }.setInt(world(), 3); world().critters.forEach { c -> if (c.mood < .2f) c.mood = .6f }
-            ms += 16; o.advance(1 / 60f)
-            if (k == 100) shot(o, "p-guida"); if (k == 600) shot(o, "p-partita")
-            if (world().level != last) { last = world().level; repeat(100) { o.advance(1 / 60f) }; if (last < 6) shot(o, "p-giorno$last") }
-            if (!many && last >= 4 && world().critters.size >= 5 && world().homes.size > 4) { many = true; shot(o, "p-tanti") }
-            if (!dark && world().eclipse in .1f..4f) { dark = true; shot(o, "p-eclissi") }
-        }
-        org.junit.Assert.assertTrue("giorno $last", last >= 3); o.pause(); assertEquals(Stage.Phase.PAUSED, o.phase); shot(o, "p-pausa"); at(0, 1f, 900f, ms); assertEquals(Stage.Phase.PLAY, o.phase)
-        repeat(60 * 240) { o.advance(1 / 60f) }; assertEquals("Chi smette perde", Stage.Phase.OVER, o.phase); shot(o, "p-fine"); assertEquals(Game.GLOBE, Game.asked("sole e nanna"))
+        // La fionda: mira, volo, crollo, altri castelli e fine.
+        val o = SlingView(a) {}; shot(o, "p-inizio"); val sling = SlingView::class.java.getDeclaredField("game").apply { isAccessible = true }; fun world() = sling.get(o) as Sling
+        fun at(t: Int, x: Float, y: Float) = o.onTouchEvent(android.view.MotionEvent.obtain(0, 100, t, x, y, 0))
+        fun run(s: Float) = repeat((s * 60).toInt()) { o.advance(1 / 60f) }
+        fun pull(x: Float, y: Float) { at(0, 411f, 1300f); at(2, 411f + x, 1300f + y); o.advance(1 / 60f) }
+        at(0, 400f, 1100f); at(1, 400f, 1100f); run(1.4f); shot(o, "p-guida"); assertEquals(Stage.Phase.PLAY, o.phase)
+        pull(0f, 20f); at(1, 411f, 1320f); assertEquals("Un tiro appena accennato non parte", Sling.State.AIM, world().state)
+        pull(0f, 300f); shot(o, "p-mira"); at(1, 411f, 1600f); assertEquals(Sling.State.FLY, world().state); run(.35f); shot(o, "p-volo"); at(0, 400f, 800f); org.junit.Assert.assertTrue(world().puffed); run(.12f); shot(o, "p-puff"); run(.5f); shot(o, "p-crollo"); run(9f); shot(o, "p-dopo")
+        val next = Sling::class.java.getDeclaredMethod("next").apply { isAccessible = true }
+        for (l in 2..12) { val v = SlingView(a) {}; shot(v, "p-x"); v.onTouchEvent(android.view.MotionEvent.obtain(0, 100, 0, 1f, 900f, 0)); val g = sling.get(v) as Sling; while (g.level < l) next.invoke(g); repeat(150) { v.advance(1 / 60f) }; shot(v, "p-castello$l")
+            g.launch(if (l % 2 == 0) .05f else -.08f, .45f + l % 3 * .12f); repeat(60) { v.advance(1 / 60f) }; if (l % 2 == 0) shot(v, "p-colpo$l") }
+        o.pause(); assertEquals(Stage.Phase.PAUSED, o.phase); shot(o, "p-pausa"); at(0, 1f, 900f); assertEquals(Stage.Phase.PLAY, o.phase)
+        var tries = 0; while (o.phase == Stage.Phase.PLAY && tries++ < 60) { if (world().state == Sling.State.AIM) world().launch(1.2f, 0f); run(1f) }; assertEquals("Finiti i tiri si perde", Stage.Phase.OVER, o.phase); shot(o, "p-fine"); assertEquals(Game.SLING, Game.asked("lancia pip"))
 
         val field = LandView::class.java.getDeclaredField("land").apply { isAccessible = true }
         for (level in 1..4) {

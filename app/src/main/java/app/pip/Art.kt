@@ -76,21 +76,6 @@ class Art {
         fill.color = -1; c.drawRoundRect(-r * .5f, -r * .4f, r * .5f, r * .93f, r * .2f, r * .2f, fill)
         heart(c, 0f, r * .28f, r * .26f, 0xFFFF7FA6.toInt()); line.color = 0xFFFF7440.toInt(); line.strokeWidth = r * .16f; c.drawLine(r * .1f, -r * .45f, r * .38f, -r * 1.2f, line)
     }
-    fun moon(c: Canvas, x: Float, y: Float, r: Float) {
-        crescent.rewind(); crescent.addCircle(x, y, r, Path.Direction.CW); bite.rewind(); bite.addCircle(x - r * .5f, y - r * .25f, r * .85f, Path.Direction.CW); crescent.op(bite, Path.Op.DIFFERENCE)
-        fill.color = 0xFFFFF0C2.toInt(); c.drawPath(crescent, fill)
-    }
-    private val crescent = Path(); private val bite = Path()
-    /** Corolla di girasole dietro a un batuffolo. */
-    fun petals(c: Canvas, r: Float, color: Int = 0xFFFFB52E.toInt()) {
-        fill.color = color
-        for (i in 0 until 12) { c.save(); c.rotate(i * 30f); c.drawOval(-r * .24f, -r * 1.55f, r * .24f, -r * .7f, fill); c.restore() }
-    }
-    /** Berretto da notte col pompon. */
-    fun nightcap(c: Canvas, r: Float) {
-        fill.color = 0xFF5B7BE0.toInt(); shape.rewind(); shape.moveTo(-r * .72f, -r * .62f); shape.quadTo(-r * .2f, -r * 1.9f, r * 1.05f, -r * 1.05f); shape.quadTo(r * .5f, -r * 1.1f, r * .66f, -r * .66f); shape.close(); c.drawPath(shape, fill)
-        line.color = -1; line.strokeWidth = r * .24f; c.drawLine(-r * .68f, -r * .64f, r * .66f, -r * .66f, line); fill.color = -1; c.drawCircle(r * 1.06f, -r * .98f, r * .2f, fill)
-    }
 
     /** Sagoma unica: con cerchi separati, in trasparenza si vedrebbero le sovrapposizioni. */
     private val puff = Path().apply {

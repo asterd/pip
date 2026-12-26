@@ -363,7 +363,7 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>A new game in three dimensions: Sun and Snooze.</item>
+        <item>A new game in three dimensions: Fling Pip, a slingshot against cushion castles.</item>
         <item>Richer games: magnet, big hug, stars and sounds.</item>
         <item>Pip’s notification no longer comes back once dismissed, and you can hide it.</item>
     </string-array>
@@ -423,26 +423,21 @@
     <string name="maker_motorola">In Battery, open “Manage background apps”, choose Pip, then “Always allow”</string>
     <string name="maker_hit">Your phone keeps closing Pip</string>
     <string name="stop_saver">closed by the phone’s battery saving</string>
-    <string name="g_globe">Sun and Snooze</string>
-    <string name="g_globe_how">Spin the world: some want sun, some want dark</string>
-    <string name="globe_cd">Drag the planet: bring sunflowers into the sun and sleepyheads into the dark</string>
-    <string name="globe_meadow">Planet Meadow</string>
-    <string name="globe_biscuit">Planet Biscuit</string>
-    <string name="globe_sugar">Planet Sugar</string>
-    <string name="globe_snow">Planet Snow</string>
-    <string name="globe_1">Spin the planet with one finger.</string>
-    <string name="globe_2">Sunflowers in the sun, sleepyheads in the dark.</string>
-    <string name="globe_3">Walk over stars, not hedgehogs.</string>
-    <string name="globe_learn_1">Bring the sunflower into the sun</string>
-    <string name="globe_learn_2">Now the sleepyhead into the dark</string>
-    <string name="globe_yawn">Sleepy now</string>
-    <string name="globe_harmony">Harmony x%1$d</string>
-    <string name="globe_sad">So grumpy…</string>
-    <string name="globe_eclipse">Eclipse!</string>
-    <string name="globe_day">Day %1$d</string>
-    <string name="globe_day_x">Day %1$d · Harmony x%2$d</string>
-    <string name="globe_reached">You made it to day %1$d.</string>
-    <string name="globe_best">Day %1$d. Best: %2$d</string>
+    <string name="g_sling">Fling Pip</string>
+    <string name="g_sling_how">Knock down cushion castles, in 3D</string>
+    <string name="sling_cd">Pull back and let go to fling Pip. In flight, tap to puff up</string>
+    <string name="sling_1">Pull Pip back and let go.</string>
+    <string name="sling_2">Tap in flight: Pip puffs up and goes boing.</string>
+    <string name="sling_3">Your next shot starts where Pip lands.</string>
+    <string name="sling_learn_1">Drag down, then let go</string>
+    <string name="sling_learn_2">Tap now: Pip puffs up!</string>
+    <string name="sling_learn_3">Where you land is where you start</string>
+    <string name="sling_extra">One more shot!</string>
+    <string name="sling_oops">Whoops! A cloud brings Pip back</string>
+    <string name="sling_castle">Castle %1$d</string>
+    <string name="sling_clear">All free!</string>
+    <string name="sling_reached">You made it to castle %1$d.</string>
+    <string name="sling_best">Castle %1$d. Best: %2$d</string>
     <string name="magnet">Magnet</string>
     <string name="milk">Cold milk</string>
     <string name="cool">No burn</string>

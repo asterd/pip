@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.15](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.16](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,6 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -19,9 +19,9 @@ Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocch
 
 ### Cinque giochi
 
-![Sole e nanna, il menu dei giochi, Fame di numeri, Paese Morbido e Pioggia di coccole](docs/giochi.png)
+![Lancia Pip, il menu dei giochi, Fame di numeri, Paese Morbido e Pioggia di coccole](docs/giochi.png)
 
-- ***Sole e nanna*:** un piccolo pianeta in 3D, metà al sole e metà al buio. Lo giri con un dito: i girasoli vogliono la luce, i dormiglioni il buio, e intanto Pip ci cammina sopra.
+- ***Lancia Pip*:** in 3D, con la fionda contro castelli di cuscini, biscotti e gelatina. In volo Pip si gonfia, e il tiro dopo parte dal lato in cui è atterrato.
 - ***Fame di numeri*:** unisci i batuffoli per fare il numero che Pip ha voglia di mangiare. C'è anche la sfida del giorno.
 - ***Paese Morbido*:** corri e salta fino al cuore, con tre stelle per livello.
 - ***Pioggia di coccole*:** fai pace con i batuffoli imbronciati, a cuori e abbraccioni.
@@ -89,9 +89,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.15:
+SHA-256 di `Pip.apk` 0.16:
 
-    5838c200b1e40d36d8cba33f9cb8d730e1ad1307a5a4a2ca01bb919932767531
+    6a8dd56b9fcafe18198ca18c1a5053819db14f17c13bec83830c818738d7e2c6
 
 ## Compilare
 
@@ -115,4 +115,5 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Reminders`, `Data`, `Quick`, `Habits` | Dati salvati sul telefono |
 | `PipView`, `Skin`, `Outfit`, `Art` | Disegno e animazioni |
 | `Stage`, `Game` | Base comune dei giochi, menu |
-| `Globe*`, `Munch*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
+| `Sling*`, `Munch*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
+| `Solid` | Fisica 3D dei castelli: urti, attrito, pile |
