@@ -18,13 +18,16 @@ class Chime(c: Context) {
     private val io = Executors.newSingleThreadExecutor()
     private var tracks = emptyList<AudioTrack>()
 
-    init { io.execute { try { tracks = (NOTES.map { note(it) } + listOf(yumWave(), nopeWave(), burpWave())).map { track(it) } } catch (e: RuntimeException) { Log.w("Pip", "Suoni non disponibili", e) } } }
+    init { io.execute { try { tracks = (NOTES.map { note(it) } + listOf(yumWave(), nopeWave(), burpWave(), hopWave(), popWave(), winWave())).map { track(it) } } catch (e: RuntimeException) { Log.w("Pip", "Suoni non disponibili", e) } } }
 
     /** Una nota più alta per ogni batuffolo unito. */
     fun link(n: Int) = play((n - 1).coerceIn(NOTES.indices))
     fun yum() { play(NOTES.size) }
     fun nope() { play(NOTES.size + 1) }
     fun burp() { play(NOTES.size + 2) }
+    fun hop() { play(NOTES.size + 3) }
+    fun pop() { play(NOTES.size + 4) }
+    fun win() { play(NOTES.size + 5) }
     private fun play(i: Int) {
         if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || io.isShutdown) return
         io.execute { try { tracks.getOrNull(i)?.run { if (playState == AudioTrack.PLAYSTATE_PLAYING) stop(); reloadStaticData(); play() } } catch (e: IllegalStateException) { Log.w("Pip", "Suono saltato", e) } }
@@ -47,6 +50,10 @@ class Chime(c: Context) {
         fun note(hz: Double) = wave(.28) { bell(hz, it, 11.0) }
         fun yumWave() = wave(.5) { (bell(783.99, it, 8.0) + bell(1046.5, it - .09, 7.0)) * .8 }
         fun nopeWave() = wave(.26) { bell(233.08, it, 12.0) * .8 + bell(220.0, it - .08, 12.0) * .5 }
+        /** Una molla: la nota sale in fretta. */
+        fun hopWave() = wave(.16) { t -> sin(2 * PI * (300 + 1500 * t) * t) * exp(-t * 14) * .7 }
+        fun popWave() = wave(.09) { t -> sin(2 * PI * (900 - 4200 * t) * t) * exp(-t * 26) * .8 }
+        fun winWave() = wave(.95) { t -> (bell(523.25, t, 6.0) + bell(659.25, t - .11, 6.0) + bell(783.99, t - .22, 6.0) + bell(1046.5, t - .33, 4.0)) * .6 }
         /** Un piccolo rutto: una nota bassa che scivola e trema. */
         fun burpWave() = wave(.42) { t -> val hz = 165 - 130 * t; val x = 2 * PI * hz * t; (sin(x) * .6 + sin(2 * x) * .25 + sin(3 * x) * .15) * (.72 + .28 * sin(2 * PI * 27 * t)) }
     }

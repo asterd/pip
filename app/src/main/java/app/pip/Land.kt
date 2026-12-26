@@ -36,6 +36,12 @@ class Land private constructor(val level: Int, val grid: Array<CharArray>, val f
     var bumpX = -1; private set; var bumpY = -1; private set; var bumpAge = 9f; private set
     var springX = -1; private set; var springAge = 9f; private set
     val over get() = lives <= 0
+    /** Fragole del livello e quante ne sono state prese: servono per le stelline finali. */
+    private val treats = grid.sumOf { r -> r.count { it == 'o' } + 3 * r.count { it == '?' } }
+    private var got = 0; private var hits = 0
+    /** Una stellina per l'arrivo, una per le fragole, una per chi non perde cuori. */
+    val stars get() = 1 + (if (got >= treats * .8f) 1 else 0) + (if (hits == 0) 1 else 0)
+    val gathered get() = if (treats == 0) 1f else got / treats.toFloat()
     private var coyote = 0f; private var wish = 0f; private var held = false; private var sprung = false
     private var home = 1.5f; private var combo = 0
 
@@ -90,7 +96,7 @@ class Land private constructor(val level: Int, val grid: Array<CharArray>, val f
         y = ny
         touch(out); meet(dt, out)
         if (y > H + 1.2f && !over) {
-            lives--; combo = 0
+            lives--; combo = 0; hits++
             if (over) out += Event.OVER else { out += Event.FALL; x = home; y = FLOOR; vx = 0f; vy = 0f; safe = 2.2f; bubble = false }
         }
         // Si riparte dall'inizio dell'ultimo pezzo raggiunto, che è sempre terreno sicuro.
@@ -111,7 +117,7 @@ class Land private constructor(val level: Int, val grid: Array<CharArray>, val f
         foes.filter { it.happy < 0 && abs(it.x - cx - .5f) < .8f && abs(it.y - cy) < .1f }.forEach { calm(it, out) }
     }
 
-    private fun berries(n: Int) { berries += n; score += n * 10 }
+    private fun berries(n: Int) { berries += n; got += n; score += n * 10 }
 
     private fun touch(out: ArrayList<Event>) {
         for (cy in floor(y - TALL).toInt()..floor(y - .01f).toInt()) for (cx in floor(x - HALF).toInt()..floor(x + HALF).toInt()) when (cell(cx, cy)) {
@@ -150,7 +156,7 @@ class Land private constructor(val level: Int, val grid: Array<CharArray>, val f
         if (safe > 0 || star > 0 || over) return
         safe = 1.8f
         if (bubble) { bubble = false; out += Event.POP; return }
-        lives--; combo = 0; vy = -8f; ground = false; out += if (over) Event.OVER else Event.OUCH
+        lives--; hits++; combo = 0; vy = -8f; ground = false; out += if (over) Event.OVER else Event.OUCH
     }
 
     /** Punti e cuori passano al livello dopo. */
@@ -159,7 +165,7 @@ class Land private constructor(val level: Int, val grid: Array<CharArray>, val f
     /** Copia indipendente: serve al giocatore automatico che prova i livelli. */
     fun copy(): Land = Land(level, Array(H) { grid[it].copyOf() }, ArrayList(foes.map { it.copy() }), movers.map { it.copy() }, goal).also {
         it.x = x; it.y = y; it.vx = vx; it.vy = vy; it.ground = ground; it.time = time; it.score = score; it.berries = berries; it.lives = lives; it.bubble = bubble; it.star = star; it.safe = safe
-        it.coyote = coyote; it.wish = wish; it.held = held; it.sprung = sprung; it.home = home; it.combo = combo; it.done = done
+        it.coyote = coyote; it.wish = wish; it.held = held; it.sprung = sprung; it.got = got; it.hits = hits; it.home = home; it.combo = combo; it.done = done
     }
 
     companion object {

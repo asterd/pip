@@ -11,7 +11,6 @@ import android.graphics.Shader
 import android.view.HapticFeedbackConstants
 import android.view.Gravity
 import android.view.MotionEvent
-import android.widget.ImageView
 import android.widget.TextView
 import kotlin.math.hypot
 import kotlin.math.min
@@ -24,11 +23,10 @@ class MunchView(ctx: Context, private val mode: Munch.Mode = Munch.Mode.CLASSIC,
 
     private val book = MunchBook(ctx); private val today = MunchBook.today()
     private var game = deal()
-    private var chime: Chime? = null
     /** Prossima mossa guidata, o -1 se si sa già giocare. */
     private var lesson = -1
     private val earned = ArrayList<Goal>()
-    private val help = tool(); private val mix = tool(); private val rest = ImageView(ctx)
+    private val help = tool(); private val mix = tool()
     private val path = ArrayList<Int>(); private val bites = ArrayList<Bite>()
     private var fx = 0f; private var fy = 0f; private var shake = 9f; private var belly = 0f; private var burp = 9f; private var banner = ""
     private val sky = Paint(); private val trail = Path(); private var coats = emptyList<Bitmap>()
@@ -42,8 +40,7 @@ class MunchView(ctx: Context, private val mode: Munch.Mode = Munch.Mode.CLASSIC,
         contentDescription = tr(R.string.m_cd)
         help.setOnClickListener { if (game.help()) { chime?.link(3); buzz(HapticFeedbackConstants.CLOCK_TICK); tools() } }
         mix.setOnClickListener { if (game.mix()) { path.clear(); pip.react(PipView.Mood.PUZZLED, .8f); note(tr(R.string.m_mixed)); chime?.link(5); buzz(HapticFeedbackConstants.CONFIRM); keep(); tools() } }
-        rest.apply { setImageResource(R.drawable.ic_pause); scaleType = ImageView.ScaleType.CENTER; background = tappable(0x22000000, ctx.dp(24f), round(0x33FFFFFF, ctx.dp(24f))); contentDescription = tr(R.string.pause); setOnClickListener { pause() } }
-        addView(help); addView(mix); addView(rest)
+        addView(help); addView(mix)
         begin(); play()
     }
 
@@ -51,19 +48,17 @@ class MunchView(ctx: Context, private val mode: Munch.Mode = Munch.Mode.CLASSIC,
     private fun tools() {
         help.text = tr(R.string.m_hint, game.hints); mix.text = tr(R.string.m_mix, game.mixes)
         for ((v, on) in listOf(help to (game.hints > 0 && !game.helped), mix to (game.mixes > 0))) { v.isEnabled = on; v.alpha = if (on) 1f else .45f }
-        val show = if (phase == Phase.PLAY && lesson < 0) VISIBLE else INVISIBLE; help.visibility = show; mix.visibility = show; rest.visibility = show
+        val show = if (phase == Phase.PLAY && lesson < 0) VISIBLE else INVISIBLE; help.visibility = show; mix.visibility = show
     }
     override fun changed() = tools()
     private fun deal() = when (mode) { Munch.Mode.CLASSIC -> Munch(); Munch.Mode.DAILY -> Munch(kotlin.random.Random(today * 7919L), mode); Munch.Mode.CALM -> Munch.load(book.saved) ?: Munch(mode = mode) }
     private fun keep() { if (mode == Munch.Mode.CALM) book.saved = game.save() }
     private fun note(s: String) = pop(s, width * .29f, pip.translationY - context.dp(4f))
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); if (book.sound) chime = Chime(context) }
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); chime?.release(); chime = null }
     override fun onLayout(ch: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(ch, l, t, r, b)
         val w = r - l; val h = context.dp(48); val y = b - t - safeBottom - context.dp(20) - h; val gap = context.dp(5); val a = left0.toInt(); val z = w - a; val e = { n: Int -> MeasureSpec.makeMeasureSpec(n, MeasureSpec.EXACTLY) }
         for ((v, x0, x1) in listOf(Triple(help, a, w / 2 - gap), Triple(mix, w / 2 + gap, z))) { v.measure(e(x1 - x0), e(h)); v.layout(x0, y, x1, y + h) }
-        rest.setColorFilter(text); help.setTextColor(text); mix.setTextColor(text); rest.layout(w - context.dp(112), safeTop + context.dp(10), w - context.dp(64), safeTop + context.dp(58))
+        help.setTextColor(text); mix.setTextColor(text)
     }
 
     override fun arrange(w: Int, h: Int) {
@@ -129,7 +124,10 @@ class MunchView(ctx: Context, private val mode: Munch.Mode = Munch.Mode.CLASSIC,
         if (lesson >= 0 && ++lesson > 2) { lesson = -1; book.learned = true }
         earned += book.bite(game, m); keep(); tools()
         pop("+${m.points}" + if (game.combo > 1) "  x${game.combo}" else "", width * .29f, pip.translationY - context.dp(4f))
-        if (m.levelUp) { burp = 0f; banner = tr(R.string.m_burp, game.level); pip.cuddle() }
+        val gems = intArrayOf(0xFF5CC9A7.toInt(), 0xFF9C7FE6.toInt(), 0xFFF58A6B.toInt(), 0xFFF2B632.toInt())
+        from.forEachIndexed { n, b -> burst(b.x, b.y, 5, if (m.gold) 0xFFFFC233.toInt() else gems[n % 4], if (m.gold) Bit.STAR else Bit.DOT, .35f, .010f) }
+        if (from.size >= 5) { shake(.55f); party() } else if (from.size == 4) shake(.3f)
+        if (m.levelUp) { burst(width * .29f, pip.translationY + pip.height * .5f, 16, 0xFFFF4F86.toInt(), Bit.HEART, .6f, .016f, .2f); shake(.5f); burp = 0f; banner = tr(R.string.m_burp, game.level); pip.cuddle() }
         else if (m.prize != null) pop(if (m.prize == Munch.Kind.STAR) tr(R.string.m_star) else tr(R.string.m_twice), width * .71f, pip.translationY - context.dp(4f))
     }
 

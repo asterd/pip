@@ -65,6 +65,33 @@ class Art {
     fun cloud(c: Canvas, x: Float, y: Float, s: Float, color: Int) {
         fill.color = color; c.save(); c.translate(x, y); c.scale(s, s); c.drawPath(puff, fill); c.restore()
     }
+    fun magnet(c: Canvas, r: Float) {
+        line.strokeCap = Paint.Cap.BUTT; line.strokeWidth = r * .5f; line.color = 0xFFE8465E.toInt()
+        shape.rewind(); shape.moveTo(-r * .6f, r * .55f); shape.lineTo(-r * .6f, -r * .1f); shape.arcTo(-r * .6f, -r * .75f, r * .6f, r * .45f, 180f, 180f, false); shape.lineTo(r * .6f, r * .55f); c.drawPath(shape, line)
+        line.color = 0xFFF4F6FA.toInt(); for (s in -1..1 step 2) c.drawLine(s * r * .6f, r * .5f, s * r * .6f, r * .95f, line)
+        line.strokeCap = Paint.Cap.ROUND
+    }
+    fun milk(c: Canvas, r: Float) {
+        fill.color = 0xFF9CC7F2.toInt(); c.drawRoundRect(-r * .62f, -r * .75f, r * .62f, r * 1.05f, r * .26f, r * .26f, fill)
+        fill.color = -1; c.drawRoundRect(-r * .5f, -r * .4f, r * .5f, r * .93f, r * .2f, r * .2f, fill)
+        heart(c, 0f, r * .28f, r * .26f, 0xFFFF7FA6.toInt()); line.color = 0xFFFF7440.toInt(); line.strokeWidth = r * .16f; c.drawLine(r * .1f, -r * .45f, r * .38f, -r * 1.2f, line)
+    }
+    fun moon(c: Canvas, x: Float, y: Float, r: Float) {
+        crescent.rewind(); crescent.addCircle(x, y, r, Path.Direction.CW); bite.rewind(); bite.addCircle(x - r * .5f, y - r * .25f, r * .85f, Path.Direction.CW); crescent.op(bite, Path.Op.DIFFERENCE)
+        fill.color = 0xFFFFF0C2.toInt(); c.drawPath(crescent, fill)
+    }
+    private val crescent = Path(); private val bite = Path()
+    /** Corolla di girasole dietro a un batuffolo. */
+    fun petals(c: Canvas, r: Float, color: Int = 0xFFFFB52E.toInt()) {
+        fill.color = color
+        for (i in 0 until 12) { c.save(); c.rotate(i * 30f); c.drawOval(-r * .24f, -r * 1.55f, r * .24f, -r * .7f, fill); c.restore() }
+    }
+    /** Berretto da notte col pompon. */
+    fun nightcap(c: Canvas, r: Float) {
+        fill.color = 0xFF5B7BE0.toInt(); shape.rewind(); shape.moveTo(-r * .72f, -r * .62f); shape.quadTo(-r * .2f, -r * 1.9f, r * 1.05f, -r * 1.05f); shape.quadTo(r * .5f, -r * 1.1f, r * .66f, -r * .66f); shape.close(); c.drawPath(shape, fill)
+        line.color = -1; line.strokeWidth = r * .24f; c.drawLine(-r * .68f, -r * .64f, r * .66f, -r * .66f, line); fill.color = -1; c.drawCircle(r * 1.06f, -r * .98f, r * .2f, fill)
+    }
+
     /** Sagoma unica: con cerchi separati, in trasparenza si vedrebbero le sovrapposizioni. */
     private val puff = Path().apply {
         addRoundRect(-1f, -.1f, 1f, .36f, .23f, .23f, Path.Direction.CW)

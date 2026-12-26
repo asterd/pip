@@ -56,6 +56,12 @@ object Guard {
     /** "Limitata" nelle impostazioni del telefono: Android toglie a Pip il primo piano senza dirlo. */
     fun restricted(c: Context) = c.getSystemService(ActivityManager::class.java).isBackgroundRestricted
 
+    /** Avvisi facoltativi: le stesse informazioni sono sempre nelle impostazioni di Pip. */
+    fun warns(c: Context) = prefs(c).getBoolean("warn", false)
+    fun setWarns(c: Context, on: Boolean) { prefs(c).edit().putBoolean("warn", on).apply(); if (!on) c.getSystemService(NotificationManager::class.java).cancel(NOTICE) }
+    /** La notifica fissa è obbligatoria per restare attivi, ma si può nascondere: allora Android non la mostra e Pip continua. */
+    fun hidden(c: Context) = c.getSystemService(NotificationManager::class.java).getNotificationChannel(PipService.CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
+
     /** Avvisa quando il telefono limita Pip o lo ha tenuto chiuso a lungo: al massimo una volta al giorno. */
     private fun tell(c: Context) {
         val p = prefs(c); val now = System.currentTimeMillis(); val nm = c.getSystemService(NotificationManager::class.java)
@@ -67,7 +73,7 @@ object Guard {
             else -> { if (p.getBoolean("limited", false)) { nm.cancel(NOTICE); p.edit().remove("limited").apply() }; return }
         }
         val key = if (restricted(c)) "toldLimit" else "told"
-        if (now - p.getLong(key, 0) < DAY || !Reminders.canNotify(c)) return
+        if (!warns(c) || now - p.getLong(key, 0) < DAY || !Reminders.canNotify(c)) return
         p.edit().putLong(key, now).putBoolean("limited", restricted(c)).apply()
         nm.createNotificationChannel(NotificationChannel("guard", c.tr(R.string.ch_guard), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         nm.notify(NOTICE, Notification.Builder(c, "guard").setSmallIcon(R.drawable.ic_stat).setContentTitle(c.tr(if (restricted(c)) R.string.limited else R.string.was_closed)).setContentText(text)

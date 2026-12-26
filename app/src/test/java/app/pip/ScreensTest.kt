@@ -245,10 +245,10 @@ class ScreensTest : Screens() {
 
     @Test fun gioco() {
         val a = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val g = GameView(a) {}; shot(g, "g-inizio")
+        val g = CatchView(a) {}; shot(g, "g-inizio")
         fun touch(x: Float) = g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, x, 900f, 0))
         touch(411f); repeat(260) { if (it % 30 == 0) touch(200f + (it * 7) % 420); g.advance(.016f) }; shot(g, "g-partita")
-        fun phase() = GameView::class.java.getDeclaredField("phase").apply { isAccessible = true }.get(g).toString()
+        fun phase() = g.phase.toString()
         var n = 0
         while (phase() == "PLAY" && n++ < 60_000) { if (n % 20 == 0) touch(80f + (n * 13) % 660); g.advance(.016f) }
         assertEquals("OVER", phase()); touch(400f); assertEquals("Non deve ripartire subito", "OVER", phase())
@@ -271,6 +271,23 @@ class ScreensTest : Screens() {
         }
         assertEquals(Stage.Phase.OVER, g.phase); org.junit.Assert.assertTrue(pr.getInt("bestPuff", 0) > 0); ev(g, 0, 400f); assertEquals(Stage.Phase.OVER, g.phase); shot(g, "n-coccole3")
 
+        // Il pianeta: inizio, partita, giorno dopo, eclissi e fine.
+        val o = GlobeView(a) {}; shot(o, "p-inizio"); val globe = GlobeView::class.java.getDeclaredField("game").apply { isAccessible = true }; fun world() = globe.get(o) as Globe
+        fun at(t: Int, x: Float, y: Float, ms: Long) = o.onTouchEvent(android.view.MotionEvent.obtain(0, ms, t, x, y, 0))
+        at(0, 400f, 1100f, 0); at(1, 400f, 1100f, 20); var ms = 100L; var last = 1; var many = false; var dark = false
+        repeat(60 * 150) { k ->
+            if (o.phase != Stage.Phase.PLAY) return@repeat
+            if (k % 90 == 0) at(0, 300f, 1100f, ms); if (k % 90 in 1..30) at(2, 300f + k % 90 * 7f, 1100f + (k % 90) * 3f, ms); if (k % 90 == 31) at(1, 510f, 1190f, ms)
+            Globe::class.java.getDeclaredField("lives").apply { isAccessible = true }.setInt(world(), 3); world().critters.forEach { c -> if (c.mood < .2f) c.mood = .6f }
+            ms += 16; o.advance(1 / 60f)
+            if (k == 100) shot(o, "p-guida"); if (k == 600) shot(o, "p-partita")
+            if (world().level != last) { last = world().level; repeat(100) { o.advance(1 / 60f) }; if (last < 6) shot(o, "p-giorno$last") }
+            if (!many && last >= 4 && world().critters.size >= 5 && world().homes.size > 4) { many = true; shot(o, "p-tanti") }
+            if (!dark && world().eclipse in .1f..4f) { dark = true; shot(o, "p-eclissi") }
+        }
+        org.junit.Assert.assertTrue("giorno $last", last >= 3); o.pause(); assertEquals(Stage.Phase.PAUSED, o.phase); shot(o, "p-pausa"); at(0, 1f, 900f, ms); assertEquals(Stage.Phase.PLAY, o.phase)
+        repeat(60 * 240) { o.advance(1 / 60f) }; assertEquals("Chi smette perde", Stage.Phase.OVER, o.phase); shot(o, "p-fine"); assertEquals(Game.GLOBE, Game.asked("sole e nanna"))
+
         val field = LandView::class.java.getDeclaredField("land").apply { isAccessible = true }
         for (level in 1..4) {
             pr.edit().putInt("landLevel", level).commit(); val l = LandView(a) {}; shot(l, "n-paese$level-0"); ev(l, 0, 270f); org.junit.Assert.assertEquals(Stage.Phase.PLAY, l.phase)
@@ -286,7 +303,7 @@ class ScreensTest : Screens() {
         // Al traguardo si passa al livello dopo e lo si ricorda.
         pr.edit().putInt("landLevel", 2).commit(); val l = LandView(a) {}; shot(l, "n-x"); ev(l, 0, 270f)
         val w = field.get(l) as Land; Land::class.java.getDeclaredField("x").apply { isAccessible = true }.setFloat(w, w.goal - .5f); repeat(60) { l.advance(1 / 60f) }; shot(l, "n-paese-fine")
-        repeat(120) { l.advance(1 / 60f) }; assertEquals(3, (field.get(l) as Land).level); assertEquals(3, pr.getInt("landLevel", 0))
+        shot(l, "n-paese-stelle"); repeat(120) { l.advance(1 / 60f) }; org.junit.Assert.assertTrue(pr.getString("landStars", "")!!.length >= 2); assertEquals(3, (field.get(l) as Land).level); assertEquals(3, pr.getInt("landLevel", 0))
         l.pause(); assertEquals(Stage.Phase.PAUSED, l.phase)
         // Parole chiave.
         assertEquals(Game.PUFF, Game.asked("Coccole")); assertEquals(Game.LAND, Game.asked("gioca a paese morbido")); org.junit.Assert.assertTrue(Game.known("gioca") && Game.asked("gioca") == null && !Game.known("whatsapp"))

@@ -154,6 +154,14 @@ class SettingsActivity : Activity() {
         step(tr(R.string.perm_notif), tr(R.string.perm_notif_why), notif) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+        if (on && notif) {
+            val hidden = Guard.hidden(this)
+            step(tr(R.string.fixed_notif), tr(if (hidden) R.string.fixed_notif_off else R.string.fixed_notif_why), false, tr(if (hidden) R.string.show else R.string.hide)) {
+                go(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, PipService.CHANNEL))
+            }
+            val warns = Guard.warns(this)
+            step(tr(R.string.warn_notif), tr(if (warns) R.string.warn_notif_why else R.string.off_m), false, tr(if (warns) R.string.turn_off else R.string.turn_on)) { Guard.setWarns(this, !warns); render() }
+        }
         step(tr(R.string.perm_contacts), tr(R.string.perm_contacts_why), checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
         }

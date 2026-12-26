@@ -36,6 +36,14 @@ class Stubborn : ShadowService() {
 }
 
 /** Pip deve restare acceso, qualunque cosa faccia il sistema. */
+/** Come il servizio vero: sa dire se è in primo piano, e conta quante volte la notifica viene pubblicata. */
+@Implements(android.app.Service::class)
+class Honest : org.robolectric.shadows.ShadowService() {
+    @Implementation public override fun getForegroundServiceType() = if (isForegroundStopped) 0 else kind
+    @Implementation public override fun startForeground(id: Int, n: Notification, type: Int) { super.startForeground(id, n, type); kind = type; posts++ }
+    companion object { var posts = 0; var kind = 0 }
+}
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class GuardTest {
@@ -88,8 +96,10 @@ class GuardTest {
     }
 
     /** Il primo piano tolto in silenzio si recupera alla prima accensione dello schermo. */
-    @Test fun primoPianoPerso() {
+    @Test @Config(shadows = [Honest::class]) fun primoPianoPerso() {
         val c = Robolectric.buildService(PipService::class.java).create().startCommand(0, 1); val s = c.get()
+        // Finché il primo piano c'è, la notifica non va ripubblicata: chi l'ha scacciata la vedrebbe tornare.
+        val before = Honest.posts; repeat(3) { app.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON)); ShadowLooper.idleMainLooper() }; assertEquals(before, Honest.posts)
         s.stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE); assertTrue(shadowOf(s).isForegroundStopped)
         app.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON)); ShadowLooper.idleMainLooper()
         assertFalse(shadowOf(s).isForegroundStopped); assertNotNull(s.field("handle")); c.destroy()
@@ -101,6 +111,7 @@ class GuardTest {
         val nm = app.getSystemService(android.app.NotificationManager::class.java); fun shown() = nm.activeNotifications.count { it.id == 2 }
         Guard.ensure(app); assertEquals(0, shown())
         shadowOf(app.getSystemService(android.app.ActivityManager::class.java)).setBackgroundRestricted(true)
+        Guard.ensure(app); assertEquals("Gli avvisi sono spenti finché non si chiedono", 0, shown()); Guard.setWarns(app, true)
         Guard.ensure(app); assertEquals(1, shown()); nm.cancelAll(); Guard.ensure(app); assertEquals(0, shown())
     }
 

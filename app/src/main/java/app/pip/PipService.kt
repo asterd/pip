@@ -71,7 +71,8 @@ class PipService : Service(), PanelHost {
         if (!Settings.canDrawOverlays(this)) return
         handle?.let { if (!it.isAttachedToWindow) { hide(it); handle = null } }
         if (handle == null) addHandle()
-        if (!front()) Guard.start(this)
+        // Ripubblicare la notifica quando non serve la farebbe ricomparire a chi l'ha appena scacciata.
+        if (foregroundServiceType == 0 && !front()) Guard.start(this)
     }
 
     private var tries = 0
@@ -89,10 +90,10 @@ class PipService : Service(), PanelHost {
 
     private fun notification(): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel("pip", tr(R.string.on_title), NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
+            NotificationChannel(CHANNEL, tr(R.string.on_title), NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
         val tap = PendingIntent.getService(this, 0, Intent(this, PipService::class.java).setAction(OPEN), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, "pip").setSmallIcon(R.drawable.ic_stat).setContentTitle(tr(R.string.on_title))
-            .setContentText(tr(R.string.notif_open)).setContentIntent(tap).setOngoing(true)
+        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat).setContentTitle(tr(R.string.on_title))
+            .setContentText(tr(R.string.notif_open)).setContentIntent(tap).setOngoing(true).setOnlyAlertOnce(true).setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED)
             .addAction(Notification.Action.Builder(null, tr(R.string.settings), PendingIntent.getActivity(this, 3, Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)).build()).build()
     }
 
@@ -288,6 +289,7 @@ class PipService : Service(), PanelHost {
     }
 
     companion object {
+        const val CHANNEL = "pip"
         const val OPEN = "app.pip.OPEN"
         const val ALERT = "app.pip.ALERT"; const val LOVE = "app.pip.LOVE"
         var running = false; private set

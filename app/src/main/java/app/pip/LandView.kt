@@ -16,7 +16,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** tr(R.string.g_land): frecce a sinistra, salto a destra. */
+/** Paese Morbido: frecce a sinistra, salto a destra. */
 @SuppressLint("ViewConstructor")
 class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit) {
     /** Colori di un mondo: cielo, colline, terra, glassa. */
@@ -82,25 +82,30 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
     override fun update(dt: Float) {
         intro += dt
         if (won >= 0) {
-            won += dt; if (won > 2f) { prefs.edit().putInt("landLevel", land.level + 1).apply(); land = land.next(); pip.mood(PipView.Mood.CALM); fresh() }
+            val was = won; won += dt; for (i in 0 until land.stars) if (was < .5f + i * .4f && won >= .5f + i * .4f) { chime?.link(3 + i * 2); buzz(HapticFeedbackConstants.CLOCK_TICK); burst(width / 2f + (i - 1) * context.dp(54f), titleY() + context.dp(44f), 9, 0xFFFFC233.toInt(), Bit.STAR) }
+            if (won > 2.6f) { prefs.edit().putInt("landLevel", land.level + 1).apply(); land = land.next(); pip.mood(PipView.Mood.CALM); fresh() }
             place(); return
         }
-        val events = land.step(dt, go, jump)
+        val fell = land.vy; val events = land.step(dt, go, jump)
         val px = (land.x - cam) * tile; val py = lift + (land.y - 1.3f) * tile
         for (e in events) when (e) {
-            Land.Event.BERRY -> buzz(HapticFeedbackConstants.CLOCK_TICK)
-            Land.Event.GIFT -> { pop(tr(R.string.three_berries), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
-            Land.Event.STAR -> { pip.react(PipView.Mood.HAPPY, 2f); pop(tr(R.string.super_cuddle), px, py); buzz(HapticFeedbackConstants.CONFIRM) }
-            Land.Event.BUBBLE -> { pop(tr(R.string.bubble), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
-            Land.Event.HEAL -> { pop(tr(R.string.extra_heart), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
-            Land.Event.SPRING -> buzz(HapticFeedbackConstants.CONFIRM)
-            Land.Event.STOMP -> { pip.react(PipView.Mood.HAPPY, .5f); pop(tr(R.string.cuddle), px, py); buzz(HapticFeedbackConstants.CLOCK_TICK) }
-            Land.Event.POP -> { pop(tr(R.string.pop), px, py); buzz(HapticFeedbackConstants.REJECT) }
-            Land.Event.OUCH, Land.Event.FALL -> { pip.react(PipView.Mood.WORRIED, 1f); pop(if (e == Land.Event.FALL) tr(R.string.retry) else tr(R.string.ouch), px, minOf(py, height * .6f)); buzz(HapticFeedbackConstants.REJECT) }
-            Land.Event.DONE -> { won = 0f; pip.cuddle(); pip.mood(PipView.Mood.HAPPY); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.BERRY -> { run = if (clock - bite < 1.2f) run + 1 else 1; bite = clock; chime?.link(run); burst(px, py + tile * .5f, 4, 0xFFF0405A.toInt(), size = .008f, push = .3f); buzz(HapticFeedbackConstants.CLOCK_TICK) }
+            Land.Event.GIFT -> { chime?.yum(); burst(px, py - tile, 9, 0xFFFFC44D.toInt()); pop(tr(R.string.three_berries), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.STAR -> { chime?.win(); burst(px, py, 14, 0xFFFFC233.toInt(), Bit.STAR, .7f); pip.react(PipView.Mood.HAPPY, 2f); pop(tr(R.string.super_cuddle), px, py); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.BUBBLE -> { chime?.yum(); pop(tr(R.string.bubble), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.HEAL -> { chime?.yum(); burst(px, py, 8, 0xFFFF4F86.toInt(), Bit.HEART); pop(tr(R.string.extra_heart), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.SPRING -> { chime?.hop(); burst(px, py + tile * 1.2f, 8, -1, size = .009f); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.STOMP -> { chime?.pop(); shake(.25f); burst(px, py + tile * 1.2f, 8, 0xFFFF7FA6.toInt(), Bit.HEART, .4f); pip.react(PipView.Mood.HAPPY, .5f); pop(tr(R.string.cuddle), px, py); buzz(HapticFeedbackConstants.CLOCK_TICK) }
+            Land.Event.POP -> { chime?.pop(); shake(.4f); burst(px, py + tile * .5f, 12, 0xFF9FDDFB.toInt()); pop(tr(R.string.pop), px, py); buzz(HapticFeedbackConstants.REJECT) }
+            Land.Event.OUCH, Land.Event.FALL -> { chime?.nope(); shake(.75f, if (e == Land.Event.OUCH) .2f else 0f); pip.react(PipView.Mood.WORRIED, 1f); pop(if (e == Land.Event.FALL) tr(R.string.retry) else tr(R.string.ouch), px, minOf(py, height * .6f)); buzz(HapticFeedbackConstants.REJECT) }
+            Land.Event.DONE -> { won = 0f; party(); chime?.win(); burst(X(land.goal), Y(4.1f), 16, 0xFFFF4F86.toInt(), Bit.HEART, .6f, .016f, .2f); keepStars(); pip.cuddle(); pip.mood(PipView.Mood.HAPPY); buzz(HapticFeedbackConstants.CONFIRM) }
             Land.Event.OVER -> { buzz(HapticFeedbackConstants.REJECT); end() }
         }
-        if (land.ground && !wasGround) squash = .16f
+        val feet = lift + land.y * tile
+        if (land.ground && !wasGround) { squash = .16f; if (fell > 9f) burst(px, feet, 6, dust(), size = .010f, push = .28f, fall = .1f) }
+        if (!land.ground && wasGround && land.vy < -5f) { if (Land.Event.SPRING !in events) chime?.hop(); burst(px, feet, 4, dust(), size = .008f, push = .22f, fall = .1f) }
+        // Sbuffi di polvere quando si inverte la corsa.
+        if (land.ground && go != 0f && land.vx * go < -1.5f && (clock * 30).toInt() % 3 == 0) burst(px, feet, 1, dust(), size = .008f, push = .15f, fall = .05f)
         wasGround = land.ground; squash += (0f - squash) * min(1f, dt * 11f)
         if (go != 0f) face = go
         ahead += (face * .8f - ahead) * min(1f, dt * 2.2f); step += abs(land.vx) * dt
@@ -108,6 +113,13 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
         pip.rotation = land.vx * 1.3f
         if (phase == Phase.PLAY) pip.alpha = if (land.safe > 0 && (land.safe * 9).toInt() % 2 == 0) .45f else 1f
         place()
+    }
+
+    private var run = 0; private var bite = -9f
+    private fun dust() = if (look.night) 0xFFD9CCFF.toInt() else -1
+    /** Le stelline migliori di ogni livello, una cifra per livello. */
+    private fun keepStars() {
+        val all = prefs.getString("landStars", "")!!.padEnd(land.level, '0').toCharArray(); if (land.stars > all[land.level - 1] - '0') { all[land.level - 1] = '0' + land.stars; prefs.edit().putString("landStars", String(all)).apply() }
     }
 
     // ---- Disegno ----
@@ -238,6 +250,17 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
                 path.rewind(); path.moveTo(x - dx * s * .5f - dy * s, by() - dy * s * .5f - dx * s); path.lineTo(x + dx * s * .5f, by() + dy * s * .5f); path.lineTo(x - dx * s * .5f + dy * s, by() - dy * s * .5f + dx * s); c.drawPath(path, art.line)
             }
             key(lx(), go < 0, 1f, -1f, 0f); key(rx(), go > 0, 1f, 1f, 0f); key(jx(), jump, 1.18f, 0f, -1f)
+        }
+        if (phase == Phase.PLAY) {
+            // Quanta strada manca al cuore
+            val bw = context.dp(56f); val y = safeTop + context.dp(88f); val th = context.dp(2.5f); val k = (land.x / land.goal).coerceIn(0f, 1f)
+            f.color = (text and 0xFFFFFF) or 0x26000000; c.drawRoundRect(w / 2 - bw, y - th, w / 2 + bw, y + th, th, th, f); f.color = 0xFFFF4F78.toInt(); c.drawRoundRect(w / 2 - bw, y - th, w / 2 - bw + maxOf(th * 2, 2 * bw * k), y + th, th, th, f)
+            art.heart(c, w / 2 + bw + context.dp(10f), y, context.dp(5f), 0xFFFF4F78.toInt())
+        }
+        if (won >= 0) for (i in 0..2) {
+            val at = won - .5f - i * .4f; val on = i < land.stars && at > 0; c.save(); c.translate(w / 2 + (i - 1) * context.dp(54f), titleY() + context.dp(44f))
+            val s = context.dp(17f) * if (on) 1f + maxOf(0f, .35f - at) * 1.6f else .8f
+            if (on) { c.rotate(maxOf(0f, .35f - at) * 160f); art.star(c, s) } else { f.color = (text and 0xFFFFFF) or 0x33000000; c.drawCircle(0f, 0f, s * .6f, f) }; c.restore()
         }
         type.color = text
         if (phase != Phase.READY) { type.textSize = context.dp(15f); c.drawText(tr(R.string.level, land.level), w / 2, safeTop + context.dp(72f), type) }

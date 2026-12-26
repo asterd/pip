@@ -28,7 +28,15 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
     protected val art = Art()
     protected val pip = PipView(ctx, false)
     protected val type = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
-    private val close = ImageView(ctx)
+    private val close = ImageView(ctx); private val hold = ImageView(ctx)
+    /** Chi ha disattivato le animazioni del telefono non vede scosse né rallentatori. */
+    private val still = !android.animation.ValueAnimator.areAnimatorsEnabled()
+    protected var chime: Chime? = null; private set
+    /** Schizzi, cuoricini e coriandoli: volano, rallentano e svaniscono. */
+    protected enum class Bit { DOT, HEART, STAR, PAPER }
+    private class Speck(val kind: Bit, var x: Float, var y: Float, var vx: Float, var vy: Float, val size: Float, val color: Int, val life: Float, val spin: Float, val fall: Float, var age: Float = 0f)
+    private val specks = ArrayList<Speck>(); private val dice = kotlin.random.Random(5)
+    private var jolt = 0f; private var slow = 0f
     private val pops = ArrayList<Pop>()
     var phase = Phase.READY; protected set
     protected var safeTop = 0; protected var safeBottom = 0
@@ -39,8 +47,10 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
     init {
         setWillNotDraw(false); clipChildren = false
         addView(pip)
-        close.apply { setImageResource(R.drawable.ic_close); scaleType = ImageView.ScaleType.CENTER; background = tappable(0x22000000, ctx.dp(24f), round(0x33FFFFFF, ctx.dp(24f))); contentDescription = tr(R.string.close_game); setOnClickListener { quit() } }
-        addView(close, LayoutParams(ctx.dp(48), ctx.dp(48)))
+        for ((v, icon, name) in listOf(Triple(close, R.drawable.ic_close, R.string.close_game), Triple(hold, R.drawable.ic_pause, R.string.pause))) {
+            v.setImageResource(icon); v.scaleType = ImageView.ScaleType.CENTER; v.background = tappable(0x22000000, ctx.dp(24f), round(0x33FFFFFF, ctx.dp(24f))); v.contentDescription = tr(name); addView(v, LayoutParams(ctx.dp(48), ctx.dp(48)))
+        }
+        close.setOnClickListener { quit() }; hold.setOnClickListener { pause() }; hold.visibility = INVISIBLE
     }
 
     /** Colore delle scritte sullo sfondo del gioco. */
@@ -56,7 +66,28 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
     protected abstract fun arrange(w: Int, h: Int)
     protected open fun hud(c: Canvas) {}
 
-    protected fun play() { phase = Phase.PLAY; last = 0; changed(); invalidate() }
+    protected fun play() { phase = Phase.PLAY; last = 0; shift(); invalidate() }
+    private fun shift() { hold.visibility = if (phase == Phase.PLAY && pausable) VISIBLE else INVISIBLE; changed() }
+    protected open val pausable = true
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); if (MunchBook(context).sound) chime = Chime(context) }
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); chime?.release(); chime = null }
+
+    /** Uno spruzzo di [n] pezzetti da un punto; [push] è la velocità in larghezze di schermo al secondo. */
+    protected fun burst(x: Float, y: Float, n: Int, color: Int, kind: Bit = Bit.DOT, push: Float = .5f, size: Float = .012f, fall: Float = .9f) {
+        val w = width.toFloat()
+        repeat(minOf(n, 260 - specks.size)) {
+            val a = dice.nextFloat() * 6.283f; val v = w * push * (.35f + dice.nextFloat() * .65f)
+            specks += Speck(kind, x, y, kotlin.math.cos(a) * v, kotlin.math.sin(a) * v - v * .35f, w * size * (.6f + dice.nextFloat() * .8f), color, .45f + dice.nextFloat() * .5f, dice.nextFloat() * 720 - 360, w * fall)
+        }
+    }
+    /** Pioggia di coriandoli dall'alto. */
+    protected fun party() {
+        val w = width.toFloat(); val c = intArrayOf(0xFFFF7440.toInt(), 0xFFFFC233.toInt(), 0xFFFF4F86.toInt(), 0xFF5CC9A7.toInt(), 0xFF7CA8FF.toInt(), 0xFFB79BFF.toInt())
+        repeat(90) { specks += Speck(Bit.PAPER, dice.nextFloat() * w, -dice.nextFloat() * w * .5f, (dice.nextFloat() - .5f) * w * .2f, w * (.35f + dice.nextFloat() * .3f), w * (.012f + dice.nextFloat() * .01f), c[it % c.size], 3f + dice.nextFloat(), dice.nextFloat() * 700 - 350, w * .12f) }
+        invalidate()
+    }
+    /** Scossa dello schermo e, per i colpi forti, un attimo al rallentatore. */
+    protected fun shake(k: Float, slowly: Float = 0f) { if (!still) { jolt = maxOf(jolt, k); slow = maxOf(slow, slowly) } }
     /** Il tocco che fa partire o riprendere non vale come mossa. */
     /** Finita la partita si esce, invece di ricominciare. */
     protected open val once = false
@@ -66,12 +97,12 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
     protected fun pop(s: String, x: Float, y: Float, color: Int = text) { pops += Pop(s, x, y, color) }
     protected fun buzz(kind: Int) = performHapticFeedback(kind)
     protected fun end() {
-        phase = Phase.OVER; calm = 0f; record = score > best; pip.rotation = 0f; pip.alpha = 1f
+        phase = Phase.OVER; calm = 0f; record = score > best && score > 0; pip.rotation = 0f; pip.alpha = 1f
         if (record) { best = score; prefs.edit().putInt(key, best).apply() }
-        pip.mood(if (record) PipView.Mood.HAPPY else PipView.Mood.WORRIED); changed()
+        pip.mood(if (record) PipView.Mood.HAPPY else PipView.Mood.WORRIED); if (record) { party(); chime?.win() } else chime?.nope(); shift()
     }
 
-    override fun pause() { if (phase == Phase.PLAY) { phase = Phase.PAUSED; changed(); invalidate() } }
+    override fun pause() { if (phase == Phase.PLAY) { phase = Phase.PAUSED; shift(); invalidate() } }
 
     override fun onApplyWindowInsets(i: WindowInsets): WindowInsets {
         val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); safeTop = s.top; safeBottom = s.bottom
@@ -80,6 +111,7 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
     override fun onLayout(ch: Boolean, l: Int, t: Int, r: Int, b: Int) {
         close.setColorFilter(text)
         close.layout(r - l - context.dp(58), safeTop + context.dp(10), r - l - context.dp(10), safeTop + context.dp(58))
+        hold.setColorFilter(text); hold.layout(r - l - context.dp(112), safeTop + context.dp(10), r - l - context.dp(64), safeTop + context.dp(58))
         arrange(r - l, b - t)
     }
     protected fun seat(size: Int) { val e = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY); pip.measure(e, e); pip.layout(0, 0, size, size) }
@@ -90,7 +122,7 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
             // Un attimo di attesa a fine partita, per non ripartire per sbaglio.
             if (phase == Phase.OVER && calm < .7f) return true
             if (phase == Phase.OVER && once) { quit(); return true }
-            if (phase != Phase.PAUSED) { pops.clear(); pip.mood(PipView.Mood.CALM); begin() }
+            if (phase != Phase.PAUSED) { pops.clear(); pip.mood(PipView.Mood.CALM); begin(); specks.clear() }
             play(); if (skipTouch) return true
         }
         touch(e); return true
@@ -100,13 +132,32 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
     fun advance(dt: Float) {
         clock += dt; calm += dt
         pops.forEach { it.age += dt }; pops.removeAll { it.age > .9f }
+        for (s in specks) { s.age += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += s.fall * dt; if (s.kind != Bit.PAPER) { s.vx *= 1 - dt * 1.8f; s.vy *= 1 - dt * 1.8f } }; specks.removeAll { it.age > it.life }
+        jolt = maxOf(0f, jolt - dt * 3.2f)
         if (phase == Phase.PLAY) update(dt)
     }
 
     override fun onDraw(c: Canvas) {
-        val now = System.nanoTime(); if (last != 0L) advance(min((now - last) / 1e9f, .05f)); last = now
+        val now = System.nanoTime(); if (last != 0L) { val dt = min((now - last) / 1e9f, .05f); slow = maxOf(0f, slow - dt); advance(if (slow > 0) dt * .3f else dt) }; last = now
         world(c)
-        if (phase == Phase.PLAY || phase == Phase.OVER) postInvalidateOnAnimation() else last = 0
+        if (phase == Phase.PLAY || phase == Phase.OVER) postInvalidateOnAnimation() else { last = 0; slow = 0f }
+    }
+
+    override fun draw(c: Canvas) {
+        if (jolt <= 0f) return super.draw(c)
+        val k = jolt * jolt * context.dp(12f); c.save(); c.scale(1.03f, 1.03f, width / 2f, height / 2f); c.translate(kotlin.math.sin(clock * 71f) * k, kotlin.math.cos(clock * 57f) * k); super.draw(c); c.restore()
+    }
+
+    private fun specks(c: Canvas) {
+        for (s in specks) {
+            val k = min(1f, (1 - s.age / s.life) * 2.2f); val ink = ((255 * k).toInt() shl 24) or (s.color and 0xFFFFFF)
+            when (s.kind) {
+                Bit.DOT -> { art.fill.color = ink; c.drawCircle(s.x, s.y, s.size * (.5f + k * .5f), art.fill) }
+                Bit.HEART -> art.heart(c, s.x, s.y, s.size * 1.2f, ink)
+                Bit.STAR -> { c.save(); c.translate(s.x, s.y); c.rotate(s.age * s.spin); art.star(c, s.size * k); c.restore() }
+                Bit.PAPER -> { art.fill.color = ink; c.save(); c.translate(s.x, s.y); c.rotate(s.age * s.spin); c.scale(1f, kotlin.math.cos(s.age * 7f + s.size)); c.drawRect(-s.size, -s.size * .6f, s.size, s.size * .6f, art.fill); c.restore() }
+            }
+        }
     }
 
     /** Punteggio e scritte stanno sopra a Pip. */
@@ -115,7 +166,7 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
         val w = width.toFloat()
         // Un velo leggero, così le scritte si leggono anche sopra ai personaggi.
         if (phase == Phase.OVER || phase == Phase.PAUSED) c.drawColor(if (text ushr 16 and 255 > 150) 0x99120F2C.toInt() else 0x99FFFFFF.toInt())
-        hud(c)
+        specks(c); hud(c)
         for (q in pops) { type.color = q.color; type.alpha = (255 * min(1f, (1 - q.age / .9f) * 2)).toInt(); type.textSize = context.dp(19f); c.drawText(q.text, q.x, q.y - q.age * context.dp(46f), type) }
         if (lives >= 0) for (i in 0..2) art.heart(c, context.dp(30f + i * 26f), safeTop + context.dp(34f), context.dp(9f), if (i < lives) 0xFFFF4F78.toInt() else (text and 0xFFFFFF) or 0x33000000)
         if (phase != Phase.READY) { type.color = text; type.textSize = context.dp(40f); c.drawText("$score", w / 2, safeTop + context.dp(48f), type) }
@@ -133,16 +184,18 @@ enum class Game(val title: Int, val how: Int, val key: String) {
     CATCH(R.string.g_catch, R.string.g_catch_how, "best"),
     PUFF(R.string.g_puff, R.string.g_puff_how, "bestPuff"),
     LAND(R.string.g_land, R.string.g_land_how, "bestLand"),
-    MUNCH(R.string.g_munch, R.string.g_munch_how, "bestMunch");
+    MUNCH(R.string.g_munch, R.string.g_munch_how, "bestMunch"),
+    GLOBE(R.string.g_globe, R.string.g_globe_how, "bestGlobe");
 
-    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> GameView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit); MUNCH -> MunchView(c, quit = quit) }
+    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit); MUNCH -> MunchView(c, quit = quit); GLOBE -> GlobeView(c, quit) }
 
     companion object {
         private val words = mapOf("fragole" to CATCH, "acchiappa le fragole" to CATCH, "gioca fragole" to CATCH, "sparatutto" to PUFF, "coccole" to PUFF, "pioggia di coccole" to PUFF, "batuffoli" to PUFF,
             "paese morbido" to LAND, "piattaforme" to LAND, "gioco piattaforme" to LAND, "avventura" to LAND,
             "fame di numeri" to MUNCH, "matematica" to MUNCH, "gioco matematico" to MUNCH, "somme" to MUNCH, "sfida del giorno" to MUNCH, "sfida" to MUNCH,
             "strawberries" to CATCH, "strawberry catch" to CATCH, "cuddles" to PUFF, "cuddle rain" to PUFF, "shooter" to PUFF, "adventure" to LAND, "softland" to LAND, "platformer" to LAND,
-            "maths" to MUNCH, "math" to MUNCH, "math game" to MUNCH, "maths game" to MUNCH, "number munch" to MUNCH, "daily challenge" to MUNCH)
+            "maths" to MUNCH, "math" to MUNCH, "math game" to MUNCH, "maths game" to MUNCH, "number munch" to MUNCH, "daily challenge" to MUNCH,
+            "sole e nanna" to GLOBE, "pianeta" to GLOBE, "pianetino" to GLOBE, "gioco 3d" to GLOBE, "3d" to GLOBE, "sun and snooze" to GLOBE, "sun & snooze" to GLOBE, "planet" to GLOBE, "3d game" to GLOBE)
         private val any = setOf("gioca", "gioco", "giochi", "giochiamo", "giochiamo?", "play", "game", "games", "let's play")
         /** Il gioco chiesto a parole; [known] dice se è una richiesta di gioco, anche senza sceglierne uno. */
         fun asked(q: String): Game? = AppSearch.normalize(q).removePrefix("gioca a ").removePrefix("gioca al ").removePrefix("play ").let { words[it] }

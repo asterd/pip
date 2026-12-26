@@ -4,7 +4,7 @@
     <string name="will_remind">Te lo ricordo %1$s.</string>
     <string name="start_timer">Avvia timer · %1$s</string>
     <string name="games">Giochi</string>
-    <string name="four_games">Quattro passatempi con Pip</string>
+    <string name="four_games">Cinque passatempi con Pip</string>
     <string name="what_to_ask">Cosa puoi chiedere</string>
     <string name="about">Informazioni su Pip</string>
     <string name="close_pip">Chiudi Pip</string>
@@ -362,9 +362,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Se il telefono continua a chiudere Pip, trovi qui come impedirlo, anche sui Motorola.</item>
-        <item>Se resta chiuso a lungo, al ritorno ti avvisa e indica il motivo.</item>
-        <item>La ricerca riconosce le app anche se sbagli a scrivere.</item>
+        <item>Un gioco nuovo in tre dimensioni: Sole e nanna.</item>
+        <item>Giochi più ricchi: calamita, abbraccione, stelline e suoni.</item>
+        <item>La notifica di Pip non torna più dopo averla scacciata, e puoi nasconderla.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>
@@ -422,4 +422,39 @@
     <string name="maker_motorola">In Batteria apri «Gestisci le app in background», scegli Pip e consentigli di restare sempre attivo</string>
     <string name="maker_hit">Il telefono continua a chiudere Pip</string>
     <string name="stop_saver">chiuso dal risparmio energetico del telefono</string>
+    <string name="g_globe">Sole e nanna</string>
+    <string name="g_globe_how">Gira il mondo: chi al sole, chi al buio</string>
+    <string name="globe_cd">Trascina il pianeta: porta i girasoli al sole e i dormiglioni al buio</string>
+    <string name="globe_meadow">Pianeta Prato</string>
+    <string name="globe_biscuit">Pianeta Biscotto</string>
+    <string name="globe_sugar">Pianeta Zucchero</string>
+    <string name="globe_snow">Pianeta Neve</string>
+    <string name="globe_1">Gira il pianeta con un dito.</string>
+    <string name="globe_2">Girasoli al sole, dormiglioni al buio.</string>
+    <string name="globe_3">Passa sulle stelle, non sui ricci.</string>
+    <string name="globe_learn_1">Porta il girasole al sole</string>
+    <string name="globe_learn_2">Ora il dormiglione al buio</string>
+    <string name="globe_yawn">Ora ha sonno</string>
+    <string name="globe_harmony">Armonia x%1$d</string>
+    <string name="globe_sad">Che broncio…</string>
+    <string name="globe_eclipse">Eclissi!</string>
+    <string name="globe_day">Giorno %1$d</string>
+    <string name="globe_day_x">Giorno %1$d · Armonia x%2$d</string>
+    <string name="globe_reached">Sei arrivato al giorno %1$d.</string>
+    <string name="globe_best">Giorno %1$d. Record: %2$d</string>
+    <string name="magnet">Calamita</string>
+    <string name="milk">Latte fresco</string>
+    <string name="cool">Niente bruciore</string>
+    <string name="phew">Per un pelo +2</string>
+    <string name="feast">Festa di fragole!</string>
+    <string name="catch_3">Venti prese di fila fanno festa.</string>
+    <string name="big_hug">Abbraccione!</string>
+    <string name="hug_ready">Tocca per l’abbraccione</string>
+    <string name="fixed_notif">Notifica «Pip è attivo»</string>
+    <string name="fixed_notif_why">Android la richiede, ma puoi nasconderla: spegni l’interruttore nella schermata che si apre. Pip resta attivo</string>
+    <string name="fixed_notif_off">Nascosta. Pip resta attivo</string>
+    <string name="show">Mostra</string>
+    <string name="hide">Nascondi</string>
+    <string name="warn_notif">Avvisi di chiusura</string>
+    <string name="warn_notif_why">Pip ti avvisa se il telefono lo ha chiuso o lo limita</string>
 </resources>

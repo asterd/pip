@@ -5,7 +5,7 @@
     <string name="will_remind">I’ll remind you %1$s.</string>
     <string name="start_timer">Start timer · %1$s</string>
     <string name="games">Games</string>
-    <string name="four_games">Four little games with Pip</string>
+    <string name="four_games">Five little games with Pip</string>
     <string name="what_to_ask">What you can ask</string>
     <string name="about">About Pip</string>
     <string name="close_pip">Close Pip</string>
@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>If your phone keeps closing Pip, you’ll find how to stop it here, Motorola included.</item>
-        <item>If it was closed for a while, it lets you know why.</item>
-        <item>Search finds apps even when you mistype them.</item>
+        <item>A new game in three dimensions: Sun and Snooze.</item>
+        <item>Richer games: magnet, big hug, stars and sounds.</item>
+        <item>Pip’s notification no longer comes back once dismissed, and you can hide it.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>
@@ -423,4 +423,39 @@
     <string name="maker_motorola">In Battery, open “Manage background apps”, choose Pip, then “Always allow”</string>
     <string name="maker_hit">Your phone keeps closing Pip</string>
     <string name="stop_saver">closed by the phone’s battery saving</string>
+    <string name="g_globe">Sun and Snooze</string>
+    <string name="g_globe_how">Spin the world: some want sun, some want dark</string>
+    <string name="globe_cd">Drag the planet: bring sunflowers into the sun and sleepyheads into the dark</string>
+    <string name="globe_meadow">Planet Meadow</string>
+    <string name="globe_biscuit">Planet Biscuit</string>
+    <string name="globe_sugar">Planet Sugar</string>
+    <string name="globe_snow">Planet Snow</string>
+    <string name="globe_1">Spin the planet with one finger.</string>
+    <string name="globe_2">Sunflowers in the sun, sleepyheads in the dark.</string>
+    <string name="globe_3">Walk over stars, not hedgehogs.</string>
+    <string name="globe_learn_1">Bring the sunflower into the sun</string>
+    <string name="globe_learn_2">Now the sleepyhead into the dark</string>
+    <string name="globe_yawn">Sleepy now</string>
+    <string name="globe_harmony">Harmony x%1$d</string>
+    <string name="globe_sad">So grumpy…</string>
+    <string name="globe_eclipse">Eclipse!</string>
+    <string name="globe_day">Day %1$d</string>
+    <string name="globe_day_x">Day %1$d · Harmony x%2$d</string>
+    <string name="globe_reached">You made it to day %1$d.</string>
+    <string name="globe_best">Day %1$d. Best: %2$d</string>
+    <string name="magnet">Magnet</string>
+    <string name="milk">Cold milk</string>
+    <string name="cool">No burn</string>
+    <string name="phew">Close call +2</string>
+    <string name="feast">Strawberry party!</string>
+    <string name="catch_3">Twenty catches in a row start a party.</string>
+    <string name="big_hug">Big hug!</string>
+    <string name="hug_ready">Tap for a big hug</string>
+    <string name="fixed_notif">“Pip is on” notification</string>
+    <string name="fixed_notif_why">Android requires it, but you can hide it: turn off the switch on the screen that opens. Pip stays on</string>
+    <string name="fixed_notif_off">Hidden. Pip stays on</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="warn_notif">Closing alerts</string>
+    <string name="warn_notif_why">Pip tells you if the phone closed it or limits it</string>
 </resources>

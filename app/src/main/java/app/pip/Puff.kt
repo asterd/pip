@@ -12,9 +12,9 @@ import kotlin.random.Random
  * Le misure sono in larghezze di schermo; [tall] è l'altezza utile.
  */
 class Puff(private val tall: Float, private val rnd: Random = Random.Default) {
-    enum class Event { SOFT, CALMED, GIFT, POP, OUCH, WAVE, BOSS, OVER }
+    enum class Event { SOFT, CALMED, GIFT, POP, OUCH, WAVE, BOSS, HUG, OVER }
     enum class Gift { TRIPLE, FAST, BUBBLE, HEART }
-    class Foe(val size: Float, val color: Int, val hp0: Int, val home: Float, val sway: Float, var y: Float, val speed: Float, val boss: Boolean = false) {
+    class Foe(val size: Float, val color: Int, val hp0: Int, val home: Float, val sway: Float, var y: Float, val speed: Float, val boss: Boolean = false, val twins: Boolean = false) {
         var x = home; var hp = hp0; var age = 0f; var hit = 9f; var happy = -1f; var wait = 1.2f
     }
     class Shot(var x: Float, var y: Float, val vx: Float, val vy: Float)
@@ -32,7 +32,9 @@ class Puff(private val tall: Float, private val rnd: Random = Random.Default) {
     /** Dove è successo l'ultimo evento, per le scritte a schermo. */
     var atX = 0f; private set
     var atY = 0f; private set
-    private var fire = 0f; private var pause = .8f
+    /** L'abbraccione si carica facendo pace: a 1 è pronto. */
+    var charge = 0f; private set
+    private var fire = 0f; private var pause = .8f; private var turn = 0f
     val line get() = tall - .2f
     val over get() = lives <= 0
     /** Ogni 8 batuffoli felici di fila i punti aumentano, fino a x4. */
@@ -44,11 +46,27 @@ class Puff(private val tall: Float, private val rnd: Random = Random.Default) {
         val speed = (.15f + wave * .009f).coerceAtMost(.36f); val color = wave % 3
         when ((wave - 1) % 4) {
             0 -> repeat(5) { foes += Foe(.066f, color, 1 + wave / 8, .16f + it * .17f, .05f, -.1f - (it % 2) * .13f, speed) }
-            1 -> repeat(7) { foes += Foe(.062f, color, 1 + wave / 8, .5f, .36f, -.1f - it * .15f, speed * 1.1f) }
+            1 -> if (wave > 5) { for (i in 0..2) foes += Foe(.098f, color, 3 + wave / 6, .2f + i * .3f, .1f, -.15f - i % 2 * .25f, speed * .85f, twins = true) } else repeat(7) { foes += Foe(.062f, color, 1 + wave / 8, .5f, .36f, -.1f - it * .15f, speed * 1.1f) }
             2 -> { foes += Foe(.115f, (color + 1) % 3, 6 + wave / 2, .5f, .16f, -.2f, speed * .7f); for (i in 0..3) foes += Foe(.062f, color, 1 + wave / 8, if (i % 2 == 0) .15f else .85f, .04f, -.1f - i / 2 * .22f, speed) }
             else -> repeat(7) { foes += Foe(.064f, color, 1 + wave / 8, .5f + (it - 3) * .125f, .03f, -.1f - abs(it - 3) * .11f, speed) }
         }
         out += Event.WAVE
+    }
+
+    private fun calm(f: Foe, out: ArrayList<Event>) {
+        f.happy = 0f; streak++; score += bonus * if (f.boss) 200 else if (f.hp0 > 4) 30 else 10; out += Event.CALMED; charge = minOf(1f, charge + if (f.boss) .5f else .07f)
+        if (f.boss) { drops.clear(); gifts += Bonus(if (lives < 3) Gift.HEART else Gift.BUBBLE, f.x - .1f, f.y); gifts += Bonus(Gift.TRIPLE, f.x + .1f, f.y) }
+        // I gemelli dormivano abbracciati: consolato il grande, ne spuntano due piccoli.
+        else if (f.twins) for (s in -1..1 step 2) foes += Foe(.056f, (f.color + 1) % 3, 1 + wave / 8, (f.x + s * .09f).coerceIn(.1f, .9f), .05f, f.y, f.speed * 1.15f)
+        else if (rnd.nextFloat() < if (f.hp0 > 4) .8f else .09f) gifts += Bonus(Gift.entries[rnd.nextInt(if (lives < 3) 4 else 3)], f.x, f.y)
+    }
+
+    /** Un abbraccio grande come lo schermo: asciuga le lacrime e consola chi c'è. */
+    fun hug(): List<Event> {
+        if (over || charge < 1f) return emptyList()
+        charge = 0f; drops.clear(); safe = maxOf(safe, 1f); val out = arrayListOf(Event.HUG)
+        for (f in foes.filter { it.happy < 0 && it.y > -it.size }) { f.hp -= if (f.boss) 14 else 6; f.hit = 0f; mark(f.x, f.y); if (f.hp <= 0) calm(f, out) }
+        return out
     }
 
     private fun mark(x: Float, y: Float) { atX = x; atY = y }
@@ -76,7 +94,8 @@ class Puff(private val tall: Float, private val rnd: Random = Random.Default) {
             if (f.wait <= 0f && f.y > 0f) {
                 if (f.boss) {
                     f.wait = (1.7f - wave * .02f).coerceAtLeast(1f)
-                    for (i in -2..2) { val a = PI.toFloat() / 2 + i * .32f; drops += Shot(f.x, f.y + .12f, cos(a) * .5f, sin(a) * .5f) }
+                    if (wave % 10 == 0) { turn += .3f; f.wait *= .8f; for (i in 0..8) { val a = turn + i * .698f; drops += Shot(f.x, f.y, cos(a) * .4f, sin(a) * .4f) } }
+                    else for (i in -2..2) { val a = PI.toFloat() / 2 + i * .32f; drops += Shot(f.x, f.y + .12f, cos(a) * .5f, sin(a) * .5f) }
                 } else {
                     f.wait = .8f + rnd.nextFloat() * 1.4f
                     // Vicino a Pip non sparano: ci deve essere sempre il tempo di spostarsi.
@@ -91,9 +110,7 @@ class Puff(private val tall: Float, private val rnd: Random = Random.Default) {
             val f = foes.firstOrNull { it.happy < 0 && it.y > -it.size && hypot(it.x - h.x, it.y - h.y) < it.size + .02f } ?: continue
             flying.remove(); f.hp--; f.hit = 0f; mark(f.x, f.y)
             if (f.hp > 0) { if (out.lastOrNull() != Event.SOFT) out += Event.SOFT; continue }
-            f.happy = 0f; streak++; score += bonus * if (f.boss) 200 else if (f.hp0 > 4) 30 else 10; out += Event.CALMED
-            if (f.boss) { drops.clear(); gifts += Bonus(if (lives < 3) Gift.HEART else Gift.BUBBLE, f.x - .1f, f.y); gifts += Bonus(Gift.TRIPLE, f.x + .1f, f.y) }
-            else if (rnd.nextFloat() < if (f.hp0 > 4) .8f else .09f) gifts += Bonus(Gift.entries[rnd.nextInt(if (lives < 3) 4 else 3)], f.x, f.y)
+            calm(f, out)
         }
         foes.removeAll { it.happy > 1.3f }
         // Chi scappa in fondo non toglie cuori, ma interrompe la serie.

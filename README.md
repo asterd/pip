@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.14](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.15](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,5 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -17,11 +17,15 @@ Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocch
 - **Comandi:** torcia, indicazioni, ricerca sul web, testa o croce.
 - **Carattere:** quattro aspetti, accessori per le feste, fa le fusa se lo accarezzi.
 
-### Quattro giochi
+### Cinque giochi
 
-![Il menu dei giochi, Fame di numeri, Paese Morbido e Pioggia di coccole](docs/giochi.png)
+![Sole e nanna, il menu dei giochi, Fame di numeri, Paese Morbido e Pioggia di coccole](docs/giochi.png)
 
-*Fame di numeri* (con sfida del giorno), *Paese Morbido*, *Pioggia di coccole* e *Acchiappa le fragole*.
+- ***Sole e nanna*:** un piccolo pianeta in 3D, metà al sole e metà al buio. Lo giri con un dito: i girasoli vogliono la luce, i dormiglioni il buio, e intanto Pip ci cammina sopra.
+- ***Fame di numeri*:** unisci i batuffoli per fare il numero che Pip ha voglia di mangiare. C'è anche la sfida del giorno.
+- ***Paese Morbido*:** corri e salta fino al cuore, con tre stelle per livello.
+- ***Pioggia di coccole*:** fai pace con i batuffoli imbronciati, a cuori e abbraccioni.
+- ***Acchiappa le fragole*:** prendi la frutta, evita i peperoncini.
 
 <sub>Schermate generate dai test con dati inventati: sul telefono compaiono le icone vere delle app.</sub>
 
@@ -76,6 +80,7 @@ Scarica la nuova versione e installala sopra quella vecchia: note e promemoria r
   3. Non usare «Termina» o «Arresto forzato», né app che puliscono la memoria: dopo un arresto forzato Android non permette a Pip di ripartire finché non lo riapri.
 
   In fondo alle impostazioni di Pip, *Ultima interruzione* dice quando e perché si è chiuso.
+- **La notifica «Pip è attivo» dà fastidio:** in Pip, nelle impostazioni, tocca **Nascondi** accanto a *Notifica «Pip è attivo»* e spegni la categoria nella schermata che si apre. Pip resta acceso, e promemoria e timer continuano ad avvisarti.
 - **«App non installata»:** la versione presente è firmata con un'altra chiave, per esempio perché l'hai compilata tu. Va disinstallata prima, e i suoi dati si perdono.
 
 ## Privacy
@@ -84,9 +89,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.14:
+SHA-256 di `Pip.apk` 0.15:
 
-    9e0f0096d595159f6d6e26eee5577b4bc3715730e171fd6c255f1896d6454ece
+    5838c200b1e40d36d8cba33f9cb8d730e1ad1307a5a4a2ca01bb919932767531
 
 ## Compilare
 
@@ -109,4 +114,5 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `AppSearch` | Ricerca delle app, tollerante agli errori |
 | `Reminders`, `Data`, `Quick`, `Habits` | Dati salvati sul telefono |
 | `PipView`, `Skin`, `Outfit`, `Art` | Disegno e animazioni |
-| `Stage`, `Game`, `Puff*`, `Land*`, `Munch*` | Giochi |
+| `Stage`, `Game` | Base comune dei giochi, menu |
+| `Globe*`, `Munch*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
