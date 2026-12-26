@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>The background you choose for “All of Pip” now covers the panel that opens when you tap Pip.</item>
-        <item>Want the panel to look different? Use “Panel only”.</item>
-        <item>“Remove” on “All of Pip” clears the background from both.</item>
+        <item>Your background now fills the sliding panel, right behind the icons.</item>
+        <item>Pip is easier to tap: it opens the first time, even if your finger slips a little.</item>
+        <item>Pip moves more often, with three new moves: peek, bounce and stretch.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>

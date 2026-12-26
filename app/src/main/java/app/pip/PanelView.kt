@@ -49,6 +49,8 @@ interface PanelHost {
     fun listen(on: Boolean)
     /** Come ascoltare quando l'italiano non è già sul telefono. */
     fun voiceChoice(download: Boolean)
+    /** Il pannello comincia a sfumare: da qui i tocchi vanno a ciò che sta sotto. */
+    fun closing() {}
     fun closed()
 }
 
@@ -61,8 +63,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     /** Velo dietro la scheda, animato a parte: niente sfocatura da spegnere di colpo. */
     private val scrim = android.graphics.drawable.ColorDrawable(0x99000000.toInt())
     private var veil: android.animation.ValueAnimator? = null
-    /** Sfondo scelto, al posto del velo grigio. */
-    private val scenery = Scene.of(ctx, Scene.PANEL)?.let { SceneView(ctx, it, it.veil) }
+    /** Lo sfondo scelto riempie la scheda; dietro ne resta l'atmosfera: una copia piccola, ferma e sfocata una volta sola. */
+    private val chosen = Scene.of(ctx, Scene.PANEL)
+    private val scenery = chosen?.let { SceneView(ctx, it, 0x80000000.toInt(), 8).apply { running = false } }
     val pip = PipView(ctx)
     var vibe = mood(ctx)
         set(v) { field = v; note = null; render() }
@@ -127,7 +130,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     /** Altezza inseguita dal dito e dalla molla: oltre 1 e sotto 0 la scheda cede un po' e torna. */
     private val rise = Glide(.34f, .76f) { place(it) }
     /** La scheda cambia altezza secondo il contenuto: il bordo superiore la insegue invece di saltare. */
-    private val slab = Slab(p.card, ctx.dp(28f))
+    private val slab = chosen?.let { SceneSlab(ctx, it, ctx.dp(28f)) } ?: Slab(p.card, ctx.dp(28f))
     private val grow = Glide(.3f, 1f, .5f) { g -> slab.cut = g; head.translationY = g; handle.translationY = g; deck.clipBounds = if (g > 0) android.graphics.Rect(0, (g + handle.height - deck.top).toInt().coerceAtLeast(0), deck.width, deck.height) else null }
     private var leaving = false; private var led = false; private var foot = 0
     private val head = LinearLayout(ctx)
@@ -150,12 +153,14 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private var results = emptyList<AppEntry>()
     private var editing: Note? = null
     private var undo: Pair<Int, Note>? = null
-    private var closing = false
+    var closing = false; private set
+    private var seen = false
 
     init {
         background = scrim
         scenery?.let { clipToPadding = false; addView(it, LayoutParams(match, match)); it.alpha = 0f; says.setShadowLayer(ctx.dp(6f), 0f, ctx.dp(1f), 0xB3000000.toInt()) }
-        setOnClickListener { close() }
+        // Finché il pannello sta comparendo, un secondo tocco dato per sicurezza non deve richiuderlo.
+        setOnClickListener { if (seen) close() }
         contentDescription = tr(R.string.close_pip)
 
         head.apply {
@@ -889,7 +894,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     fun enter() {
         if (vibe.mood != PipView.Mood.SLEEPY) pip.wave() else pip.yawn()
-        fade(0, 255, 200) {}
+        fade(0, 255, 200) { postDelayed({ seen = true }, 300) }
         // Le lettere si spiegano da sole le prime volte, finché non si usano.
         val prefs = context.getSharedPreferences("pip", Context.MODE_PRIVATE); val seen = prefs.getInt("reachSeen", 0)
         if (!prefs.getBoolean("reachKnown", false) && seen < 4 && note == null) { prefs.edit().putInt("reachSeen", seen + 1).apply(); say(tr(R.string.reach_hint)) }
@@ -897,6 +902,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         sheet.translationY = context.dp(90f)
         sheet.animate().alpha(1f).translationY(0f).setDuration(340).setInterpolator(ease).start()
     }
+
+    /** Tolto di mezzo mentre sfumava: l'animazione rimasta non deve chiudere anche il pannello nuovo. */
+    fun drop() { veil?.removeAllListeners(); veil?.cancel(); sheet.animate().cancel() }
 
     private fun veil(a: Int) { scrim.alpha = a; scenery?.alpha = a / 255f }
     private fun fade(from: Int, to: Int, ms: Long, end: () -> Unit) {
@@ -912,7 +920,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     fun close() {
         if (closing) return
-        closing = true
+        closing = true; host.closing()
         if (hearing) { hearing = false; host.listen(false) }
         context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
         pip.leave()

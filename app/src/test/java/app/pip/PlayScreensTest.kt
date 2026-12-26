@@ -141,7 +141,7 @@ class PlayScreensTest : Screens() {
         val h = field("handle").get(s) as HandleView
         fun ev(t: Int, x: Float, y: Float) = h.onTouchEvent(android.view.MotionEvent.obtain(0, 0, t, x, y, 0))
         fun carry(x: Float, y: Float) {
-            ev(0, 810f, 800f); org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS); ev(2, x, y); ev(1, x, y)
+            ev(0, 810f, 800f); org.robolectric.shadows.ShadowLooper.idleMainLooper(450, java.util.concurrent.TimeUnit.MILLISECONDS); ev(2, x, y); ev(1, x, y)
         }
         assertEquals(1, h.side); carry(400f, 900f); assertEquals(0, h.side)
         val lp = field("spot").get(s) as android.view.WindowManager.LayoutParams
@@ -149,6 +149,17 @@ class PlayScreensTest : Screens() {
         carry(20f, 500f); assertEquals(-1, h.side); assertEquals(-1, app.getSharedPreferences("pip", 0).getInt("side", 9))
         carry(815f, 500f); assertEquals(1, h.side)
         org.junit.Assert.assertNull(field("panel").get(s)); ev(0, 810f, 800f); ev(1, 810f, 800f); org.junit.Assert.assertNotNull(field("panel").get(s))
+        // Il secondo tocco, dato mentre il pannello compare, non lo richiude; dopo sì. E mentre sfuma si può già riaprire.
+        fun wait(ms: Long) = org.robolectric.shadows.ShadowLooper.idleMainLooper(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
+        val one = field("panel").get(s) as PanelView; one.performClick(); assertEquals(false, one.closing); wait(600); one.performClick(); assertEquals(true, one.closing)
+        org.junit.Assert.assertTrue((one.layoutParams as android.view.WindowManager.LayoutParams).flags and android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0)
+        h.performClick(); val two = field("panel").get(s) as PanelView; org.junit.Assert.assertNotSame(one, two); wait(900); org.junit.Assert.assertSame(two, field("panel").get(s))
+        fun shut() { (field("panel").get(s) as PanelView).close(); wait(600); org.junit.Assert.assertNull(field("panel").get(s)) }; shut()
+        // Pollice impreciso: scivola un po', o resta giù mezzo secondo. Pip si apre e non si sposta.
+        val d = app.resources.displayMetrics.density; val y = lp.y
+        ev(0, 810f, 800f); ev(2, 810f, 800f + 15 * d); ev(1, 810f, 800f + 15 * d); org.junit.Assert.assertNotNull(field("panel").get(s)); shut()
+        ev(0, 810f, 800f); wait(500); ev(2, 810f, 803f); ev(1, 810f, 803f); org.junit.Assert.assertNotNull(field("panel").get(s)); shut(); assertEquals(1, h.side); assertEquals(y, lp.y)
+        ev(0, 810f, 800f); ev(2, 810f, 800f + 60 * d); ev(1, 810f, 800f + 60 * d); org.junit.Assert.assertNull("Uno scorrimento non è un tocco", field("panel").get(s))
         c.destroy()
     }
 

@@ -56,8 +56,8 @@ object Life {
     fun loves(c: Context) = c.getSharedPreferences("pip", Context.MODE_PRIVATE).getBoolean("love", true)
     fun setLoves(c: Context, on: Boolean) = c.getSharedPreferences("pip", Context.MODE_PRIVATE).edit().putBoolean("love", on).apply()
 
-    /** Prossimo mini-movimento: tra 4 e 9 minuti di schermo acceso. */
-    fun pause() = kotlin.random.Random.nextLong(4 * 60_000L, 9 * 60_000L)
+    /** Prossimo mini-movimento: ogni 1-3 minuti di schermo acceso. Il primo arriva presto, perché il telefono spesso si guarda solo per poco. */
+    fun pause(woken: Boolean = false) = if (woken) kotlin.random.Random.nextLong(8_000L, 30_000L) else kotlin.random.Random.nextLong(60_000L, 180_000L)
 
     /** È il momento di un pensierino? Al massimo uno ogni 20-52 ore, solo di giorno. */
     fun due(c: Context, now: Long, hour: Int): Boolean {

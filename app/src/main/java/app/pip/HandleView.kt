@@ -20,8 +20,8 @@ class HandleView(ctx: Context, private val open: () -> Unit, private val drag: (
     private var face: Bitmap? = null
     private var worn: Any? = null
     private var x0 = 0f; private var y0 = 0f
-    private var moving = false; private var fired = false
-    private val grab = Runnable { moving = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); drag(x0, y0, false); invalidate() }
+    private var moving = false; private var fired = false; private var carried = false
+    private val grab = Runnable { moving = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); invalidate() }
 
     init { contentDescription = tr(R.string.handle); setOnClickListener { open() } }
 
@@ -52,12 +52,12 @@ class HandleView(ctx: Context, private val open: () -> Unit, private val drag: (
     private var smile: Bitmap? = null; private var phase = 0f; private var gesture = 0
     private var motion: android.animation.ValueAnimator? = null
 
-    /** Mini-movimento di un secondo e mezzo: un saltello, un cenno o un dondolio con sorriso. Poi torna immobile. */
+    /** Mini-movimento di un paio di secondi: saltello, cenno, dondolio, sbirciata, doppio balzo o stiracchiata. Poi torna immobile. */
     fun stir() {
         if (!android.animation.ValueAnimator.areAnimatorsEnabled() || moving || motion != null) return
-        gesture = kotlin.random.Random.nextInt(3); smile = portrait(PipView.Mood.HAPPY)
+        gesture = (gesture + 1 + kotlin.random.Random.nextInt(GESTURES - 1)) % GESTURES; smile = portrait(PipView.Mood.HAPPY)
         motion = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1500; interpolator = null
+            duration = if (gesture > 2) 2000 else 1500; interpolator = null
             addUpdateListener { phase = it.animatedValue as Float; invalidate() }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(a: android.animation.Animator) { motion = null; smile = null; phase = 0f; invalidate() }
@@ -65,7 +65,7 @@ class HandleView(ctx: Context, private val open: () -> Unit, private val drag: (
             start()
         }
     }
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); motion?.cancel() }
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); motion?.cancel(); dent.snap(0f) }
 
     override fun onDraw(c: Canvas) {
         // È un'immagine ferma: non consuma batteria.
@@ -79,33 +79,49 @@ class HandleView(ctx: Context, private val open: () -> Unit, private val drag: (
             when (gesture) {
                 0 -> c.translate(0f, -abs(wave) * fade * context.dp(if (side == 0) 4f else 9f))
                 1 -> c.rotate(-14f * fade, cx, cy + b.height * .3f)
-                else -> c.rotate(wave * fade * 9f, cx, cy + b.height * .3f)
+                2 -> c.rotate(wave * fade * 9f, cx, cy + b.height * .3f)
+                // Si sporge, si guarda intorno e torna al suo posto.
+                3 -> { val out = (fade * 1.6f).coerceAtMost(1f); c.translate(-out * context.dp(if (side == 0) 3f else 9f), 0f); c.rotate(wave * 7f * out, cx, cy + b.height * .3f) }
+                4 -> { val hop = abs(kotlin.math.sin(phase * Math.PI * 2)).toFloat(); c.translate(0f, -hop * context.dp(if (side == 0) 4f else 13f)); c.scale(1.08f - .13f * hop, .92f + .13f * hop, cx, cy + b.height * .36f) }
+                else -> { val up = kotlin.math.sin(phase * Math.PI * 2).toFloat() * fade; c.scale(1f - .12f * up, 1f + .12f * up, cx, cy + b.height * .36f) }
             }
         }
+        if (press > 0f) (1f - .14f * press).let { c.scale(it, it, cx, cy) }
         c.drawBitmap(b, cx - b.width / 2f, cy - b.height / 2f, picture)
     }
 
+    /** Si schiaccia appena lo tocchi: si capisce subito che ha sentito il dito. */
+    private var press = 0f
+    private val dent = Glide(.18f, .7f, .01f) { press = it; invalidate() }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        // Il pollice sul bordo scivola sempre un po': finché non trascina davvero, resta un tocco.
+        val far = maxOf(abs(e.rawX - x0), abs(e.rawY - y0)); val slack = context.dp(24f)
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; moving = false; fired = false; postDelayed(grab, 320) }
+            MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; moving = false; fired = false; carried = false; dent.to(1f); postDelayed(grab, HOLD) }
             MotionEvent.ACTION_MOVE -> {
                 val dx = (x0 - e.rawX) * if (side < 0) -1 else 1; val dy = e.rawY - y0
-                if (moving) drag(e.rawX, e.rawY, false)
+                if (moving) { if (carried || far > context.dp(8f)) { carried = true; drag(e.rawX, e.rawY, false) } }
                 else {
-                    if (abs(dx) > context.dp(8f) || abs(dy) > context.dp(8f)) removeCallbacks(grab)
-                    if (side != 0 && !fired && dx > context.dp(22f) && dx > abs(dy)) {
-                        fired = true; performHapticFeedback(HapticFeedbackConstants.GESTURE_START); open()
-                    }
+                    if (far > context.dp(12f)) removeCallbacks(grab)
+                    if (side != 0 && !fired && dx > context.dp(18f) && dx > abs(dy)) go(HapticFeedbackConstants.GESTURE_START)
                 }
             }
             MotionEvent.ACTION_UP -> {
-                removeCallbacks(grab)
-                if (moving) drag(e.rawX, e.rawY, true)
-                else if (!fired && abs(e.rawX - x0) < context.dp(8f) && abs(e.rawY - y0) < context.dp(8f)) performClick()
+                removeCallbacks(grab); dent.to(0f)
+                if (carried) drag(e.rawX, e.rawY, true)
+                else if (!fired && far < slack) { fired = true; performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); performClick() }
                 moving = false
             }
-            MotionEvent.ACTION_CANCEL -> { removeCallbacks(grab); if (moving) drag(e.rawX, e.rawY, true); moving = false }
+            MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(grab); dent.to(0f)
+                if (carried) drag(e.rawX, e.rawY, true)
+                moving = false
+            }
         }
         return true
     }
+    private fun go(feel: Int) { fired = true; performHapticFeedback(feel); open() }
+
+    private companion object { const val HOLD = 400L; const val GESTURES = 6 }
 }

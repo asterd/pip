@@ -32,7 +32,7 @@ class SceneTest : Screens() {
     @Test fun pannello() {
         val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
         assertTrue(listOf("sfondi", "sfondo", "cambia sfondo", "Wallpaper", "gli sfondi", "backgrounds").all(Scene::asked)); assertTrue(!Scene.asked("sfondrini"))
-        for (s in listOf(Scene.AURORA, Scene.HILLS, Scene.PAPER)) { Scene.choose(a, Scene.PANEL, s); val v = panel(a); a.setContentView(v); v.enter(); calm(); v.pip.settle(); look(v, "s-pannello-${s.name.lowercase()}") }
+        for (s in Scene.entries - Scene.PHOTO) { Scene.choose(a, Scene.PANEL, s); val v = panel(a); a.setContentView(v); v.enter(); calm(); v.pip.settle(); look(v, "s-pannello-${s.name.lowercase()}") }
         val v = panel(a); a.setContentView(v); v.enter(); calm(); v.input.setText("sfondi"); calm(); v.pip.settle(); look(v, "s-cerca"); go(v); org.junit.Assert.assertEquals(SceneActivity::class.java.name, started?.component?.className)
         Scene.choose(a, Scene.PANEL, null); org.junit.Assert.assertNull(Scene.of(a, Scene.PANEL))
     }

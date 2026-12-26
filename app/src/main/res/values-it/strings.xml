@@ -362,9 +362,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Lo sfondo scelto per «Tutto Pip» vale anche per il pannello che si apre toccando Pip.</item>
-        <item>Se vuoi un pannello diverso dal resto, usa «Solo il pannello».</item>
-        <item>«Rimuovi» su «Tutto Pip» toglie lo sfondo da entrambi.</item>
+        <item>Lo sfondo ora riempie il riquadro che scorre, proprio sotto alle icone.</item>
+        <item>Pip sente meglio il tocco: si apre al primo colpo anche se il dito scivola un po’.</item>
+        <item>Pip si muove più spesso, con tre gesti nuovi: sbircia, balza e si stiracchia.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>

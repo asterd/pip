@@ -37,7 +37,7 @@ class PipService : Service(), PanelHost {
 
     private val homePressed = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) { when (i.action) {
-            Intent.ACTION_SCREEN_ON -> { Guard.ensure(this@PipService); handle?.dress(); live() }
+            Intent.ACTION_SCREEN_ON -> { Guard.ensure(this@PipService); handle?.dress(); live(true) }
             Intent.ACTION_SCREEN_OFF -> { main.removeCallbacks(moment); dropBubble() }
             else -> panel?.close()
         } }
@@ -111,7 +111,7 @@ class PipService : Service(), PanelHost {
 
     private fun settle() {
         val r = room(); val v = handle
-        spot.width = if (side == 0) dp(56) else dp(26); spot.height = if (side == 0) dp(56) else dp(96)
+        spot.width = if (side == 0) dp(56) else dp(34); spot.height = if (side == 0) dp(56) else dp(96)
         spot.x = when (side) { 1 -> r.right - spot.width; -1 -> r.left; else -> (r.left + fx * (r.width() - spot.width)).toInt() }
         spot.y = (r.top + fy * (r.height() - spot.height)).toInt()
         if (v != null) { v.side = side; move(v, spot) }
@@ -178,7 +178,7 @@ class PipService : Service(), PanelHost {
     private var bubble: View? = null
     private val moment = Runnable { stir(); live() }
     private val hush = Runnable { dropBubble() }
-    private fun live() { main.removeCallbacks(moment); main.postDelayed(moment, Life.pause()) }
+    private fun live(woken: Boolean = false) { main.removeCallbacks(moment); main.postDelayed(moment, Life.pause(woken)) }
 
     private fun stir() {
         val v = handle ?: return; val hour = java.time.LocalTime.now().hour
@@ -226,7 +226,8 @@ class PipService : Service(), PanelHost {
     private fun dropAlert() { alert?.let { hide(it) }; alert = null }
 
     private fun open() {
-        if (panel != null || !Settings.canDrawOverlays(this)) return
+        if (!Settings.canDrawOverlays(this)) return
+        panel?.let { if (!it.closing) return; closed() }
         dropBubble()
         val v = PanelView(this, this)
         val lp = LP(LP.MATCH_PARENT, LP.MATCH_PARENT, LP.TYPE_APPLICATION_OVERLAY,
@@ -260,9 +261,11 @@ class PipService : Service(), PanelHost {
         panel?.close()
     }
 
+    override fun closing() { panel?.let { v -> (v.layoutParams as? LP)?.let { it.flags = it.flags or LP.FLAG_NOT_TOUCHABLE or LP.FLAG_NOT_FOCUSABLE; move(v, it) } } }
+
     override fun closed() {
         val v = panel ?: return
-        panel = null; hub.relax(); v.visibility = View.INVISIBLE
+        v.drop(); panel = null; hub.relax(); v.visibility = View.INVISIBLE
         // Si toglie la finestra dopo che l'ultimo fotogramma trasparente è arrivato a schermo.
         v.postOnAnimation { v.post { if (v.isAttachedToWindow) hide(v) } }
         handle?.dress()

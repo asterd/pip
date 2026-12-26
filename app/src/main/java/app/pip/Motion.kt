@@ -69,7 +69,7 @@ class Press(ripple: Int, content: Drawable?, mask: Drawable) : RippleDrawable(Co
 }
 
 /** Fondo della scheda: [cut] è quanto del bordo superiore manca ancora mentre l'altezza cambia. */
-class Slab(color: Int, private val radius: Float) : Drawable() {
+open class Slab(color: Int, protected val radius: Float) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
     var cut = 0f
         set(v) { if (v != field) { field = v; invalidateSelf() } }

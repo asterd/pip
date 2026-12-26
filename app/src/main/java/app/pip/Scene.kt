@@ -37,8 +37,11 @@ enum class Scene(val title: Int, val how: Int, val top: Int, val mid: Int, val l
     PHOTO(R.string.scene_photo, R.string.scene_photo_how, 0xFF5A4A78.toInt(), 0xFFB26A7C.toInt(), 0xFF2A2440.toInt());
 
     val moves get() = this != PHOTO
-    /** Quanto scurirlo nel pannello perché le scritte bianche si leggano anche sui cieli chiari. */
-    val veil get() = when (this) { PAPER -> 0x80000000.toInt(); PETALS, CLOUDS, PHOTO, HILLS -> 0x59000000; else -> 0x33000000 }
+    /** Quanto scurirlo sotto alle icone del pannello perché le scritte bianche si leggano anche sui cieli chiari. */
+    val veil get() = when (this) { PETALS -> 0x4DFFFFFF; PAPER -> 0x80000000.toInt(); CLOUDS, PHOTO, HILLS, SNOW, SILK, SEA, LAVA, NEON -> 0x73000000; else -> 0x4D000000 }
+
+    /** Chiaro dappertutto: sul pannello si scrive in scuro. */
+    val bright get() = this == PETALS
 
     companion object {
         /** Dove si usa uno sfondo: tutto Pip, cioè schermate e pannello, oppure solo il pannello. */
@@ -107,11 +110,12 @@ class Backdrop(private val ctx: Context, scene: Scene) {
  * Uno sfondo come vista. Le scene sono grandi metà e si ingrandiscono sullo schermo: sono morbide, non si nota,
  * e la scheda grafica lavora un quarto. Le foto restano intere. Se è fermo o nascosto non consuma nulla.
  */
-class SceneView(ctx: Context, scene: Scene, private val dim: Int = 0) : View(ctx) {
+class SceneView(ctx: Context, scene: Scene, private val dim: Int = 0, private val cut: Int = if (scene.moves) 2 else 1) : View(ctx) {
     val art = Backdrop(ctx, scene)
-    private val cut = if (scene.moves) 2 else 1
     private val born = android.os.SystemClock.uptimeMillis(); private val from = 40f + (System.currentTimeMillis() / 1000 % 400)
     private var tapAt = 0L; private var tx = .5f; private var ty = .5f
+    /** Molto rimpicciolito fa da atmosfera: si sfoca qui dentro, una volta sola, e il risultato resta nel livello della vista. */
+    private val mist = if (cut > 2) android.graphics.RenderNode("atmosfera").apply { setRenderEffect(android.graphics.RenderEffect.createBlurEffect(5f, 5f, Shader.TileMode.CLAMP)) } else null
     var running = true; set(v) { field = v; if (v) invalidate() }
     private val animated = android.animation.ValueAnimator.areAnimatorsEnabled()
     init { setLayerType(LAYER_TYPE_HARDWARE, null); pivotX = 0f; pivotY = 0f; scaleX = cut.toFloat(); scaleY = cut.toFloat(); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -122,8 +126,37 @@ class SceneView(ctx: Context, scene: Scene, private val dim: Int = 0) : View(ctx
     override fun hasOverlappingRendering() = false
     override fun onDraw(c: Canvas) {
         val now = android.os.SystemClock.uptimeMillis()
-        art.draw(c, width.toFloat(), height.toFloat(), from + (now - born) / 1000f, tx, ty, if (tapAt == 0L) 99f else (now - tapAt) / 1000f)
+        val t = from + (now - born) / 1000f; val w = width.toFloat(); val h = height.toFloat()
+        val m = mist; if (m != null && c.isHardwareAccelerated) { m.setPosition(0, 0, width, height); art.draw(m.beginRecording(), w, h, t); m.endRecording(); c.drawRenderNode(m) }
+        else art.draw(c, w, h, t, tx, ty, if (tapAt == 0L) 99f else (now - tapAt) / 1000f)
         if (dim != 0) c.drawColor(dim)
         if (running && animated && art.scene.moves && Build.VERSION.SDK_INT >= 33) postInvalidateDelayed(30)
+    }
+}
+
+/**
+ * La scheda del pannello fatta di sfondo: la scena sta tutta dentro al riquadro, sotto alle icone, e lo segue quando si alza o si abbassa.
+ * Si disegna a metà grandezza come [SceneView]. Quando il pannello non si vede più, si ferma da sola.
+ */
+class SceneSlab(ctx: Context, private val scene: Scene, radius: Float) : Slab(0, radius) {
+    private val art = Backdrop(ctx, scene); private val cutBy = if (scene.moves) 2 else 1
+    private val node = android.graphics.RenderNode("sfondo").apply { setUseCompositingLayer(true, null) }
+    private val born = android.os.SystemClock.uptimeMillis(); private val from = 40f + (System.currentTimeMillis() / 1000 % 400)
+    private val shape = android.graphics.Path(); private val box = RectF(); private val again = Runnable { invalidateSelf() }
+    private val line = ctx.dp(1f); private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = line; color = 0x40FFFFFF }
+    override fun draw(c: Canvas) {
+        box.set(bounds); box.top += cut; if (box.height() <= 0) return
+        shape.rewind(); shape.addRoundRect(box, radius, radius, android.graphics.Path.Direction.CW)
+        // Se la scheda è bassa la scena non si schiaccia: se ne vede la parte alta.
+        val w = box.width() / cutBy; val h = maxOf(box.height(), box.width() * 1.1f) / cutBy; val t = from + (android.os.SystemClock.uptimeMillis() - born) / 1000f
+        c.save(); c.clipPath(shape); c.translate(box.left, box.top); c.scale(cutBy.toFloat(), cutBy.toFloat())
+        if (cutBy > 1 && c.isHardwareAccelerated) {
+            // Il livello cresce a scatti larghi: trascinando non se ne crea uno a ogni fotogramma.
+            node.setPosition(0, 0, w.toInt() + 1, (h.toInt() / 128 + 1) * 128)
+            art.draw(node.beginRecording(), w, h, t); node.endRecording(); c.drawRenderNode(node)
+        } else art.draw(c, w, h, t)
+        c.drawColor(scene.veil); c.restore()
+        box.inset(line / 2, line / 2); c.drawRoundRect(box, radius, radius, edge)
+        unscheduleSelf(again); if (scene.moves && Motion.on && Build.VERSION.SDK_INT >= 33) scheduleSelf(again, android.os.SystemClock.uptimeMillis() + 30)
     }
 }

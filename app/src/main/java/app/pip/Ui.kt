@@ -10,21 +10,21 @@ import android.widget.TextView
 
 const val ACCENT = 0xFFFF7440.toInt()
 
-/** Colori dell'interfaccia. Con uno sfondo cambiano: [Look.GLASS] è la scheda del pannello, che lo lascia intravedere; [Look.SCENE] scrive in chiaro sopra lo sfondo scurito. */
+/** Colori dell'interfaccia. Con uno sfondo cambiano: [Look.SCENE] scrive in chiaro direttamente sopra lo sfondo; [Look.BRIGHT] in scuro su quelli chiari; [Look.GLASS] è il vetro scuro della galleria. */
 class Palette(ctx: Context, look: Look = Look.PLAIN) {
-    enum class Look { PLAIN, GLASS, SCENE }
-    private val glass = look == Look.GLASS; private val scene = look == Look.SCENE
-    val dark = scene || ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    enum class Look { PLAIN, GLASS, SCENE, BRIGHT }
+    private val glass = look == Look.GLASS; private val scene = look == Look.SCENE; private val bright = look == Look.BRIGHT
+    val dark = scene || glass || !bright && ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     private fun pick(plain: Long, glassy: Long, over: Long) = (if (scene) over else if (glass) glassy else plain).toInt()
-    val card = if (dark) pick(0xFF17171A, 0xD117171A, 0) else pick(0xFFFFFFFF, 0xD1FFFFFF, 0)
-    val field = if (dark) pick(0xFF26262B, 0x24FFFFFF, 0x59000000) else pick(0xFFF1F1F4, 0x14101030, 0)
+    val card = if (dark) pick(0xFF17171A, 0xA6101014, 0) else 0xFFFFFFFF.toInt()
+    val field = if (dark) pick(0xFF26262B, 0x24FFFFFF, 0x59000000) else if (bright) 0x73FFFFFF else 0xFFF1F1F4.toInt()
     val text = if (dark) 0xFFF4F4F6.toInt() else 0xFF17171A.toInt()
-    val muted = if (dark) pick(0xFFA0A0AA, 0xFFC6C6CE, 0xFFDCDCE4) else pick(0xFF65656F, 0xFF484852, 0)
+    val muted = if (dark) pick(0xFFA0A0AA, 0xFFD0D0D8, 0xFFE4E4EA) else if (bright) 0xFF3E3540.toInt() else 0xFF65656F.toInt()
     val ripple = if (dark) 0x22FFFFFF else 0x14000000
     /** L'arancio pieno non è leggibile come testo sul bianco. */
-    val accentText = if (dark) pick(0xFFFF9068, 0xFFFFA682, 0xFFFFB494) else pick(0xFFB8400F, 0xFF8E2E08, 0)
+    val accentText = if (dark) pick(0xFFFF9068, 0xFFFFA682, 0xFFFFB494) else if (bright) 0xFF8E2E08.toInt() else 0xFFB8400F.toInt()
     companion object {
-        fun panel(c: Context) = Palette(c, if (Scene.of(c, Scene.PANEL) != null) Look.GLASS else Look.PLAIN)
+        fun panel(c: Context) = Palette(c, Scene.of(c, Scene.PANEL).let { if (it == null) Look.PLAIN else if (it.bright) Look.BRIGHT else Look.SCENE })
         fun app(c: Context) = Palette(c, if (Scene.of(c, Scene.APP) != null) Look.SCENE else Look.PLAIN)
     }
 }
