@@ -271,19 +271,22 @@ class ScreensTest : Screens() {
         }
         assertEquals(Stage.Phase.OVER, g.phase); org.junit.Assert.assertTrue(pr.getInt("bestPuff", 0) > 0); ev(g, 0, 400f); assertEquals(Stage.Phase.OVER, g.phase); shot(g, "n-coccole3")
 
-        // La fionda: mira, volo, crollo, altri castelli e fine.
-        val o = SlingView(a) {}; shot(o, "p-inizio"); val sling = SlingView::class.java.getDeclaredField("game").apply { isAccessible = true }; fun world() = sling.get(o) as Sling
+        // La fionda: mappa, mira, volo, poteri, tutti i castelli e le due fini.
+        val book = SlingBook(a); shot(SlingHome(a) {}, "p-mappa0"); assertEquals(0, book.total); org.junit.Assert.assertTrue(book.open(2) && !book.open(3)); for (l in 1..8) book.earn(l, 1 + l % 3); book.earn(1, 1); assertEquals(2, book.stars(1)); org.junit.Assert.assertTrue(book.open(10) && !book.open(11)); shot(SlingHome(a) {}, "p-mappa")
+        val sling = SlingView::class.java.getDeclaredField("game").apply { isAccessible = true }
+        for (l in 1..Castles.COUNT) {
+            val v = SlingView(a, l) {}; shot(v, "p-x"); v.go(); val g = sling.get(v) as Sling; repeat(170) { v.advance(1 / 60f) }; shot(v, "p-castello$l")
+            g.launch(0f, .5f); repeat(26) { v.advance(1 / 60f) }; g.act(); repeat(if (l % 2 == 0) 30 else 48) { v.advance(1 / 60f) }; shot(v, "p-colpo$l")
+        }
+        val o = SlingView(a, 1) {}; shot(o, "p-x"); o.go(); fun world() = sling.get(o) as Sling
         fun at(t: Int, x: Float, y: Float) = o.onTouchEvent(android.view.MotionEvent.obtain(0, 100, t, x, y, 0))
         fun run(s: Float) = repeat((s * 60).toInt()) { o.advance(1 / 60f) }
-        fun pull(x: Float, y: Float) { at(0, 411f, 1300f); at(2, 411f + x, 1300f + y); o.advance(1 / 60f) }
-        at(0, 400f, 1100f); at(1, 400f, 1100f); run(1.4f); shot(o, "p-guida"); assertEquals(Stage.Phase.PLAY, o.phase)
-        pull(0f, 20f); at(1, 411f, 1320f); assertEquals("Un tiro appena accennato non parte", Sling.State.AIM, world().state)
-        pull(0f, 300f); shot(o, "p-mira"); at(1, 411f, 1600f); assertEquals(Sling.State.FLY, world().state); run(.35f); shot(o, "p-volo"); at(0, 400f, 800f); org.junit.Assert.assertTrue(world().puffed); run(.12f); shot(o, "p-puff"); run(.5f); shot(o, "p-crollo"); run(9f); shot(o, "p-dopo")
-        val next = Sling::class.java.getDeclaredMethod("next").apply { isAccessible = true }
-        for (l in 2..12) { val v = SlingView(a) {}; shot(v, "p-x"); v.onTouchEvent(android.view.MotionEvent.obtain(0, 100, 0, 1f, 900f, 0)); val g = sling.get(v) as Sling; while (g.level < l) next.invoke(g); repeat(150) { v.advance(1 / 60f) }; shot(v, "p-castello$l")
-            g.launch(if (l % 2 == 0) .05f else -.08f, .45f + l % 3 * .12f); repeat(60) { v.advance(1 / 60f) }; if (l % 2 == 0) shot(v, "p-colpo$l") }
-        o.pause(); assertEquals(Stage.Phase.PAUSED, o.phase); shot(o, "p-pausa"); at(0, 1f, 900f); assertEquals(Stage.Phase.PLAY, o.phase)
-        var tries = 0; while (o.phase == Stage.Phase.PLAY && tries++ < 60) { if (world().state == Sling.State.AIM) world().launch(1.2f, 0f); run(1f) }; assertEquals("Finiti i tiri si perde", Stage.Phase.OVER, o.phase); shot(o, "p-fine"); assertEquals(Game.SLING, Game.asked("lancia pip"))
+        run(2.6f); at(0, 411f, 500f); at(2, 200f, 500f); run(.6f); shot(o, "p-guarda"); at(1, 200f, 500f); run(1f); assertEquals("Guardarsi intorno non è un tiro", Sling.State.AIM, world().state)
+        at(0, 411f, 1300f); at(2, 411f, 1320f); at(1, 411f, 1320f); assertEquals("Un tiro appena accennato non parte", Sling.State.AIM, world().state)
+        at(0, 411f, 1300f); at(2, 411f, 1580f); run(.05f); shot(o, "p-mira"); at(1, 411f, 1580f); assertEquals(Sling.State.FLY, world().state); run(.4f); at(0, 400f, 800f); org.junit.Assert.assertTrue(world().spent); run(.15f); shot(o, "p-volo")
+        var tries = 0; while (world().state != Sling.State.OVER && world().state != Sling.State.WON && tries++ < 60) { if (world().state == Sling.State.AIM) world().launch(1.3f, 0f); run(1f) }; assertEquals(Sling.State.OVER, world().state); run(1f); shot(o, "p-perso"); o.pause(); shot(o, "p-pausa"); assertEquals(Stage.Phase.PAUSED, o.phase)
+        o.go(); run(.1f); world().solid.bodies.removeAll { it.kind == Body.Kind.FLUFF }; world().launch(0f, .3f); run(5f); assertEquals(Sling.State.WON, world().state); shot(o, "p-vinto"); assertEquals(3, book.stars(1))
+        val e = SlingView(a, 0) {}; shot(e, "p-inizio"); e.onTouchEvent(android.view.MotionEvent.obtain(0, 100, 0, 1f, 900f, 0)); val eg = sling.get(e); tries = 0; while (e.phase == Stage.Phase.PLAY && tries++ < 90) { (sling.get(e) as Sling).launch(1.3f, 0f); repeat(60) { e.advance(1 / 60f) } }; assertEquals("Finiti i tiri si perde", Stage.Phase.OVER, e.phase); org.junit.Assert.assertNotNull(eg); shot(e, "p-fine"); assertEquals(Game.SLING, Game.asked("lancia pip"))
 
         val field = LandView::class.java.getDeclaredField("land").apply { isAccessible = true }
         for (level in 1..4) {

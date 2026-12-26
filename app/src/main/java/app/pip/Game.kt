@@ -19,7 +19,7 @@ import android.widget.LinearLayout
 
 class GameActivity : Activity() {
     private var game: Playable? = null
-    private var direct = false; private var home = false
+    private var direct = false; private var home: Game? = null
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -34,13 +34,13 @@ class GameActivity : Activity() {
         window.insetsController?.setSystemBarsAppearance(if (light) both else 0, both)
     }
     private fun play(g: Game) {
-        if (g == Game.MUNCH) return home()
+        if (g == Game.MUNCH || g == Game.SLING) return home(g)
         stage(g.view(this) { leave() }, !Palette(this).dark || g == Game.LAND || g == Game.SLING)
     }
-    /** "Fame di numeri" ha una schermata propria, con modalità e traguardi. */
-    private fun home() {
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); game = null; home = true
-        setContentView(MunchHome(this) { stage(MunchView(this, it) { leave() }, !Palette(this).dark) }); bars(!Palette(this).dark)
+    /** "Fame di numeri" e "Lancia Pip" hanno una schermata propria, da cui si sceglie come giocare. */
+    private fun home(g: Game) {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); game = null; home = g; val light = !Palette(this).dark
+        setContentView(if (g == Game.MUNCH) MunchHome(this) { stage(MunchView(this, it) { leave() }, light) } else SlingHome(this) { stage(SlingView(this, it) { leave() }, true) }); bars(light)
     }
     private fun stage(v: Playable, light: Boolean) {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -48,10 +48,10 @@ class GameActivity : Activity() {
     }
     private fun menu() {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        game = null; home = false; setContentView(GameMenu(this, ::play)); bars(!Palette(this).dark)
+        game = null; home = null; setContentView(GameMenu(this, ::play)); bars(!Palette(this).dark)
     }
     /** Da un gioco si torna al menu, se è da lì che si è partiti. */
-    private fun leave() { if (game != null && home) home() else if ((game != null || home) && !direct) menu() else finish() }
+    private fun leave() { val h = home; if (game != null && h != null) home(h) else if ((game != null || h != null) && !direct) menu() else finish() }
 
     @Suppress("DEPRECATION") @Deprecated("Il gesto indietro porta prima al menu")
     override fun onBackPressed() = leave()

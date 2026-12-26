@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.16](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,6 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.17](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,6 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -21,7 +21,7 @@ Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocch
 
 ![Lancia Pip, il menu dei giochi, Fame di numeri, Paese Morbido e Pioggia di coccole](docs/giochi.png)
 
-- ***Lancia Pip*:** in 3D, con la fionda contro castelli di cuscini, biscotti e gelatina. In volo Pip si gonfia, e il tiro dopo parte dal lato in cui è atterrato.
+- ***Lancia Pip*:** in 3D, con la fionda contro 24 castelli in quattro mondi, più una modalità senza fine. Ogni tiro ha un potere, i biscotti si spezzano, il popcorn esplode, e il tiro dopo parte dal lato in cui Pip è atterrato.
 - ***Fame di numeri*:** unisci i batuffoli per fare il numero che Pip ha voglia di mangiare. C'è anche la sfida del giorno.
 - ***Paese Morbido*:** corri e salta fino al cuore, con tre stelle per livello.
 - ***Pioggia di coccole*:** fai pace con i batuffoli imbronciati, a cuori e abbraccioni.
@@ -89,9 +89,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.16:
+SHA-256 di `Pip.apk` 0.17:
 
-    6a8dd56b9fcafe18198ca18c1a5053819db14f17c13bec83830c818738d7e2c6
+    d3fa73472ed7f56859052d26bfdba2d94ae32b327407018256aac1239296df32
 
 ## Compilare
 
@@ -116,4 +116,5 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `PipView`, `Skin`, `Outfit`, `Art` | Disegno e animazioni |
 | `Stage`, `Game` | Base comune dei giochi, menu |
 | `Sling*`, `Munch*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
+| `Castles` | I 24 castelli, costruiti a mano |
 | `Solid` | Fisica 3D dei castelli: urti, attrito, pile |

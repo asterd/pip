@@ -362,7 +362,7 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Un gioco nuovo in tre dimensioni: Lancia Pip, con la fionda contro i castelli di cuscini.</item>
+        <item>Lancia Pip rifatto: 24 castelli, quattro poteri, biscotti che si spezzano e popcorn che esplode.</item>
         <item>Giochi più ricchi: calamita, abbraccione, stelline e suoni.</item>
         <item>La notifica di Pip non torna più dopo averla scacciata, e puoi nasconderla.</item>
     </string-array>
@@ -423,20 +423,41 @@
     <string name="maker_hit">Il telefono continua a chiudere Pip</string>
     <string name="stop_saver">chiuso dal risparmio energetico del telefono</string>
     <string name="g_sling">Lancia Pip</string>
-    <string name="g_sling_how">Butta giù i castelli di cuscini, in 3D</string>
-    <string name="sling_cd">Tira indietro e lascia per lanciare Pip. In volo, tocca per gonfiarlo</string>
+    <string name="g_sling_how">24 castelli da buttare giù, in 3D</string>
+    <string name="sling_cd">Tira indietro e lascia per lanciare Pip. In volo, tocca per usare il suo potere</string>
     <string name="sling_1">Tira indietro Pip e lascialo andare.</string>
-    <string name="sling_2">In volo toccalo: si gonfia e fa boing.</string>
+    <string name="sling_2">In volo tocca: ogni tiro ha un potere.</string>
     <string name="sling_3">Il tiro dopo parte da dove atterra.</string>
     <string name="sling_learn_1">Trascina verso il basso, poi lascia</string>
-    <string name="sling_learn_2">Tocca ora: Pip si gonfia!</string>
     <string name="sling_learn_3">Dove atterri è da dove riparti</string>
+    <string name="sling_look">Trascina in alto per guardarti intorno</string>
+    <string name="sling_now">Tocca ora!</string>
+    <string name="sling_puff">In volo tocca: Pip si gonfia</string>
+    <string name="sling_trio">In volo tocca: diventano tre</string>
+    <string name="sling_dash">In volo tocca: scatto sfonda-biscotti</string>
+    <string name="sling_slam">In volo tocca: giù in picchiata</string>
     <string name="sling_extra">Un tiro in più!</string>
     <string name="sling_oops">Oplà! Una nuvola lo riporta su</string>
     <string name="sling_castle">Castello %1$d</string>
     <string name="sling_clear">Tutti liberi!</string>
+    <string name="sling_lost">Ci siamo quasi</string>
+    <string name="sling_left">Batuffoli da liberare: %1$d</string>
+    <string name="sling_perfect">Meglio di così non si può</string>
     <string name="sling_reached">Sei arrivato al castello %1$d.</string>
     <string name="sling_best">Castello %1$d. Record: %2$d</string>
+    <string name="sling_next">Avanti</string>
+    <string name="sling_again">Ricomincia</string>
+    <string name="sling_map">Castelli</string>
+    <string name="sling_total">%1$d stelle su %2$d</string>
+    <string name="sling_endless">Senza fine</string>
+    <string name="sling_endless_how">Un castello dopo l’altro, finché hai tiri</string>
+    <string name="sling_locked">Bloccato</string>
+    <string name="sling_w1">Il prato dei cuscini</string>
+    <string name="sling_w2">La pasticceria</string>
+    <string name="sling_w3">Il luna park</string>
+    <string name="sling_w4">I castelli in aria</string>
+    <plurals name="sling_par"><item quantity="one">Tre stelle con un tiro solo</item><item quantity="other">Tre stelle con %1$d tiri</item></plurals>
+    <plurals name="sling_stars"><item quantity="one">%1$d stella</item><item quantity="other">%1$d stelle</item></plurals>
     <string name="magnet">Calamita</string>
     <string name="milk">Latte fresco</string>
     <string name="cool">Niente bruciore</string>

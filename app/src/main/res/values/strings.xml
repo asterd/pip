@@ -363,7 +363,7 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>A new game in three dimensions: Fling Pip, a slingshot against cushion castles.</item>
+        <item>Fling Pip rebuilt: 24 castles, four powers, breaking biscuits and exploding popcorn.</item>
         <item>Richer games: magnet, big hug, stars and sounds.</item>
         <item>Pip’s notification no longer comes back once dismissed, and you can hide it.</item>
     </string-array>
@@ -424,20 +424,41 @@
     <string name="maker_hit">Your phone keeps closing Pip</string>
     <string name="stop_saver">closed by the phone’s battery saving</string>
     <string name="g_sling">Fling Pip</string>
-    <string name="g_sling_how">Knock down cushion castles, in 3D</string>
-    <string name="sling_cd">Pull back and let go to fling Pip. In flight, tap to puff up</string>
+    <string name="g_sling_how">24 castles to knock down, in 3D</string>
+    <string name="sling_cd">Pull back and let go to fling Pip. In flight, tap to use the power</string>
     <string name="sling_1">Pull Pip back and let go.</string>
-    <string name="sling_2">Tap in flight: Pip puffs up and goes boing.</string>
+    <string name="sling_2">Tap in flight: every shot has a power.</string>
     <string name="sling_3">Your next shot starts where Pip lands.</string>
     <string name="sling_learn_1">Drag down, then let go</string>
-    <string name="sling_learn_2">Tap now: Pip puffs up!</string>
     <string name="sling_learn_3">Where you land is where you start</string>
+    <string name="sling_look">Drag up here to look around</string>
+    <string name="sling_now">Tap now!</string>
+    <string name="sling_puff">Tap in flight: Pip puffs up</string>
+    <string name="sling_trio">Tap in flight: one becomes three</string>
+    <string name="sling_dash">Tap in flight: biscuit-smashing dash</string>
+    <string name="sling_slam">Tap in flight: straight down</string>
     <string name="sling_extra">One more shot!</string>
     <string name="sling_oops">Whoops! A cloud brings Pip back</string>
     <string name="sling_castle">Castle %1$d</string>
     <string name="sling_clear">All free!</string>
+    <string name="sling_lost">So close</string>
+    <string name="sling_left">Fluffs still to free: %1$d</string>
+    <string name="sling_perfect">It doesn’t get better than this</string>
     <string name="sling_reached">You made it to castle %1$d.</string>
     <string name="sling_best">Castle %1$d. Best: %2$d</string>
+    <string name="sling_next">Next</string>
+    <string name="sling_again">Restart</string>
+    <string name="sling_map">Castles</string>
+    <string name="sling_total">%1$d of %2$d stars</string>
+    <string name="sling_endless">Endless</string>
+    <string name="sling_endless_how">One castle after another, while shots last</string>
+    <string name="sling_locked">Locked</string>
+    <string name="sling_w1">Cushion Meadow</string>
+    <string name="sling_w2">The Bakery</string>
+    <string name="sling_w3">The Funfair</string>
+    <string name="sling_w4">Castles in the Air</string>
+    <plurals name="sling_par"><item quantity="one">Three stars with a single shot</item><item quantity="other">Three stars with %1$d shots</item></plurals>
+    <plurals name="sling_stars"><item quantity="one">%1$d star</item><item quantity="other">%1$d stars</item></plurals>
     <string name="magnet">Magnet</string>
     <string name="milk">Cold milk</string>
     <string name="cool">No burn</string>

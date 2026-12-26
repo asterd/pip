@@ -10,22 +10,36 @@ import kotlin.math.sqrt
 /** Un oggetto solido: scatola di semilati [hx], [hy], [hz], oppure palla di raggio [hx]. L'asse y va verso l'alto. */
 class Body(val kind: Kind, var x: Float, var y: Float, var z: Float, var hx: Float, val hy: Float = hx, val hz: Float = hx, turn: Float = 0f, val tone: Int = 0) {
     enum class Kind(val ball: Boolean, val density: Float, val grip: Float, val bounce: Float) {
-        GROUND(false, 0f, .8f, 0f), PIP(true, 5.5f, .5f, .4f), FLUFF(true, 1.4f, .6f, .3f), CUSHION(false, .7f, .75f, .25f), BISCUIT(false, 1.5f, .65f, .05f), JELLY(false, 1f, .6f, .95f)
+        GROUND(false, 0f, .85f, 0f), PIP(true, 5.5f, .5f, .35f), FLUFF(true, 1.2f, .6f, .25f), CUSHION(false, .7f, .8f, .12f), BISCUIT(false, 1.3f, .65f, .03f), JELLY(false, 1f, .7f, .8f),
+        CORN(false, .9f, .7f, .1f), BALLOON(true, .1f, .3f, .6f), PAD(false, 0f, .6f, 1.05f), WOOD(false, 0f, .6f, .35f), RAFT(false, .8f, .8f, .05f)
     }
     var vx = 0f; var vy = 0f; var vz = 0f; var wx = 0f; var wy = 0f; var wz = 0f
     /** Orientamento: quaternione e, in colonna, gli assi dell'oggetto. */
     private var qw = cos(turn / 2); private var qx = 0f; private var qy = sin(turn / 2); private var qz = 0f; val m = FloatArray(9)
-    var im = 0f; var ii = 0f
-    val startY = y; var fallen = false
-    /** Tremolio morbido dopo un colpo, solo da vedere. */
-    var wobble = 0f
+    var im = 0f; private var jx = 0f; private var jy = 0f; private var jz = 0f
+    /** Inverso dell'inerzia nelle coordinate del mondo: xx, xy, xz, yy, yz, zz. */
+    val j = FloatArray(6)
+    var startY = y; var fallen = false
+    /** Sospeso o girevole: non sente la gravità né gli urti finché non lo si libera. */
+    var held = kind == Kind.PAD || kind == Kind.WOOD
+    /** A quale palloncino è appeso, quanti colpi regge ancora, se è il pezzo di qualcosa che si è rotto, miccia accesa. */
+    var tie: Body? = null; var armor = 0; var crumb = false; var fuse = -1f
+    /** Schiacciamento morbido lungo i tre assi: una molla che i colpi mettono in moto. Solo da vedere. */
+    val sq = FloatArray(3); private val sv = FloatArray(3)
     init { weigh(); spin() }
 
     fun weigh() {
-        if (kind == Kind.GROUND) return
-        val mass = kind.density * if (kind.ball) 4.19f * hx * hx * hx else 8 * hx * hy * hz
-        im = 1 / mass; ii = 1 / if (kind.ball) .4f * mass * hx * hx else mass / 3 * (hx * hx + hy * hy + hz * hz) * .667f
+        val mass = kind.density * if (kind.ball) 4.19f * hx * hx * hx else 8 * hx * hy * hz; if (mass == 0f) return
+        im = 1 / mass
+        if (kind.ball) { jx = 1 / (.4f * mass * hx * hx); jy = jx; jz = jx } else { val k = 3 / mass; jx = k / (hy * hy + hz * hz); jy = k / (hx * hx + hz * hz); jz = k / (hx * hx + hy * hy) }
     }
+    /** Un colpo dalla direzione data, in coordinate del mondo. */
+    fun dent(nx: Float, ny: Float, nz: Float, v: Float) { for (i in 0..2) { val d = nx * m[i] + ny * m[3 + i] + nz * m[6 + i]; sv[i] = (sv[i] - d * d * v * .55f).coerceAtLeast(-7f) } }
+    fun jiggle(dt: Float) { repeat(2) { val h = dt / 2; for (i in 0..2) { sv[i] += (-420f * sq[i] - 13f * sv[i]) * h; sq[i] = (sq[i] + sv[i] * h).coerceIn(-.32f, .32f) } } }
+    /** Copia posizione, giro e velocità, spostata di [d] lungo l'asse [axis]. */
+    fun piece(axis: Int, d: Float, half: Float) = Body(kind, x + m[axis] * d, y + m[3 + axis] * d, z + m[6 + axis] * d, if (axis == 0) half else hx, if (axis == 1) half else hy, if (axis == 2) half else hz, 0f, tone).also {
+        it.qw = qw; it.qx = qx; it.qy = qy; it.qz = qz; it.spin(); val rx = it.x - x; val ry = it.y - y; val rz = it.z - z
+        it.vx = vx + wy * rz - wz * ry; it.vy = vy + wz * rx - wx * rz; it.vz = vz + wx * ry - wy * rx; it.wx = wx; it.wy = wy; it.wz = wz; it.crumb = true; it.startY = startY; it.fallen = fallen }
     val reach get() = if (kind.ball) hx else sqrt(hx * hx + hy * hy + hz * hz)
     fun half(i: Int) = when (i) { 0 -> hx; 1 -> hy; else -> hz }
     val speed get() = sqrt(vx * vx + vy * vy + vz * vz)
@@ -41,6 +55,8 @@ class Body(val kind: Kind, var x: Float, var y: Float, var z: Float, var hx: Flo
         m[0] = 1 - 2 * (qy * qy + qz * qz); m[1] = 2 * (qx * qy - qw * qz); m[2] = 2 * (qx * qz + qw * qy)
         m[3] = 2 * (qx * qy + qw * qz); m[4] = 1 - 2 * (qx * qx + qz * qz); m[5] = 2 * (qy * qz - qw * qx)
         m[6] = 2 * (qx * qz - qw * qy); m[7] = 2 * (qy * qz + qw * qx); m[8] = 1 - 2 * (qx * qx + qy * qy)
+        j[0] = jx * m[0] * m[0] + jy * m[1] * m[1] + jz * m[2] * m[2]; j[1] = jx * m[0] * m[3] + jy * m[1] * m[4] + jz * m[2] * m[5]; j[2] = jx * m[0] * m[6] + jy * m[1] * m[7] + jz * m[2] * m[8]
+        j[3] = jx * m[3] * m[3] + jy * m[4] * m[4] + jz * m[5] * m[5]; j[4] = jx * m[3] * m[6] + jy * m[4] * m[7] + jz * m[5] * m[8]; j[5] = jx * m[6] * m[6] + jy * m[7] * m[7] + jz * m[8] * m[8]
     }
 }
 
@@ -48,13 +64,13 @@ class Body(val kind: Kind, var x: Float, var y: Float, var z: Float, var hx: Flo
  * Fisica di pochi solidi: trova i contatti e li risolve a impulsi, ripartendo da quelli del passo prima così le pile stanno ferme.
  * Il terreno è il piano y = 0 dentro il raggio [edge]; oltre si cade.
  */
-class Solid(private val edge: Float, private val hit: (Body, Body, Float, Float, Float, Float) -> Unit) {
+class Solid(private val edge: Float, /** Un urto: chi, chi, velocità, punto. Se risponde vero, i due si attraversano. */ private val hit: (Body, Body, Float, Float, Float, Float) -> Boolean, private val after: () -> Unit) {
     private class Touch {
         lateinit var a: Body; lateinit var b: Body
         var x = 0f; var y = 0f; var z = 0f; var nx = 0f; var ny = 0f; var nz = 0f; var deep = 0f
         var ax = 0f; var ay = 0f; var az = 0f; var bx = 0f; var by = 0f; var bz = 0f
         var tx = 0f; var ty = 0f; var tz = 0f; var sx = 0f; var sy = 0f; var sz = 0f
-        var kn = 0f; var kt = 0f; var ks = 0f; var goal = 0f; var grip = 0f; var pn = 0f; var pt = 0f; var ps = 0f
+        var kn = 0f; var kt = 0f; var ks = 0f; var goal = 0f; var back = 0f; var grip = 0f; var pn = 0f; var pt = 0f; var ps = 0f
     }
     val bodies = ArrayList<Body>()
     /** Finché nessuno lo tocca, il castello è fermo e non costa nulla. */
@@ -62,12 +78,13 @@ class Solid(private val edge: Float, private val hit: (Body, Body, Float, Float,
     private val ground = Body(Body.Kind.GROUND, 0f, 0f, 0f, 1f)
     private var now = ArrayList<Touch>(); private var old = ArrayList<Touch>(); private val spare = ArrayList<Touch>()
 
-    fun calm(limit: Float) = !awake || bodies.all { it.kind == Body.Kind.PIP || it.y < -1f || it.speed < limit && abs(it.wx) + abs(it.wy) + abs(it.wz) < limit * 3 }
-    fun freeze() { bodies.forEach { it.rest() }; awake = false; spare += now; now.clear() }
+    fun calm(limit: Float) = !awake || bodies.all { it.kind == Body.Kind.PIP || it.held || it.y < -1f || it.speed < limit && abs(it.wx) + abs(it.wy) + abs(it.wz) < limit * 3 }
+    fun freeze() { bodies.forEach { if (!it.held) it.rest() }; awake = false; spare += now; now.clear() }
 
-    fun step(dt: Float) { repeat(2) { sub(dt / 2) } }
+    /** Passetti da circa 1/240 di secondo: quattro per fotogramma a 60 Hz, due a 120. */
+    fun step(dt: Float) { val n = if (dt < .0095f) 2 else 4; repeat(n) { sub(dt / n); after() } }
 
-    private fun fixed(b: Body) = b.im == 0f || !awake && b.kind != Body.Kind.PIP
+    private fun fixed(b: Body) = b.held || b.im == 0f || !awake && b.kind != Body.Kind.PIP
 
     private fun sub(h: Float) {
         for (b in bodies) if (!fixed(b)) { b.vy -= GRAVITY * h; val k = 1 - .25f * h; b.wx *= k; b.wy *= k; b.wz *= k }
@@ -80,14 +97,16 @@ class Solid(private val edge: Float, private val hit: (Body, Body, Float, Float,
                 if (dx * dx + dy * dy + dz * dz > r * r) continue
                 val n = now.size
                 if (a.kind.ball && b.kind.ball) balls(a, b) else if (a.kind.ball) ballBox(b, a) else if (b.kind.ball) ballBox(a, b) else boxes(a, b)
-                if (now.size > n && !awake) awake = true
+                if (now.size > n && !awake && !(a.held && b.kind == Body.Kind.PAD)) awake = true
             }
         }
         for (c in now) ready(c, h)
         for (c in now) { push(c, c.pn, c.nx, c.ny, c.nz); push(c, c.pt, c.tx, c.ty, c.tz); push(c, c.ps, c.sx, c.sy, c.sz) }
-        repeat(10) { for (c in now) solve(c) }
-        spare += old; old.clear()
-        for (b in bodies) if (!fixed(b)) b.move(h)
+        repeat(7) { for (c in now) solve(c, c.goal) }
+        for (b in bodies) if (!fixed(b) || b.held && (b.wx != 0f || b.wy != 0f || b.wz != 0f)) b.move(h)
+        // Un secondo giro toglie la spinta usata solo per separare i solidi: le pile restano ferme e non "friggono".
+        repeat(3) { for (c in now) solve(c, c.back) }
+        spare += old; old.clear(); seek = 0
     }
 
     private fun touch(a: Body, b: Body, x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, deep: Float) {
@@ -95,7 +114,7 @@ class Solid(private val edge: Float, private val hit: (Body, Body, Float, Float,
         c.a = a; c.b = b; c.x = x; c.y = y; c.z = z; c.nx = nx; c.ny = ny; c.nz = nz; c.deep = deep; c.pn = 0f; c.pt = 0f; c.ps = 0f; now += c
     }
     private fun floor(b: Body) {
-        if (b.kind.ball) { if (b.y < b.hx && b.y > -.3f && b.x * b.x + b.z * b.z < edge * edge) { touch(ground, b, b.x, 0f, b.z, 0f, 1f, 0f, b.hx - b.y); val k = if (b.kind == Body.Kind.PIP) .985f else .97f; b.wx *= k; b.wy *= k; b.wz *= k; b.vx *= .994f; b.vz *= .994f }; return }
+        if (b.kind.ball) { if (b.y < b.hx && b.y > -.3f && b.x * b.x + b.z * b.z < edge * edge) { touch(ground, b, b.x, 0f, b.z, 0f, 1f, 0f, b.hx - b.y); val k = if (b.kind == Body.Kind.PIP) .992f else .985f; b.wx *= k; b.wy *= k; b.wz *= k; b.vx *= .997f; b.vz *= .997f }; return }
         if (b.y > b.reach) return
         val m = b.m
         for (i in 0 until 8) {
@@ -184,7 +203,7 @@ class Solid(private val edge: Float, private val hit: (Body, Body, Float, Float,
     }
 
     private fun weight(c: Touch, x: Float, y: Float, z: Float): Float {
-        fun part(b: Body, rx: Float, ry: Float, rz: Float): Float { if (fixed(b)) return 0f; val p = ry * z - rz * y; val q = rz * x - rx * z; val r = rx * y - ry * x; return b.im + b.ii * (p * p + q * q + r * r) }
+        fun part(b: Body, rx: Float, ry: Float, rz: Float): Float { if (fixed(b)) return 0f; val p = ry * z - rz * y; val q = rz * x - rx * z; val r = rx * y - ry * x; val j = b.j; return b.im + j[0] * p * p + j[3] * q * q + j[5] * r * r + 2 * (j[1] * p * q + j[2] * p * r + j[4] * q * r) }
         return 1 / (part(c.a, c.ax, c.ay, c.az) + part(c.b, c.bx, c.by, c.bz)).coerceAtLeast(1e-6f)
     }
     private fun along(c: Touch, x: Float, y: Float, z: Float): Float { val a = c.a; val b = c.b
@@ -194,17 +213,27 @@ class Solid(private val edge: Float, private val hit: (Body, Body, Float, Float,
         if (abs(c.ny) > .7f) { val n = 1 / sqrt(c.ny * c.ny + c.nz * c.nz); c.tx = 0f; c.ty = c.nz * n; c.tz = -c.ny * n } else { val n = 1 / sqrt(c.nx * c.nx + c.nz * c.nz); c.tx = c.nz * n; c.ty = 0f; c.tz = -c.nx * n }
         c.sx = c.ny * c.tz - c.nz * c.ty; c.sy = c.nz * c.tx - c.nx * c.tz; c.sz = c.nx * c.ty - c.ny * c.tx
         c.kn = weight(c, c.nx, c.ny, c.nz); c.kt = weight(c, c.tx, c.ty, c.tz); c.ks = weight(c, c.sx, c.sy, c.sz); c.grip = sqrt(a.kind.grip * b.kind.grip)
-        val v = along(c, c.nx, c.ny, c.nz); c.goal = min(2f, max(0f, c.deep - .01f) * .2f / h)
-        if (v < -1.2f) { c.goal = max(c.goal, -v * max(a.kind.bounce, b.kind.bounce)); hit(a, b, -v, c.x, c.y, c.z) }
-        for (o in old) if (o.a === a && o.b === b) { val dx = o.x - c.x; val dy = o.y - c.y; val dz = o.z - c.z; if (dx * dx + dy * dy + dz * dz < .01f && o.nx * c.nx + o.ny * c.ny + o.nz * c.nz > .9f) { c.pn = o.pn; c.pt = o.pt; c.ps = o.ps; o.pn = 0f; o.pt = 0f; o.ps = 0f; break } }
+        val v = along(c, c.nx, c.ny, c.nz); c.back = 0f
+        if (v < -1.2f) {
+            if (hit(a, b, -v, c.x, c.y, c.z)) { c.kn = 0f; c.kt = 0f; c.ks = 0f; c.goal = 0f; return }
+            a.dent(c.nx, c.ny, c.nz, -v); b.dent(c.nx, c.ny, c.nz, -v)
+            c.back = -v * max(a.kind.bounce, b.kind.bounce); if (a.kind == Body.Kind.PAD && b.kind == Body.Kind.PIP) c.back = max(c.back, 9.5f)
+        }
+        c.goal = max(c.back, min(1.6f, max(0f, c.deep - .006f) * .12f / h))
+        // I contatti arrivano sempre nello stesso ordine: si riparte da dove si era rimasti.
+        val n = old.size
+        for (k in 0 until n) { val at = (seek + k).let { if (it >= n) it - n else it }; val o = old[at]
+            if (o.a === a && o.b === b) { val dx = o.x - c.x; val dy = o.y - c.y; val dz = o.z - c.z; if (dx * dx + dy * dy + dz * dz < .006f && o.nx * c.nx + o.ny * c.ny + o.nz * c.nz > .9f) { c.pn = o.pn; c.pt = o.pt; c.ps = o.ps; o.pn = 0f; o.pt = 0f; o.ps = 0f; seek = at; break } } }
     }
+    private var seek = 0
     private fun push(c: Touch, k: Float, x: Float, y: Float, z: Float) {
         if (k == 0f) return; val a = c.a; val b = c.b; val px = x * k; val py = y * k; val pz = z * k
-        if (!fixed(a)) { a.vx -= px * a.im; a.vy -= py * a.im; a.vz -= pz * a.im; a.wx -= (c.ay * pz - c.az * py) * a.ii; a.wy -= (c.az * px - c.ax * pz) * a.ii; a.wz -= (c.ax * py - c.ay * px) * a.ii }
-        if (!fixed(b)) { b.vx += px * b.im; b.vy += py * b.im; b.vz += pz * b.im; b.wx += (c.by * pz - c.bz * py) * b.ii; b.wy += (c.bz * px - c.bx * pz) * b.ii; b.wz += (c.bx * py - c.by * px) * b.ii }
+        if (!fixed(a)) { a.vx -= px * a.im; a.vy -= py * a.im; a.vz -= pz * a.im; twist(a, c.az * py - c.ay * pz, c.ax * pz - c.az * px, c.ay * px - c.ax * py) }
+        if (!fixed(b)) { b.vx += px * b.im; b.vy += py * b.im; b.vz += pz * b.im; twist(b, c.by * pz - c.bz * py, c.bz * px - c.bx * pz, c.bx * py - c.by * px) }
     }
-    private fun solve(c: Touch) {
-        val n = c.pn; c.pn = max(0f, n + (c.goal - along(c, c.nx, c.ny, c.nz)) * c.kn); push(c, c.pn - n, c.nx, c.ny, c.nz)
+    private fun twist(b: Body, x: Float, y: Float, z: Float) { val j = b.j; b.wx += j[0] * x + j[1] * y + j[2] * z; b.wy += j[1] * x + j[3] * y + j[4] * z; b.wz += j[2] * x + j[4] * y + j[5] * z }
+    private fun solve(c: Touch, goal: Float) {
+        val n = c.pn; c.pn = max(0f, n + (goal - along(c, c.nx, c.ny, c.nz)) * c.kn); push(c, c.pn - n, c.nx, c.ny, c.nz)
         val lim = c.pn * c.grip
         val t = c.pt; c.pt = (t - along(c, c.tx, c.ty, c.tz) * c.kt).coerceIn(-lim, lim); push(c, c.pt - t, c.tx, c.ty, c.tz)
         val s = c.ps; c.ps = (s - along(c, c.sx, c.sy, c.sz) * c.ks).coerceIn(-lim, lim); push(c, c.ps - s, c.sx, c.sy, c.sz)

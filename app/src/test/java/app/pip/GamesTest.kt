@@ -97,43 +97,44 @@ class GamesTest {
         val left = g.time; g.skip(); assertTrue(g.time < left && g.valid(g.hint))
     }
 
-    private fun castle(level: Int, seed: Int): Sling { val g = Sling(Random(seed)); val next = Sling::class.java.getDeclaredMethod("next").apply { isAccessible = true }; while (g.level < level) next.invoke(g); return g }
-
     /** Un castello lasciato a sé stesso non deve crollare né scivolare, altrimenti si vincerebbe da soli. */
     @Test fun castelliInPiedi() {
         val bad = ArrayList<String>()
-        for (level in 1..30) for (seed in 1..3) { if (level < 9 && seed > 1) continue
-            val g = castle(level, seed); val was = g.solid.bodies.map { floatArrayOf(it.x, it.y, it.z) }; g.solid.bodies.remove(g.pip); g.solid.awake = true; repeat(240) { g.solid.step(1 / 60f) }
-            val worst = g.solid.bodies.indices.maxOf { i -> val b = g.solid.bodies[i]; kotlin.math.sqrt((b.x - was[i][0]) * (b.x - was[i][0]) + (b.y - was[i][1]) * (b.y - was[i][1]) + (b.z - was[i][2]) * (b.z - was[i][2])) }
-            if (!(worst < .3f)) bad += "$level/$seed: $worst (${g.solid.bodies.size})" }
+        for (level in 1..Castles.COUNT) {
+            val g = Sling(level); val all = g.solid.bodies; val was = all.associateWith { floatArrayOf(it.x, it.y, it.z) }; all.remove(g.pip); g.solid.awake = true; repeat(240) { g.solid.step(1 / 60f) }
+            fun gone(b: Body): Float { val o = was.getValue(b); return kotlin.math.sqrt((b.x - o[0]) * (b.x - o[0]) + (b.y - o[1]) * (b.y - o[1]) + (b.z - o[2]) * (b.z - o[2])) }
+            val worst = was.keys.filter { it !== g.pip }.maxByOrNull { gone(it) }!!; if (!(gone(worst) < .12f) || was.keys.any { it !== g.pip && it !in all }) bad += "$level: ${worst.kind} ${"%.2f %.2f %.2f".format(was.getValue(worst)[0], was.getValue(worst)[1], was.getValue(worst)[2])} si sposta di ${gone(worst)}"
+        }
         assertEquals("Castelli che cedono da soli", emptyList<String>(), bad)
     }
 
-    /** Tira verso un batuffolo scegliendo la forza dalla traccia, con la mano che trema di [shaky]. */
-    private fun sling(seed: Int, shaky: Float): Pair<Sling, Set<Sling.Event>> {
-        val g = Sling(Random(seed)); val hand = Random(seed + 50); val seen = HashSet<Sling.Event>(); var t = 0f; val p = FloatArray(300); var wait = 0f; var fused = false
-        while (g.state != Sling.State.OVER && t < 3000 && g.level < 40) {
-            if (g.state == Sling.State.AIM) { wait += 1 / 60f; if (wait > .1f) { wait = 0f; fused = false
-                val f = g.fluffs.random(hand); val a = kotlin.math.atan2(f.x - g.spotX, f.z - g.spotZ); var yaw = g.angle + Math.PI.toFloat() - a; while (yaw > 3.1416f) yaw -= 6.2832f; while (yaw < -3.1416f) yaw += 6.2832f
-                val pull = (0..40).map { it / 40f }.minByOrNull { k -> val n = g.path(yaw, k, p); (0 until n).minOf { i -> val dx = p[i * 3] - f.x; val dy = p[i * 3 + 1] - f.y; val dz = p[i * 3 + 2] - f.z; dx * dx + dy * dy + dz * dz } }!!
-                g.launch(yaw + (hand.nextFloat() - .5f) * shaky, (pull + (hand.nextFloat() - .5f) * shaky).coerceIn(0f, 1f)) } }
-            else if (g.state == Sling.State.FLY && !fused && g.fluffs.any { val dx = it.x - g.pip.x; val dy = it.y - g.pip.y; val dz = it.z - g.pip.z; dx * dx + dy * dy + dz * dz < 2.5f }) { fused = true; if (hand.nextFloat() > shaky) g.puff() }
-            seen += g.step(1 / 60f); t += 1 / 60f
-            for (b in g.solid.bodies) assertTrue("Fisica impazzita al castello ${g.level}: ${b.kind} ${b.speed}", b.speed < 60f && b.x.isFinite())
+    /** Tira verso un batuffolo scegliendo la forza dalla traccia, con la mano che trema di [shaky]; usa il potere in volo. */
+    private fun sling(level: Int, seed: Int, shaky: Float): Pair<Sling, Set<Sling.Event>> {
+        val g = Sling(level, Random(seed)); val hand = Random(seed * 31 + level); val seen = HashSet<Sling.Event>(); var t = 0f; val p = FloatArray(300); var fire = 9f
+        while (g.state != Sling.State.OVER && g.state != Sling.State.WON && t < 900 && g.level < 30) {
+            if (g.state == Sling.State.AIM) {
+                val f = (g.fluffs + g.solid.bodies.filter { it.kind == Body.Kind.CORN || it.kind == Body.Kind.BALLOON }).random(hand); val a = kotlin.math.atan2(f.x - g.spotX, f.z - g.spotZ); var yaw = g.angle + Math.PI.toFloat() - a; while (yaw > 3.1416f) yaw -= 6.2832f; while (yaw < -3.1416f) yaw += 6.2832f
+                val pull = (0..30).map { it / 30f }.minByOrNull { k -> val n = g.path(yaw, k, p); (0 until n).minOf { i -> val dx = p[i * 3] - f.x; val dy = p[i * 3 + 1] - f.y; val dz = p[i * 3 + 2] - f.z; dx * dx + (if (g.queue[0] == Power.SLAM) 0f else dy * dy) + dz * dz } }!!
+                g.launch(yaw + (hand.nextFloat() - .5f) * shaky, (pull + (hand.nextFloat() - .5f) * shaky).coerceIn(0f, 1f)); fire = if (g.power == Power.SLAM) 9f else .15f + hand.nextFloat() * 1.1f
+            } else if (g.state == Sling.State.FLY && !g.spent && (g.time > fire || g.power == Power.SLAM && g.fluffs.any { val dx = it.x - g.pip.x; val dz = it.z - g.pip.z; dx * dx + dz * dz < .12f })) g.act()
+            seen += g.step(1 / 60f).map { it.what }; t += 1 / 60f
+            for (b in g.solid.bodies) assertTrue("Fisica impazzita al castello $level: ${b.kind} ${b.speed}", b.speed < 60f && b.x.isFinite())
         }
         return g to seen
     }
 
+    /** Ogni castello si vince coi tiri dati, e le tre stelle sono alla portata; intanto si vede quanto è difficile. */
     @Test fun lanciaPip() {
-        val good = (1..12).toList().parallelStream().map { sling(it, .12f) }.toList(); val rough = (1..12).toList().parallelStream().map { sling(it, .7f) }.toList()
-        println("FIONDA bravo " + good.joinToString { "${it.first.level}/${it.first.score}" }); println("FIONDA scarso " + rough.joinToString { "${it.first.level}/${it.first.score}" })
-        val mid = good.map { it.first.level }.sorted()[6]; val low = rough.map { it.first.level }.sorted()[6]
-        assertTrue("Chi mira bene va più lontano: $mid contro $low", mid > low && mid in 6..39 && low in 2..12); assertEquals(Sling.Event.entries.toSet(), (good + rough).flatMap { it.second }.toSet())
+        val seen = java.util.Collections.synchronizedSet(HashSet<Sling.Event>()); val n = Integer.getInteger("prove", 24)
+        val rows = (1..Castles.COUNT).toList().parallelStream().map { l -> val r = (1..n).map { sling(l, it, .1f).also { q -> seen += q.second }.first }; val won = r.filter { it.state == Sling.State.WON }; Triple(l, won.size * 100 / n, won.minOfOrNull { it.used } ?: 99) }.toList()
+        println("CASTELLI " + rows.joinToString { "${it.first}: ${it.second}% in ${it.third}/${Castles.plan(it.first).par}" })
+        assertEquals("Impossibili o troppo severi", emptyList<Int>(), rows.filter { it.second < 5 || it.third > Castles.plan(it.first).par }.map { it.first })
+        val good = (1..12).toList().parallelStream().map { sling(0, it, .08f).also { q -> seen += q.second }.first.level }.toList().sorted(); val rough = (1..12).toList().parallelStream().map { sling(0, it, .7f).first.level }.toList().sorted()
+        println("INFINITO bravo $good scarso $rough"); assertTrue(good[6] > rough[6]); assertEquals(Sling.Event.entries.toSet(), seen.toSet())
         // La fionda è fedele: Pip segue la traccia mostrata, e tirando a sinistra si va a destra.
-        val g = Sling(Random(1)); val p = FloatArray(300); val n = g.path(.5f, .6f, p); g.launch(.5f, .6f); assertTrue(n > 6 && p[(n - 1) * 3] > 1f)
-        repeat(n - 1) { i -> repeat(3) { g.step(1 / 60f) }; assertEquals(p[i * 3], g.pip.x, .02f); assertEquals(p[i * 3 + 1], g.pip.y, .02f) }
-        // Il tiro dopo parte dal lato in cui Pip è finito.
-        var k = 0; while (g.state != Sling.State.AIM && k++ < 1200) g.step(1 / 60f); assertEquals(Sling.State.AIM, g.state); assertTrue("angolo ${g.angle}", abs(g.angle) > .3f)
+        val g = Sling(1); val p = FloatArray(300); val k = g.path(.5f, .6f, p); g.launch(.5f, .6f); assertTrue(k > 6 && p[(k - 1) * 3] > 1f)
+        repeat(k - 1) { i -> repeat(3) { g.step(1 / 60f) }; assertEquals(p[i * 3], g.pip.x, .03f); assertEquals(p[i * 3 + 1], g.pip.y, .03f) }
+        var w = 0; while (g.state != Sling.State.AIM && w++ < 1200) g.step(1 / 60f); assertEquals(Sling.State.AIM, g.state); assertTrue("Il tiro dopo parte da dove è atterrato: ${g.angle}", abs(g.angle) > .3f)
     }
 
     /** La festa arriva davvero, e la calamita e il latte fanno il loro lavoro. */

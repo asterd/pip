@@ -187,7 +187,7 @@ enum class Game(val title: Int, val how: Int, val key: String) {
     MUNCH(R.string.g_munch, R.string.g_munch_how, "bestMunch"),
     SLING(R.string.g_sling, R.string.g_sling_how, "bestSling");
 
-    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit); MUNCH -> MunchView(c, quit = quit); SLING -> SlingView(c, quit) }
+    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit); MUNCH -> MunchView(c, quit = quit); SLING -> SlingView(c, 0, quit) }
 
     companion object {
         private val words = mapOf("fragole" to CATCH, "acchiappa le fragole" to CATCH, "gioca fragole" to CATCH, "sparatutto" to PUFF, "coccole" to PUFF, "pioggia di coccole" to PUFF, "batuffoli" to PUFF,
