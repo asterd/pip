@@ -363,9 +363,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>Your background now fills the sliding panel, right behind the icons.</item>
-        <item>Pip is easier to tap: it opens the first time, even if your finger slips a little.</item>
-        <item>Pip moves more often, with three new moves: peek, bounce and stretch.</item>
+        <item>You can keep the background inside the panel and still see your phone behind it.</item>
+        <item>Look for “Behind the panel” in settings and in the background gallery.</item>
+        <item>Choose “Background” to keep the blurred scene across the whole screen.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>
@@ -545,6 +545,9 @@
     <string name="scene_paper_how">Waves of coloured paper</string>
     <string name="bg_panel">Panel only</string>
     <string name="bg_app">All of Pip</string>
+    <string name="bg_behind">Behind the panel</string>
+    <string name="bg_clear">See-through</string>
+    <string name="bg_scene">Background</string>
     <string name="bg_none">No background</string>
     <string name="bg_use">Use</string>
     <string name="bg_used">In use</string>

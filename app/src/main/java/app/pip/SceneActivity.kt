@@ -89,6 +89,7 @@ class SceneActivity : Activity() {
         // Ogni posto ha la sua riga: si vede cosa c'è adesso, e si toglie da lì senza doverlo cercare.
         if (has) for ((n, place) in listOf(Scene.APP, Scene.PANEL).withIndex()) { val used = Scene.used(this, place, s)
             buttons.addView(placeRow(p, place, tr(if (used) R.string.bg_used else R.string.bg_use), !used, { Scene.choose(this, place, null); fill() }) { Scene.choose(this, place, s); pip.react(PipView.Mood.HAPPY, 2f); fill() }, wide(if (n == 0) 0 else 8)) }
+        if (has && Scene.of(this, Scene.PANEL) != null) buttons.addView(behindRow(p, ::fill), wide(8))
         if (s == Scene.PHOTO) buttons.addView(button(tr(if (has) R.string.scene_change else R.string.scene_pick), !has) { pick() }, wide(if (has) 8 else 0))
     }
     private var fresh = false
@@ -175,4 +176,15 @@ fun Activity.placeRow(p: Palette, place: String, verb: String, able: Boolean, re
     fun key(s: String, color: Int, back: Int?, on: () -> Unit) = addView(label(s, 14f, color, true).apply { gravity = Gravity.CENTER; minimumHeight = dp(48); minimumWidth = dp(64); pad(12, 0); background = tappable(p.ripple, dp(14f), back?.let { round(it, dp(14f)) }); contentDescription = "$name: $s"; setOnClickListener { on() } })
     if (now != null) key(tr(R.string.bg_remove), if (main) p.accentText else p.muted, null, remove)
     if (able) key(verb, if (main) 0xFF1B1310.toInt() else p.text, if (main) ACCENT else p.ripple, act) else addView(label(verb, 14f, p.muted, true).apply { gravity = Gravity.CENTER; minimumHeight = dp(48); minimumWidth = dp(64); pad(12, 0) })
+}
+
+/** Cosa si vede dietro al riquadro del pannello: il telefono o lo sfondo. */
+fun Activity.behindRow(p: Palette, done: () -> Unit) = LinearLayout(this).apply {
+    val name = tr(R.string.bg_behind); val on = Scene.behind(context)
+    gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(60); setPadding(dp(14), dp(6), dp(6), dp(6)); background = round(p.field, dp(20f))
+    addView(label(name, 15f, p.text, true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+    for ((s, v) in listOf(R.string.bg_clear to false, R.string.bg_scene to true)) addView(label(tr(s), 14f, if (v == on) p.text else p.muted, true).apply {
+        gravity = Gravity.CENTER; minimumHeight = dp(48); pad(12, 0); background = tappable(p.ripple, dp(14f), if (v == on) round(p.ripple, dp(14f)) else null)
+        isSelected = v == on; contentDescription = "$name: ${tr(s)}"; setOnClickListener { if (v != on) { Scene.setBehind(context, v); done() } }
+    })
 }

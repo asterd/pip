@@ -100,6 +100,7 @@ class SettingsActivity : Activity() {
         for ((n, place) in listOf(Scene.APP, Scene.PANEL).withIndex()) column.addView(placeRow(p, place, tr(if (Scene.of(this, place) == null) R.string.bg_choose else R.string.bg_change), true, {
             Scene.choose(this, place, null); if (place == Scene.APP) recreate() else render()
         }, false) { startActivity(Intent(this, SceneActivity::class.java).putExtra("place", place)) }, space(if (n == 0) 10 else 8))
+        if (Scene.of(this, Scene.PANEL) != null) column.addView(behindRow(p, ::render), space(8))
         column.addView(label(tr(R.string.app_icon), 16f, p.text, true), space(26))
         column.addView(LinearLayout(this).apply {
             val worn = icons.firstOrNull { packageManager.getComponentEnabledSetting(part(it.first)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED } ?: icons[0]

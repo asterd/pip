@@ -362,9 +362,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Lo sfondo ora riempie il riquadro che scorre, proprio sotto alle icone.</item>
-        <item>Pip sente meglio il tocco: si apre al primo colpo anche se il dito scivola un po’.</item>
-        <item>Pip si muove più spesso, con tre gesti nuovi: sbircia, balza e si stiracchia.</item>
+        <item>Puoi tenere lo sfondo solo nel riquadro e continuare a vedere il telefono dietro.</item>
+        <item>La scelta è «Dietro al pannello», nelle impostazioni e nella galleria degli sfondi.</item>
+        <item>Con «Sfondo» resta tutto com’era: la scena sfocata riempie lo schermo.</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>
@@ -544,6 +544,9 @@
     <string name="scene_paper_how">Onde di carta colorata</string>
     <string name="bg_panel">Solo il pannello</string>
     <string name="bg_app">Tutto Pip</string>
+    <string name="bg_behind">Dietro al pannello</string>
+    <string name="bg_clear">Trasparente</string>
+    <string name="bg_scene">Sfondo</string>
     <string name="bg_none">Nessuno sfondo</string>
     <string name="bg_use">Usa</string>
     <string name="bg_used">In uso</string>

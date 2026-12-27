@@ -60,12 +60,14 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
     private val ease = PathInterpolator(.2f, .9f, .25f, 1f)
 
-    /** Velo dietro la scheda, animato a parte: niente sfocatura da spegnere di colpo. */
-    private val scrim = android.graphics.drawable.ColorDrawable(0x99000000.toInt())
     private var veil: android.animation.ValueAnimator? = null
     /** Lo sfondo scelto riempie la scheda; dietro ne resta l'atmosfera: una copia piccola, ferma e sfocata una volta sola. */
     private val chosen = Scene.of(ctx, Scene.PANEL)
-    private val scenery = chosen?.let { SceneView(ctx, it, 0x80000000.toInt(), 8).apply { running = false } }
+    private val scenery = chosen?.takeIf { Scene.behind(ctx) }?.let { SceneView(ctx, it, 0x80000000.toInt(), 8).apply { running = false } }
+    /** Si vede il telefono: ciò che sta fuori dalla scheda ha bisogno di un fondo suo per leggersi su qualunque app. */
+    private val clear = chosen != null && scenery == null
+    /** Velo dietro la scheda, animato a parte. Con lo sfondo solo nel riquadro è leggero: il telefono resta ben visibile. */
+    private val scrim = android.graphics.drawable.ColorDrawable(if (clear) 0x66000000 else 0x99000000.toInt())
     val pip = PipView(ctx)
     var vibe = mood(ctx)
         set(v) { field = v; note = null; render() }
@@ -158,7 +160,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     init {
         background = scrim
-        scenery?.let { clipToPadding = false; addView(it, LayoutParams(match, match)); it.alpha = 0f; says.setShadowLayer(ctx.dp(6f), 0f, ctx.dp(1f), 0xB3000000.toInt()) }
+        scenery?.let { clipToPadding = false; addView(it, LayoutParams(match, match)); it.alpha = 0f }
+        if (chosen != null) says.setShadowLayer(ctx.dp(6f), 0f, ctx.dp(1f), 0xB3000000.toInt())
         // Finché il pannello sta comparendo, un secondo tocco dato per sicurezza non deve richiuderlo.
         setOnClickListener { if (seen) close() }
         contentDescription = tr(R.string.close_pip)
@@ -181,10 +184,11 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             })
             says.accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
             petting()
-            addView(says, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = ctx.dp(6); marginEnd = ctx.dp(6) })
+            addView(says, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = ctx.dp(if (clear) 2 else 6); marginEnd = ctx.dp(6) })
+            if (clear) { says.background = round(0xA6101014.toInt(), ctx.dp(16f)); says.pad(9, 7) }
             fun round(icon: Int, name: String, act: () -> Unit) = addView(ImageView(ctx).apply {
                 setImageResource(icon); imageTintList = ColorStateList.valueOf(Color.WHITE); scaleType = ImageView.ScaleType.CENTER
-                background = tappable(0x33FFFFFF, ctx.dp(24f), round(0x26FFFFFF, ctx.dp(24f))); contentDescription = name
+                background = tappable(0x33FFFFFF, ctx.dp(24f), round(if (clear) 0xA6101014.toInt() else 0x26FFFFFF, ctx.dp(24f))); contentDescription = name
                 setOnClickListener { act() }
             }, LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply { marginEnd = ctx.dp(8) })
             round(R.drawable.ic_play, tr(R.string.games)) { play() }

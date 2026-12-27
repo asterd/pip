@@ -54,6 +54,9 @@ enum class Scene(val title: Int, val how: Int, val top: Int, val mid: Int, val l
             if (place == APP && (s != null || of(c, PANEL) == of(c, APP))) e.putString(PANEL, s?.name)
             e.apply()
         }
+        /** Dietro al riquadro del pannello: lo stesso sfondo, oppure niente, e si continua a vedere il telefono. */
+        fun behind(c: Context) = prefs(c).getBoolean("sceneBehind", true)
+        fun setBehind(c: Context, on: Boolean) = prefs(c).edit().putBoolean("sceneBehind", on).apply()
         /** Già in uso qui, pannello compreso. */
         fun used(c: Context, place: String, s: Scene) = of(c, place) == s && of(c, PANEL) == s
         /** Prima della 0.22 lo sfondo delle schermate non arrivava al pannello: si porta una volta sola. */

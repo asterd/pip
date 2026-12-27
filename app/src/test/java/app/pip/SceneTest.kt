@@ -34,6 +34,9 @@ class SceneTest : Screens() {
         assertTrue(listOf("sfondi", "sfondo", "cambia sfondo", "Wallpaper", "gli sfondi", "backgrounds").all(Scene::asked)); assertTrue(!Scene.asked("sfondrini"))
         for (s in Scene.entries - Scene.PHOTO) { Scene.choose(a, Scene.PANEL, s); val v = panel(a); a.setContentView(v); v.enter(); calm(); v.pip.settle(); look(v, "s-pannello-${s.name.lowercase()}") }
         val v = panel(a); a.setContentView(v); v.enter(); calm(); v.input.setText("sfondi"); calm(); v.pip.settle(); look(v, "s-cerca"); go(v); org.junit.Assert.assertEquals(SceneActivity::class.java.name, started?.component?.className)
+        // Riquadro con lo sfondo e telefono visibile dietro.
+        fun scenes(g: android.view.ViewGroup) = (0 until g.childCount).count { g.getChildAt(it) is SceneView }
+        Scene.choose(a, Scene.PANEL, Scene.AURORA); org.junit.Assert.assertEquals(1, scenes(panel(a))); Scene.setBehind(a, false); val w = panel(a); org.junit.Assert.assertEquals(0, scenes(w)); a.setContentView(w); w.enter(); calm(); w.pip.settle(); look(w, "s-trasparente"); Scene.setBehind(a, true)
         Scene.choose(a, Scene.PANEL, null); org.junit.Assert.assertNull(Scene.of(a, Scene.PANEL))
     }
 
@@ -51,9 +54,9 @@ class SceneTest : Screens() {
         touch(0, 400f); touch(2, 370f); touch(2, 350f); for (i in 1..9) touch(2, 350f); touch(1, 350f); calm(); has("Galassia"); touch(0, 300f); touch(1, 300f)
         // "Tutto Pip" vale anche per il pannello; il pannello può poi essere diverso.
         fun at(app: Scene?, panel: Scene?) { org.junit.Assert.assertEquals(app, Scene.of(a, Scene.APP)); org.junit.Assert.assertEquals(panel, Scene.of(a, Scene.PANEL)) }
-        val none = { org.junit.Assert.assertTrue(find(root, "Tutto Pip: Rimuovi") == null && find(root, "Solo il pannello: Rimuovi") == null) }; none()
+        val none = { org.junit.Assert.assertTrue(find(root, "Tutto Pip: Rimuovi") == null && find(root, "Solo il pannello: Rimuovi") == null && find(root, "Dietro al pannello: Sfondo") == null) }; none()
         tap("Tutto Pip: Usa"); at(Scene.GALAXY, Scene.GALAXY); has("In uso"); look(root, "s-inuso"); tap("Neon"); calm(); has("Un tramonto anni Ottanta")
-        tap("Solo il pannello: Usa"); at(Scene.GALAXY, Scene.NEON); look(root, "s-altro"); tap("Tutto Pip: Rimuovi"); at(null, Scene.NEON); tap("Solo il pannello: Rimuovi"); at(null, null); none()
+        tap("Solo il pannello: Usa"); at(Scene.GALAXY, Scene.NEON); tap("Dietro al pannello: Trasparente"); assertTrue(!Scene.behind(a)); look(root, "s-altro"); tap("Dietro al pannello: Sfondo"); assertTrue(Scene.behind(a)); tap("Tutto Pip: Rimuovi"); at(null, Scene.NEON); tap("Solo il pannello: Rimuovi"); at(null, null); none()
         tap("Tutto Pip: Usa"); tap("Tutto Pip: Rimuovi"); at(null, null); none(); tap("Tutto Pip: Usa"); tap("Solo il pannello: Rimuovi"); at(Scene.NEON, null); has("Tutto Pip: Usa"); tap("Tutto Pip: Rimuovi"); at(null, null); tap("Galassia"); calm(); has("Una spirale che gira piano")
         // Chi arriva dalla 0.21 con lo sfondo solo sulle schermate lo ritrova nel pannello, una volta sola.
         val pr = a.getSharedPreferences("pip", 0); pr.edit().remove("sceneAll").putString(Scene.APP, "SEA").apply(); Scene.spread(a); at(Scene.SEA, Scene.SEA); Scene.choose(a, Scene.PANEL, null); Scene.spread(a); at(Scene.SEA, null); Scene.choose(a, Scene.APP, null); at(null, null)
