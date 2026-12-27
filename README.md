@@ -2,7 +2,7 @@
 
 Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
 
-**[Scarica Pip 0.24](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.25](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -16,7 +16,7 @@ Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocch
 - **Promemoria, timer e sveglie:** scrivi o detta `ricordami domani alle 9 di chiamare Anna` oppure `timer pasta 8`.
 - **Note** al volo e **numeri rapidi** da chiamare.
 - **Risposte:** `18% di 240`, `5 miglia in km`, `quanti giorni a Pasqua`.
-- **Comandi:** torcia, indicazioni, ricerca sul web, testa o croce.
+- **Comandi:** torcia, indicazioni, ricerca sul web, `testa o croce`, `2 dadi`, `numero da 1 a 100`, `scegli tra pizza, sushi o pasta`. I più usati sono pronti da toccare in **Chiedi a Pip**; mentre scrivi, Pip suggerisce gli altri. Il risultato appare sempre in una scheda in cima al pannello.
 - **Carattere:** quattro aspetti, accessori per le feste, fa le fusa se lo accarezzi.
 
 ### Sfondi
@@ -112,9 +112,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.24:
+SHA-256 di `Pip.apk` 0.25:
 
-    bd4a254e83b279fd6ef4ffdc5075c401a110289195bf00487ed1a360f37ee204
+    2e20cf307b84f781aa9b1a1866b1f3944c36acad69e01ec9759b6c28469822f6
 
 ## Compilare
 

@@ -14,7 +14,7 @@ object BrainEn {
     fun answer(q: String, now: LocalDateTime): Answer? {
         val s = canon(q); if (s.isEmpty()) return null; val l = low(s)
         // I conti prima dei promemoria: in "12 divided by 2" quel "by 2" sembrerebbe un orario.
-        return action(l) ?: days(l, now) ?: (Units.convert(l.replace(Regex("^(?:convert|what is|what's) "), "")) ?: Calc.eval(l.removePrefix("calculate ")))?.let { Answer.Value(it) } ?: reminder(s, now)
+        return action(l) ?: Brain.choices(s, Regex("^(?:choose|pick|decide)\\s+(?:between\\s+|from\\s+)?", RegexOption.IGNORE_CASE), Regex(",|\\s(?:or|and)\\s", RegexOption.IGNORE_CASE)) ?: today(l.trimEnd('?', ' '), now) ?: days(l, now) ?: (Units.convert(l.replace(Regex("^(?:convert|what is|what's) "), "")) ?: Calc.eval(l.removePrefix("calculate ")))?.let { Answer.Value(it) } ?: reminder(s, now)
     }
 
     // ---- Keywords ----
@@ -31,6 +31,13 @@ object BrainEn {
     }
 
     private val light = Regex("(?:(?:turn|switch) (on|off) )?(?:the )?(?:flashlight|torch)(?: (on|off))?|(?:turn|switch) (?:the )?(?:flashlight|torch) (on|off)")
+    private fun today(s: String, now: LocalDateTime): Answer? = when (s) {
+        "what time is it", "what's the time", "current time" -> Answer.Value(Brain.clock(now.hour, now.minute))
+        "what day is it", "what day is today", "what day is it today", "today's date", "what's the date", "what date is it" -> Answer.Value(names[now.dayOfWeek.value - 1] + ", " + MONTHS.split('|')[now.monthValue - 1].replaceFirstChar { it.uppercase() } + " ${now.dayOfMonth}")
+        else -> null
+    }
+    private val dice = Regex("(?:(?:roll|throw) )?(?:(?:a|the|([1-6]|two|three|four|five|six)) )?(die|dice)")
+    private val number = Regex("(?:a )?random number(?: (?:from|between) (\\d{1,6}) (?:to|and) (\\d{1,6}))?|number (?:from|between) (\\d{1,6}) (?:to|and) (\\d{1,6})")
     private val web = Regex("^(?:search(?: (?:for|google for|the web for))?|google|look up)\\s+(.+)$")
     private val map = Regex("^(?:navigate to|directions to|take me to|route to|navigate)\\s+(.+)$")
     private fun action(s: String): Answer.Do? {
@@ -41,9 +48,9 @@ object BrainEn {
             s in setOf("speed dial", "quick dial", "favorites", "favourites") -> Answer.Do(Answer.Kind.QUICK)
             s in setOf("help", "commands", "what can you do", "what can you do?", "what can i ask") -> Answer.Do(Answer.Kind.HELP)
             s in setOf("about", "about pip", "info", "version", "what's new") -> Answer.Do(Answer.Kind.ABOUT)
-            s.matches(Regex("heads or tails\\??|(?:flip|toss) (?:a |the )?coin")) -> Answer.Do(Answer.Kind.COIN)
-            s.matches(Regex("(?:(?:roll|throw) (?:a |the )?)?(?:die|dice)")) -> Answer.Do(Answer.Kind.DICE)
-            else -> web.find(s)?.let { Answer.Do(Answer.Kind.WEB, it.groupValues[1]) } ?: map.find(s)?.let { Answer.Do(Answer.Kind.MAP, it.groupValues[1]) }
+            s.matches(Regex("heads (?:or )?tails\\??|coin|coin (?:flip|toss)|(?:flip|toss) (?:a |the )?coin")) -> Answer.Do(Answer.Kind.COIN)
+            else -> dice.matchEntire(s)?.let { m -> Answer.Do(Answer.Kind.DICE, m.groupValues[1].let { n -> (numbers[n]?.toInt() ?: n.toIntOrNull())?.toString().orEmpty() }) }
+                ?: number.matchEntire(s)?.groupValues?.let { g -> Answer.Do(Answer.Kind.NUMBER, if (g[1].isNotEmpty()) g[1] + "-" + g[2] else if (g[3].isNotEmpty()) g[3] + "-" + g[4] else "1-100") } ?: web.find(s)?.let { Answer.Do(Answer.Kind.WEB, it.groupValues[1]) } ?: map.find(s)?.let { Answer.Do(Answer.Kind.MAP, it.groupValues[1]) }
         }
     }
 

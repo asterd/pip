@@ -2,7 +2,6 @@
     <string name="developer" translatable="false">Dario D\'Urzo</string>
     <string name="lang">en</string>
     <string name="new_look">New look: %1$s.</string>
-    <string name="will_remind">I’ll remind you %1$s.</string>
     <string name="start_timer">Start timer · %1$s</string>
     <string name="games">Games</string>
     <string name="four_games">Five little games with Pip</string>
@@ -15,15 +14,14 @@
     <string name="listening">Listening…</string>
     <string name="purr">Purr…</string>
     <string name="timer_started">Timer started.</string>
-    <string name="saved_no_alerts">Saved. Turn on notifications to be alerted.</string>
+    <string name="alerts_off">Turn on notifications to get the alert.</string>
     <string name="copied">Copied.</string>
     <string name="pick_duration">Pick a duration.</string>
     <string name="pick_time">Pick a time.</string>
     <string name="note_updated">Note updated.</string>
     <string name="note_saved">Note saved.</string>
-    <string name="heads">Heads.</string>
-    <string name="tails">Tails.</string>
-    <string name="rolled">It’s a %1$d.</string>
+    <string name="heads">Heads</string>
+    <string name="tails">Tails</string>
     <string name="help_intro">A few things to try.</string>
     <string name="back_to_menu">Back to menu</string>
     <string name="stop_listening">Stop listening</string>
@@ -50,8 +48,6 @@
     <string name="found_some">Here’s what I found.</string>
     <string name="torch_off">Turn off the flashlight</string>
     <string name="torch_on">Turn on the flashlight</string>
-    <string name="flip_coin">Flip a coin</string>
-    <string name="roll_die">Roll a die</string>
     <string name="habits">Habits</string>
     <string name="edit_quick">Edit speed dial</string>
     <string name="search_web">Search the web</string>
@@ -363,9 +359,9 @@
         <item>I could get used to this.</item>
     </string-array>
     <string-array name="news">
-        <item>You can keep the background inside the panel and still see your phone behind it.</item>
-        <item>Look for “Behind the panel” in settings and in the background gallery.</item>
-        <item>Choose “Background” to keep the blurred scene across the whole screen.</item>
+        <item>Answers always get their own card at the top of the panel</item>
+        <item>Coins and dice really roll, and a tap rolls them again</item>
+        <item>Ready-made commands to tap, and suggestions as you type</item>
     </string-array>
     <string-array name="thoughts">
         <item>Just stopping by to say hi.</item>
@@ -399,7 +395,9 @@
         <item>call Anna|Call</item>
         <item>speed dial|Contacts to call with one tap</item>
         <item>habits|Most used apps and contacts</item>
-        <item>flip a coin|Or “roll a die”</item>
+        <item>flip a coin|Or “roll a die”, “2 dice”</item>
+        <item>choose between pizza, sushi or pasta|Pip decides for you</item>
+        <item>random number from 1 to 100|Any number in a range</item>
         <item>play|Or “cuddles”, “adventure”, “maths”</item>
     </string-array>
     <string name="perm_battery">Unrestricted battery</string>
@@ -556,4 +554,30 @@
     <string name="bg_change">Change</string>
     <string name="bg_all">All backgrounds</string>
     <string name="back_home">Back to home</string>
+    <string name="again">Tap to go again</string>
+    <string name="tally">Heads %1$d, Tails %2$d</string>
+    <string name="copied_already">Copied</string>
+    <string name="all_done">Done.</string>
+    <string name="not_done">That didn’t work.</string>
+    <string name="alarm_set">Alarm set</string>
+    <string name="reminder_set">Reminder set</string>
+    <string name="ask_pip">Ask Pip</string>
+    <string name="go_on">Tell me the rest.</string>
+    <string name="need_remind">What should I remind you about?|For example: tomorrow at 9 to call Anna</string>
+    <string name="need_note">What should I write?|For example: buy milk</string>
+    <string name="need_choice">What are the options?|For example: pizza, sushi or pasta</string>
+    <string name="need_search">What should I search for?|For example: tiramisu recipe</string>
+    <string name="need_place">Where to?|For example: Rome</string>
+    <string-array name="asks">
+        <item>Timer|timer</item>
+        <item>Alarm|alarm</item>
+        <item>Reminder|remind me_</item>
+        <item>Note|note:_</item>
+        <item>Flashlight|flashlight</item>
+        <item>Coin|flip a coin</item>
+        <item>Die|roll a die</item>
+        <item>You choose|choose between_</item>
+        <item>Number|random number from 1 to 100</item>
+    </string-array>
+    <string name="undo">Undo</string>
 </resources>

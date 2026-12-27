@@ -1,7 +1,6 @@
 <resources>
     <string name="lang">it</string>
     <string name="new_look">Nuovo look: %1$s.</string>
-    <string name="will_remind">Te lo ricordo %1$s.</string>
     <string name="start_timer">Avvia timer · %1$s</string>
     <string name="games">Giochi</string>
     <string name="four_games">Cinque passatempi con Pip</string>
@@ -14,15 +13,14 @@
     <string name="listening">Ti ascolto…</string>
     <string name="purr">Prrr…</string>
     <string name="timer_started">Timer avviato.</string>
-    <string name="saved_no_alerts">Salvato. Per l’avviso attiva le notifiche.</string>
+    <string name="alerts_off">Per l’avviso attiva le notifiche.</string>
     <string name="copied">Copiato.</string>
     <string name="pick_duration">Scegli una durata.</string>
     <string name="pick_time">Scegli un orario.</string>
     <string name="note_updated">Nota aggiornata.</string>
     <string name="note_saved">Nota salvata.</string>
-    <string name="heads">Testa.</string>
-    <string name="tails">Croce.</string>
-    <string name="rolled">È uscito il %1$d.</string>
+    <string name="heads">Testa</string>
+    <string name="tails">Croce</string>
     <string name="help_intro">Qualche idea per iniziare.</string>
     <string name="back_to_menu">Torna al menu</string>
     <string name="stop_listening">Interrompi l’ascolto</string>
@@ -49,8 +47,6 @@
     <string name="found_some">Ecco cosa ho trovato.</string>
     <string name="torch_off">Spegni la torcia</string>
     <string name="torch_on">Accendi la torcia</string>
-    <string name="flip_coin">Lancia una moneta</string>
-    <string name="roll_die">Tira un dado</string>
     <string name="habits">Abitudini</string>
     <string name="edit_quick">Modifica i numeri rapidi</string>
     <string name="search_web">Cerca sul web</string>
@@ -128,8 +124,8 @@
     <string name="thoughts_title">Messaggi di Pip</string>
     <string name="thoughts_why">Un pensiero ogni uno o due giorni</string>
     <string name="off_m">Disattivati</string>
-    <string name="turn_off">Disattiva</string>
-    <string name="turn_on">Attiva</string>
+    <string name="turn_off">Spegni</string>
+    <string name="turn_on">Accendi</string>
     <string name="perm_overlay">Mostra sopra altre app</string>
     <string name="perm_overlay_why">Tiene Pip sul bordo dello schermo</string>
     <string name="perm_usage">Accesso ai dati di utilizzo</string>
@@ -362,9 +358,9 @@
         <item>Potrei abituarmici.</item>
     </string-array>
     <string-array name="news">
-        <item>Puoi tenere lo sfondo solo nel riquadro e continuare a vedere il telefono dietro.</item>
-        <item>La scelta è «Dietro al pannello», nelle impostazioni e nella galleria degli sfondi.</item>
-        <item>Con «Sfondo» resta tutto com’era: la scena sfocata riempie lo schermo.</item>
+        <item>Le risposte hanno sempre una scheda loro, in cima al pannello</item>
+        <item>Moneta e dado si lanciano davvero, e puoi rilanciarli con un tocco</item>
+        <item>Comandi pronti da toccare e suggerimenti mentre scrivi</item>
     </string-array>
     <string-array name="thoughts">
         <item>Passavo solo per un saluto.</item>
@@ -398,7 +394,9 @@
         <item>chiama Anna|Chiamata</item>
         <item>numeri rapidi|Contatti da chiamare con un tocco</item>
         <item>abitudini|App e contatti più frequenti</item>
-        <item>testa o croce|Oppure «dado»</item>
+        <item>testa o croce|Oppure «dado», «2 dadi»</item>
+        <item>scegli tra pizza, sushi o pasta|Pip decide per te</item>
+        <item>numero da 1 a 100|Numero a caso</item>
         <item>gioca|Oppure «coccole», «avventura», «matematica»</item>
     </string-array>
     <string name="perm_battery">Batteria senza restrizioni</string>
@@ -555,4 +553,30 @@
     <string name="bg_change">Cambia</string>
     <string name="bg_all">Tutti gli sfondi</string>
     <string name="back_home">Torna alla home</string>
+    <string name="again">Tocca per rilanciare</string>
+    <string name="tally">Testa %1$d, Croce %2$d</string>
+    <string name="copied_already">Copiato</string>
+    <string name="all_done">Fatto.</string>
+    <string name="not_done">Non ci sono riuscito.</string>
+    <string name="alarm_set">Sveglia impostata</string>
+    <string name="reminder_set">Promemoria impostato</string>
+    <string name="ask_pip">Chiedi a Pip</string>
+    <string name="go_on">Dimmi il resto.</string>
+    <string name="need_remind">Cosa devo ricordarti?|Per esempio: domani alle 9 di chiamare Anna</string>
+    <string name="need_note">Cosa scrivo?|Per esempio: comprare il latte</string>
+    <string name="need_choice">Tra cosa scelgo?|Per esempio: pizza, sushi o pasta</string>
+    <string name="need_search">Cosa cerco sul web?|Per esempio: ricetta tiramisù</string>
+    <string name="need_place">Dove andiamo?|Per esempio: Perugia</string>
+    <string-array name="asks">
+        <item>Timer|timer</item>
+        <item>Sveglia|sveglia</item>
+        <item>Promemoria|ricordami_</item>
+        <item>Nota|segna_</item>
+        <item>Torcia|torcia</item>
+        <item>Testa o croce|testa o croce</item>
+        <item>Dado|dado</item>
+        <item>Scegli tu|scegli tra_</item>
+        <item>Numero|numero da 1 a 100</item>
+    </string-array>
+    <string name="undo">Annulla</string>
 </resources>

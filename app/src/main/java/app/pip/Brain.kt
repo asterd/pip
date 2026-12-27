@@ -15,7 +15,7 @@ sealed interface Answer {
     class Remind(val at: LocalDateTime, val text: String, val timer: Boolean, val asked: Boolean, val loud: Boolean = timer) : Answer
     /** Parola chiave senza il resto: "timer" o "sveglia" propongono delle scelte. */
     class Pick(val timer: Boolean, val options: List<Pair<String, Remind>>) : Answer
-    enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE }
+    enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE, NUMBER, CHOOSE }
     class Do(val kind: Kind, val arg: String = "") : Answer
     /** "Ricordami di..." senza dire quando. */
     class When(val text: String, val choices: List<Remind>) : Answer
@@ -33,10 +33,33 @@ object Brain {
     /** Un orario come si legge: 15:00 oppure 3:00 PM. */
     fun clock(h: Int, m: Int) = if (h24) "%d:%02d".format(h % 24, m) else "%d:%02d %s".format((h + 11) % 12 + 1, m, if (h % 24 < 12) "AM" else "PM")
 
-    fun answer(q: String, now: LocalDateTime): Answer? {
+    /** Toglie i modi di dire attorno al comando: "ehi Pip, ... per favore". */
+    private val manners = Regex("^(?:(?:ehi|hey|ok|ciao)\\s+pip\\b[\\s,:]*|pip[,:]\\s*)?(?:(?:per favore|per piacere|please)[\\s,]+)?|[\\s,]+(?:per favore|per piacere|please)[.!?]*$", RegexOption.IGNORE_CASE)
+    fun plain(q: String) = q.trim().replace(manners, "").trim()
+
+    /** Le voci di "scegli tra a, b o c", con le maiuscole di chi scrive. */
+    fun choices(s: String, lead: Regex, or: Regex): Answer.Do? {
+        val m = lead.find(s) ?: return null
+        val all = s.substring(m.range.last + 1).trimEnd('?', ' ').split(or).map { it.trim() }.filter { it.isNotEmpty() }
+        return if (all.size < 2) null else Answer.Do(Answer.Kind.CHOOSE, all.joinToString("\n") { it.replaceFirstChar { c -> c.uppercase() } })
+    }
+    fun between(m: MatchResult?): Answer.Do? = m?.let { Answer.Do(Answer.Kind.NUMBER, if (it.groupValues[1].isEmpty()) "1-100" else it.groupValues[1] + "-" + it.groupValues[2]) }
+
+    /** Un comando appena iniziato: Pip chiede il pezzo che manca. Il testo è "domanda|esempio". */
+    fun prompt(q: String): Int? = when (AppSearch.normalize(plain(q))) {
+        in (if (english) setOf("remind me", "remind me to", "reminder") else setOf("ricordami", "ricordami di", "promemoria")) -> R.string.need_remind
+        in (if (english) setOf("note", "note:", "write down") else setOf("segna", "annota", "nota", "nota:")) -> R.string.need_note
+        in (if (english) setOf("choose", "choose between", "pick") else setOf("scegli", "scegli tra")) -> R.string.need_choice
+        in (if (english) setOf("search", "search for") else setOf("cerca")) -> R.string.need_search
+        in (if (english) setOf("directions", "directions to", "navigate to") else setOf("portami", "portami a", "indicazioni")) -> R.string.need_place
+        else -> null
+    }
+
+    fun answer(q0: String, now: LocalDateTime): Answer? {
+        val q = plain(q0)
         if (english) return BrainEn.answer(q, now)
         val s = canon(q); if (s.isEmpty()) return null
-        return action(low(s)) ?: days(low(s), now) ?: reminder(s, now) ?: (Units.convert(low(s).removePrefix("converti ")) ?: Calc.eval(low(s).removePrefix("calcola ")))?.let { Answer.Value(it) }
+        return action(low(s)) ?: choices(s, Regex("^scegli\\s+(?:(?:tra|fra)\\s+)?", RegexOption.IGNORE_CASE), Regex(",|\\s(?:o|e|oppure)\\s", RegexOption.IGNORE_CASE)) ?: today(low(s).trimEnd('?', ' '), now) ?: days(low(s), now) ?: reminder(s, now) ?: (Units.convert(low(s).removePrefix("converti ")) ?: Calc.eval(low(s).removePrefix("calcola ")))?.let { Answer.Value(it) }
     }
 
     private fun low(s: String) = AppSearch.normalize(s.replace('’', '\''))
@@ -55,19 +78,25 @@ object Brain {
         return s
     }
 
+    private fun today(s: String, now: LocalDateTime): Answer? = when (s) {
+        "che ore sono", "che ora e", "ora esatta" -> Answer.Value(clock(now.hour, now.minute))
+        "che giorno e", "che giorno e oggi", "data di oggi", "che data e oggi", "oggi che giorno e" -> Answer.Value(dayNames[now.dayOfWeek.value - 1].replaceFirstChar { it.uppercase() } + " ${now.dayOfMonth} ${MONTHS.split('|')[now.monthValue - 1]}")
+        else -> null
+    }
+    private val dice = Regex("(?:(?:lancia|tira) )?(?:(?:il|un|i|([1-6]|due|tre|quattro|cinque|sei)) )?dad([oi])")
+    private val number = Regex("(?:un )?numero (?:(?:a )?caso|casuale|(?:(?:a caso|casuale) )?(?:da|tra|fra) (\\d{1,6}) (?:a|e) (\\d{1,6}))")
     private val web = Regex("^(?:cerca|googla)\\s+(?:su (?:google|internet)\\s+)?(.+)$")
     private val map = Regex("^(?:portami|naviga|indicazioni|strada)\\s+(?:(?:fino )?(?:a|al|alla|all'|in|per|verso|da)\\s*(?<=[\\s']))?(.+)$")
     private fun action(s: String): Answer.Do? {
         return when {
-            s.matches(Regex("(?:(accendi|spegni)\\s+)?(?:la\\s+)?torcia")) -> Answer.Do(Answer.Kind.TORCH, if (s.startsWith("acc")) "on" else if (s.startsWith("sp")) "off" else "")
+            s.matches(Regex("(?:(accendi|spegni)\\s+)?(?:la\\s+)?torcia|(?:accendi|spegni) (?:la )?luce")) -> Answer.Do(Answer.Kind.TORCH, if (s.startsWith("acc")) "on" else if (s.startsWith("sp")) "off" else "")
             s.matches(Regex("(?:impostazioni|opzioni)(?: (?:di )?pip)?")) -> Answer.Do(Answer.Kind.SETTINGS, if (s.endsWith("pip")) "pip" else "")
             s in setOf("abitudini", "le mie abitudini", "statistiche") -> Answer.Do(Answer.Kind.HABITS)
             s in setOf("numeri rapidi", "numeri", "rapidi", "chiamate rapide") -> Answer.Do(Answer.Kind.QUICK)
             s in setOf("aiuto", "help", "comandi", "cosa sai fare", "cosa sai fare?") -> Answer.Do(Answer.Kind.HELP)
             s in setOf("info", "informazioni", "informazioni su pip", "info pip", "versione", "novita") -> Answer.Do(Answer.Kind.ABOUT)
-            s.matches(Regex("testa o croce\\??|(?:lancia|tira) (?:la |una )?moneta")) -> Answer.Do(Answer.Kind.COIN)
-            s.matches(Regex("(?:(?:lancia|tira) )?(?:il |un )?dado")) -> Answer.Do(Answer.Kind.DICE)
-            else -> web.find(s)?.let { Answer.Do(Answer.Kind.WEB, it.groupValues[1]) } ?: map.find(s)?.let { Answer.Do(Answer.Kind.MAP, it.groupValues[1]) }
+            s.matches(Regex("testa (?:o )?croce\\??|croce o testa\\??|moneta|(?:lancia|tira) (?:la |una )?moneta")) -> Answer.Do(Answer.Kind.COIN)
+            else -> dice.matchEntire(s)?.let { m -> Answer.Do(Answer.Kind.DICE, m.groupValues[1].let { n -> (numbers[n]?.toInt() ?: n.toIntOrNull())?.toString() ?: if (m.groupValues[2] == "i") "2" else "" }) } ?: between(number.matchEntire(s)) ?: web.find(s)?.let { Answer.Do(Answer.Kind.WEB, it.groupValues[1]) } ?: map.find(s)?.let { Answer.Do(Answer.Kind.MAP, it.groupValues[1]) }
         }
     }
 
@@ -94,7 +123,8 @@ object Brain {
     private val open = Regex("^(?:apri|avvia|lancia)\\s+(?:l'|(?:la|il|lo|le|i|gli)\\s+)?(.+)$")
     private val jot = Regex("^(?:(?:segna|annota|appunta|prendi nota)(?:ti)?(?:\\s+(?:che|di))?[\\s:]+|nota:\\s*)(.+)$")
 
-    fun command(q: String): Command? {
+    fun command(q0: String): Command? {
+        val q = plain(q0)
         if (english) return BrainEn.command(q)
         val s = low(canon(q))
         if (action(s) != null || trigger.containsMatchIn(s)) return null
