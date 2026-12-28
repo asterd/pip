@@ -117,7 +117,24 @@ object BrainEn {
         return total.toLong()
     }
 
+    private val monthly = Regex("\\b(?:every month on the (\\d{1,2})(?:st|nd|rd|th)?|(?:on )?the (\\d{1,2})(?:st|nd|rd|th)? of (?:every|each) month)\\b")
+    private val each = Regex("\\b(?:(?:every|each) (day|morning|afternoon|evening|night|week|month|weekday|$DAYS)|(daily|weekly|monthly)|on (weekdays))\\b")
+    private fun repeated(q: String, now: LocalDateTime): Answer.Remind? {
+        val s = low(q); val t = trigger.find(s)?.takeIf { it.groupValues[1] != "timer" && it.groupValues[1] != "countdown" } ?: return null
+        val m = monthly.find(s); val e = if (m == null) each.find(s, t.range.last + 1) ?: return null else null
+        if (m != null) return Brain.repeat(q, m.range, "on " + (Brain.monthDay((m.groupValues[1] + m.groupValues[2]).toInt(), now)?.let { "${it.dayOfMonth} ${MONTHS.split('|')[it.monthValue - 1]}" } ?: return null), Every.MONTH, now, ::reminder)
+        val w = e!!.groupValues.drop(1).first { it.isNotEmpty() }; val first = if (day.find(s.removeRange(e.range)) == null) "tomorrow" else ""
+        return when (w) {
+            "weekday", "weekdays" -> Brain.repeat(q, e.range, "tomorrow", Every.WORKDAYS, now, ::reminder)
+            "week", "weekly" -> Brain.repeat(q, e.range, first, Every.WEEK, now, ::reminder); "month", "monthly" -> Brain.repeat(q, e.range, first, Every.MONTH, now, ::reminder)
+            "day", "daily" -> Brain.repeat(q, e.range, "tomorrow", Every.DAY, now, ::reminder)
+            "morning", "afternoon", "evening", "night" -> Brain.repeat(q, e.range, "tomorrow $w", Every.DAY, now, ::reminder)
+            else -> Brain.repeat(q, e.range, "on $w", Every.WEEK, now, ::reminder)
+        }
+    }
+
     private fun reminder(q: String, now: LocalDateTime): Answer? {
+        repeated(q, now)?.let { return it }
         val s = low(q); val t = trigger.find(s); val word = t?.groupValues?.get(1); val from = t?.range?.last?.plus(1) ?: 0
         if (word == "timer" || word == "countdown") return timer(q, s, from, now)
         tail.find(s)?.let { m ->

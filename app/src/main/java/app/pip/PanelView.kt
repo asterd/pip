@@ -73,7 +73,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     /** Frase del momento, finché non si scrive altro. */
     private var note: String? = null
     /** Quello che Pip ha appena fatto: resta in cima, con il modo di tornare indietro. [id] è il promemoria o la nota appena creati. */
-    private class Done(val icon: Int, val head: String, val sub: String?, val button: Int = 0, val id: Long? = null, val undo: () -> Unit = {})
+    private class Done(val icon: Int, val head: String, val sub: String?, val button: Int = 0, val id: Long? = null, val undo: () -> Unit = {}, val act: (() -> Unit)? = null)
     private var done: Done? = null
     private var toss: Toss? = null; private var tossed = ""; private var coins = IntArray(2)
     private var copiedValue: String? = null
@@ -498,13 +498,14 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private fun wallpapers() { host.start(Intent(context, SceneActivity::class.java)); close() }
     private fun play(g: Game? = null) { host.start(Intent(context, GameActivity::class.java).putExtra("game", g?.name)); close() }
 
+    private fun edit(id: Int = 0) { host.start(RemindActivity.edit(context, id)); close() }
     private fun remind(r: Answer.Remind) {
         // "Tra 10 min" vale da quando si conferma, non da quando si è finito di scrivere.
         val fresh = (Brain.answer(query(), LocalDateTime.now()) as? Answer.Remind)?.takeIf { it.text == r.text } ?: r
-        val saved = Reminders.add(context, fresh.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), r.text, r.timer, r.loud)
+        val saved = Reminders.add(context, fresh.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), r.text, r.timer, r.loud, every = r.every)
         if (r.timer) Habits.usedTimer(context, ((saved.at - System.currentTimeMillis() + 30_000) / 60_000).toInt())
         val alerts = Reminders.canNotify(context) || PipService.running
-        done = if (r.timer) null else Done(R.drawable.ic_bell, tr(if (r.loud) R.string.alarm_set else R.string.reminder_set), Brain.describe(saved.local(), LocalDateTime.now()) + " · " + r.text + if (alerts) "" else "\n" + tr(R.string.alerts_off), R.string.undo, saved.id.toLong()) { Reminders.remove(context, saved.id) }
+        done = if (r.timer) null else Done(R.drawable.ic_bell, tr(if (r.loud) R.string.alarm_set else R.string.reminder_set), saved.line(context) + " · " + r.text + "\n" + tr(R.string.rem_tap) + if (alerts) "" else "\n" + tr(R.string.alerts_off), R.string.undo, saved.id.toLong(), { Reminders.remove(context, saved.id) }) { edit(saved.id) }
         input.setText("")
         performHapticFeedback(HapticFeedbackConstants.CONFIRM); pip.react(PipView.Mood.HAPPY)
         say(if (r.timer) tr(R.string.timer_started) else tr(R.string.all_done))
@@ -548,7 +549,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         val b = if (d.button == 0) null else context.label(tr(d.button), 15f, p.accentText, true).apply {
             gravity = Gravity.CENTER; minimumHeight = context.dp(48); pad(12, 0); background = tappable(p.ripple, context.dp(16f)); setOnClickListener { done = null; note = null; d.undo(); render() }
         }
-        list.addView(reply(icon(d.icon), null, d.head, d.sub, b, null), LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
+        list.addView(reply(icon(d.icon), null, d.head, d.sub, b, d.act), LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
     }
 
     /** Si lancia una volta quando la frase è completa, poi a ogni tocco. */
@@ -756,7 +757,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                 }
                 val now = LocalDateTime.now()
                 when (a) {
-                    is Answer.Remind -> if (a.timer) list.addView(big(R.drawable.ic_timer, tr(R.string.start_timer, Brain.left(java.time.Duration.between(now, a.at).toMillis())), a.text.takeIf { it != "Timer" }) { remind(a) }) else if (a.asked) list.addView(big(R.drawable.ic_bell, Brain.describe(a.at, now), a.text) { remind(a) })
+                    is Answer.Remind -> if (a.timer) list.addView(big(R.drawable.ic_timer, tr(R.string.start_timer, Brain.left(java.time.Duration.between(now, a.at).toMillis())), a.text.takeIf { it != "Timer" }) { remind(a) }) else if (a.asked) list.addView(big(R.drawable.ic_bell, listOfNotNull(Brain.describe(a.at, now), tr(a.every.title).takeIf { a.every != Every.ONCE }).joinToString(" · "), a.text) { remind(a) })
                     is Answer.When -> a.choices.forEachIndexed { i, c -> list.addView(big(R.drawable.ic_bell, Brain.describe(c.at, now), if (i == 0) c.text else null, i == 0) { remind(c) }) }
                     is Answer.Pick -> list.addView(chips(a))
                     is Answer.Do -> if (a.kind in Toss.kinds) list.addView(luck(a, q)) else if (a.kind == Answer.Kind.MESSAGE) messageRows(a)
@@ -832,25 +833,31 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         val bar = object : View(context) {
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             override fun onDraw(c: android.graphics.Canvas) {
-                val h = height.toFloat(); val f = ((r.at - System.currentTimeMillis()).toFloat() / (r.at - r.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+                val h = height.toFloat(); val f = (r.rest().toFloat() / (r.at - r.start).coerceAtLeast(1)).coerceIn(0f, 1f)
                 paint.color = p.ripple; c.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, paint)
                 paint.color = ACCENT; if (f > 0) c.drawRoundRect(0f, 0f, maxOf(h, width * f), h, h / 2, h / 2, paint)
             }
         }
         val update = {
-            time.text = Brain.left(r.at - System.currentTimeMillis()); bar.invalidate()
-            if (r.at <= System.currentTimeMillis() && query().isEmpty() && Reminders.find(context, r.id)?.fired != false) post { render() }
+            time.text = Brain.left(r.rest()); bar.invalidate()
+            if (r.rest() <= 0 && query().isEmpty() && Reminders.find(context, r.id)?.fired != false) post { render() }
         }
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(time); addView(context.label(r.text, 14f, p.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(2) })
+                contentDescription = tr(R.string.rem_edit_timer) + ": " + r.text; background = tappable(p.ripple, context.dp(14f)); setOnClickListener { edit(r.id) }
+                addView(time); addView(context.label(if (r.left > 0) r.text + " · " + tr(R.string.rem_paused) else r.text, 14f, p.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(2) })
             }, LinearLayout.LayoutParams(0, wrap, 1f))
             addView(context.label(tr(R.string.plus_minute), 15f, p.accentText, true).apply {
                 gravity = Gravity.CENTER; minimumHeight = context.dp(48); pad(12, 0); background = tappable(p.ripple, context.dp(16f))
                 setOnClickListener { Reminders.plus(context, r.id); render() }
             })
+            addView(ImageView(context).apply {
+                setImageResource(if (r.left > 0) R.drawable.ic_start else R.drawable.ic_pause); imageTintList = ColorStateList.valueOf(p.accentText); scaleType = ImageView.ScaleType.CENTER
+                contentDescription = tr(if (r.left > 0) R.string.rem_resume else R.string.pause); background = tappable(p.ripple, context.dp(24f))
+                setOnClickListener { Reminders.pause(context, r.id); render() }
+            }, LinearLayout.LayoutParams(context.dp(48), context.dp(48)))
             addView(ImageView(context).apply {
                 setImageResource(R.drawable.ic_close); imageTintList = ColorStateList.valueOf(p.muted); scaleType = ImageView.ScaleType.CENTER
                 contentDescription = tr(R.string.cancel_timer); background = tappable(p.ripple, context.dp(24f))
@@ -864,16 +871,21 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private fun reminders() {
         val all = Reminders.all(context).filter { it.id.toLong() != done?.id }; val u = undoReminder
         if (all.isEmpty() && u == null) return
-        list.addView(title(if (all.isNotEmpty() && all.all { it.timer }) tr(R.string.timers_title) else tr(R.string.reminders_title)))
+        list.addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(title(if (all.isNotEmpty() && all.all { it.timer }) tr(R.string.timers_title) else tr(R.string.reminders_title)), LinearLayout.LayoutParams(0, wrap, 1f))
+            addView(context.label(tr(R.string.add), 13f, p.accentText, true).apply { gravity = Gravity.CENTER; minimumHeight = context.dp(40); pad(10, 0); background = tappable(p.ripple, context.dp(14f)); contentDescription = tr(R.string.rem_new); setOnClickListener { edit() } })
+        })
         if (u != null) list.addView(row(R.drawable.ic_close, tr(R.string.reminder_deleted), p.accentText) { Reminders.restore(context, u); undoReminder = null; render() })
         all.filter { it.timer && !it.fired }.forEach { list.addView(countdown(it), LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(8) }) }
         all.filter { !it.timer || it.fired }.forEach { r ->
             list.addView(LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
+                background = tappable(p.ripple, context.dp(14f)); setOnClickListener { edit(r.id) }
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL; pad(8, 8)
                     addView(context.label(r.text, 16f, p.text).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
-                    val at = context.label(Brain.describe(r.local(), LocalDateTime.now()), 14f, p.accentText); clocks += { at.text = Brain.describe(r.local(), LocalDateTime.now()) }
+                    val at = context.label(r.line(context), 14f, p.accentText); clocks += { at.text = r.line(context) }
                     addView(at, LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(4) })
                 }, LinearLayout.LayoutParams(0, wrap, 1f))
                 addView(ImageView(context).apply {

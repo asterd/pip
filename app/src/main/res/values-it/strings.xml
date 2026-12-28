@@ -354,9 +354,9 @@
         <item>Mi fai il solletico.</item>
     </string-array>
     <string-array name="news">
-        <item>Lancia Pip è tutto nuovo: di lato, in orizzontale, con sei poteri e tre aiuti</item>
-        <item>Nuovo gioco, Weights: Pip regge una trave, tu la tieni in equilibrio</item>
-        <item>Fantasmini, cactus, cipolle, budini: tanti personaggi in tutti i giochi</item>
+        <item>I promemoria si modificano: testo, giorno, ora, ripetizione e avviso</item>
+        <item>Scegli se suonano, con quale suoneria, se vibrano o se restano in silenzio</item>
+        <item>I timer si mettono in pausa, gli avvisi si posticipano anche di un’ora o a domani</item>
     </string-array>
     <string-array name="thoughts">
         <item>Ciao! Come va?</item>
@@ -380,6 +380,7 @@
         <item>timer 10 min|Timer, anche «timer pasta 8»</item>
         <item>sveglia 7:30|Sveglia</item>
         <item>ricordami domani alle 9 di chiamare Anna|Promemoria</item>
+        <item>ricordami ogni lunedì alle 9 di buttare la plastica|Promemoria che si ripete</item>
         <item>segna comprare il latte|Nota</item>
         <item>18% di 240|Calcoli</item>
         <item>5 miglia in km|Conversioni</item>
@@ -802,4 +803,53 @@
     <string name="c_cry">Che lacrimoni!</string>
     <string name="x_goal">Livello %1$d  ·  %2$d pezzi</string>
     <string name="x_map">Livelli</string>
+    <string name="ring_alarm">Sveglia</string>
+    <string name="ring_alarm_how">Suona finché non rispondi, al massimo un minuto. Si sente anche con la suoneria spenta.</string>
+    <string name="ring_sound">Suono</string>
+    <string name="ring_sound_how">Un suono e una vibrazione, come una notifica</string>
+    <string name="ring_vibrate">Vibrazione</string>
+    <string name="ring_vibrate_how">Vibra senza suonare</string>
+    <string name="ring_silent">Silenzioso</string>
+    <string name="ring_silent_how">Compare sullo schermo e basta</string>
+    <string name="ch_vibrate">Promemoria con vibrazione</string>
+    <string name="ch_silent">Promemoria silenziosi</string>
+    <string name="every_once">Mai</string>
+    <string name="every_day">Ogni giorno</string>
+    <string name="every_workdays">Dal lunedì al venerdì</string>
+    <string name="every_week">Ogni settimana</string>
+    <string name="every_month">Ogni mese</string>
+    <string name="rem_new">Nuovo promemoria</string>
+    <string name="rem_edit">Modifica promemoria</string>
+    <string name="rem_edit_timer">Modifica timer</string>
+    <string name="rem_what">Cosa devo ricordarti?</string>
+    <string name="rem_name">Nome del timer</string>
+    <string name="rem_day">Giorno</string>
+    <string name="rem_time">Ora</string>
+    <string name="rem_hour">Tra 1 ora</string>
+    <string name="rem_evening">Stasera</string>
+    <string name="rem_morning">Domani mattina</string>
+    <string name="rem_tomorrow">Domani</string>
+    <string name="rem_every">Si ripete</string>
+    <string name="rem_alert">Avviso</string>
+    <string name="rem_tone">Suoneria</string>
+    <string name="rem_tone_usual">Quella del telefono</string>
+    <string name="rem_delete">Elimina</string>
+    <string name="rem_deleted">Eliminato</string>
+    <string name="rem_saved">Modifiche salvate</string>
+    <string name="rem_added">Promemoria impostato</string>
+    <string name="rem_past">Quest’ora è già passata. Scegline un’altra.</string>
+    <string name="rem_gone">Questo promemoria non c’è più</string>
+    <string name="rem_tap">Tocca per modificarlo</string>
+    <string name="rem_usual">Avviso dei promemoria</string>
+    <string name="rem_usual_why">Vale per i prossimi promemoria. Timer e sveglie continuano a suonare. Puoi sempre cambiarlo in ogni promemoria.</string>
+    <string name="rem_length">Durata</string>
+    <string name="rem_minutes">%1$d min da adesso</string>
+    <string name="rem_left">Restano %1$s</string>
+    <string name="rem_paused">In pausa</string>
+    <string name="rem_paused_at">In pausa, restano %1$s</string>
+    <string name="rem_restart">Salva e fai partire</string>
+    <string name="rem_hours">Ore</string>
+    <string name="rem_mins">Minuti</string>
+    <string name="rem_h">ore</string>
+    <string name="rem_resume">Riprendi</string>
 </resources>

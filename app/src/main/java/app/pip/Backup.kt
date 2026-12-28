@@ -12,7 +12,7 @@ import org.json.JSONObject
  */
 object Backup {
     private const val KIND = "pip-backup"; private const val VERSION = 1; const val LIMIT = 4 shl 20
-    private val local = setOf("on", "voiceService", "tile", "opened", "clipUsed", "nextLove", "thought", "limited", "reachSeen", "x", "y", "side", "copied")
+    private val local = setOf("on", "voiceService", "tile", "opened", "clipUsed", "nextLove", "thought", "tone", "limited", "reachSeen", "x", "y", "side", "copied")
     private fun p(c: Context, n: String) = c.getSharedPreferences(n, Context.MODE_PRIVATE)
     class Counts(val notes: Int, val reminders: Int, val quick: Int)
 
@@ -23,24 +23,26 @@ object Backup {
 
     fun make(c: Context): String = JSONObject().put("kind", KIND).put("version", VERSION)
         .put("notes", JSONArray().apply { NoteStore.shared(c).all().forEach { put(JSONObject().put("id", it.id).put("text", it.text)) } })
-        .put("reminders", JSONArray().apply { Reminders.all(c).filter { !it.fired && !it.timer }.forEach { put(JSONObject().put("at", it.at).put("text", it.text).put("loud", it.loud)) } })
+        .put("reminders", JSONArray().apply { Reminders.all(c).filter { !it.fired && !it.timer }.forEach { put(JSONObject().put("at", it.at).put("text", it.text).put("loud", it.loud).put("ring", it.ring.name).put("every", it.every.name).put("start", it.start)) } })
         .put("quick", JSONArray().apply { Quick.all(c).forEach { put(JSONObject().put("name", it.name).put("number", it.number)) } })
         .put("settings", pack(p(c, "pip"))).put("munch", pack(p(c, "munch"))).toString(1)
 
     /** Il file si legge tutto prima di toccare qualcosa: se è rovinato non cambia nulla e torna null. */
     fun read(s: String): JSONObject? = try { JSONObject(s).takeIf { it.optString("kind") == KIND && it.getInt("version") <= VERSION && plan(it) != null } } catch (e: JSONException) { null }
     private fun JSONObject.list(k: String) = (optJSONArray(k) ?: JSONArray()).let { a -> List(a.length()) { a.getJSONObject(it) } }
-    private class Plan(val notes: List<Note>, val reminders: List<Triple<Long, String, Boolean>>, val quick: List<Contact>, val pip: Map<String, Any>, val munch: Map<String, Any>)
-    private fun plan(o: JSONObject) = Plan(o.list("notes").map { Note(it.getLong("id"), it.getString("text")) }, o.list("reminders").map { Triple(it.getLong("at"), it.getString("text"), it.getBoolean("loud")) },
+    private class Plan(val notes: List<Note>, val reminders: List<Reminder>, val quick: List<Contact>, val pip: Map<String, Any>, val munch: Map<String, Any>)
+    private fun plan(o: JSONObject) = Plan(o.list("notes").map { Note(it.getLong("id"), it.getString("text")) }, o.list("reminders").map { val at = it.getLong("at"); Reminder(0, at, it.getString("text"), false, start = it.optLong("start", at), ring = Ring.of(it.optString("ring"), it.getBoolean("loud")), every = Every.entries.firstOrNull { e -> e.name == it.optString("every") } ?: Every.ONCE) },
         o.list("quick").map { Contact(it.getString("name"), it.getString("number")) }, open(o.optJSONObject("settings")), open(o.optJSONObject("munch")))
     private fun open(o: JSONObject?): Map<String, Any> = o?.keys()?.asSequence()?.filter { it !in local }?.associateWith { k -> o.getJSONArray(k).let { a -> when (a.getString(0)) {
         "b" -> a.getBoolean(1); "i" -> a.getInt(1); "l" -> a.getLong(1); "f" -> a.getDouble(1).toFloat(); "s" -> a.getString(1); "x" -> a.getJSONArray(1).let { x -> (0 until x.length()).map { x.getString(it) }.toSet() }; else -> throw JSONException("Tipo $k") } } }.orEmpty()
 
+    private fun at(ms: Long) = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(ms), java.time.ZoneId.systemDefault())
     fun counts(o: JSONObject) = plan(o).let { Counts(it.notes.size, it.reminders.size, it.quick.size) }
 
     fun restore(c: Context, o: JSONObject, now: Long = System.currentTimeMillis()) {
         val b = plan(o); NoteStore.shared(c).merge(b.notes)
-        val have = Reminders.all(c).map { it.at to it.text }.toSet(); b.reminders.filter { it.first > now && (it.first to it.second) !in have }.forEach { Reminders.add(c, it.first, it.second, false, it.third) }
+        val have = Reminders.all(c).map { it.at to it.text }.toSet(); b.reminders.map { r -> if (r.every == Every.ONCE || r.at > now) r else r.copy(at = r.every.next(at(r.start), at(now)).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()) }
+            .filter { it.at > now && (it.at to it.text) !in have }.forEach { r -> val n = Reminders.add(c, r.at, r.text, false, ring = r.ring, every = r.every); if (r.every != Every.ONCE) Reminders.update(c, n.copy(start = r.start)) }
         b.quick.forEach { Quick.put(c, it.name, it.number) }
         // La foto non è nella copia: senza, lo sfondo resta quello di adesso.
         put(p(c, "pip"), b.pip.filterValues { it != Scene.PHOTO.name || Scene.hasPhoto(c) }); put(p(c, "munch"), b.munch)

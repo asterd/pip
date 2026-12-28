@@ -143,6 +143,7 @@ class SettingsActivity : Activity() {
         column.addView(View(this), space(12).apply { height = 1 })
         step(tr(R.string.habits), if (Habits.on(this)) tr(R.string.habits_why) else tr(R.string.off), false, tr(R.string.open)) { startActivity(Intent(this, HabitsActivity::class.java)) }
         step(tr(R.string.quick), Quick.all(this).let { q -> if (q.isEmpty()) tr(R.string.quick_why) else q.joinToString { it.name } }, false, tr(R.string.edit)) { startActivity(Intent(this, QuickActivity::class.java)) }
+        step(tr(R.string.rem_usual), Ring.usual(this).let { r -> tr(r.title) + if (r.heard && Ring.usualTone(this).isNotEmpty()) " · " + Ring.name(this, Ring.usualTone(this)) else "" }, false, tr(R.string.bg_change)) { startActivity(Intent(this, RemindActivity::class.java).putExtra(RemindActivity.USUAL, true)) }
         if (prefs.getBoolean("voiceService", false)) step(tr(R.string.dictation), tr(R.string.dictation_why), false, tr(R.string.revoke)) {
             prefs.edit().remove("voiceService").apply(); render()
         }

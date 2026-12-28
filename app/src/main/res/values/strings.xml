@@ -355,9 +355,9 @@
         <item>That tickles.</item>
     </string-array>
     <string-array name="news">
-        <item>Fling Pip is all new: side-on, in landscape, with six powers and three boosts</item>
-        <item>New game, Weights: Pip holds a beam and you keep it level</item>
-        <item>Ghosts, cacti, onions, puddings: a whole cast across the games</item>
+        <item>Edit your reminders: text, day, time, repeat and alert</item>
+        <item>Choose whether they ring, with which sound, buzz or stay silent</item>
+        <item>Pause timers, and snooze alerts for an hour or until tomorrow</item>
     </string-array>
     <string-array name="thoughts">
         <item>Hi! How’s it going?</item>
@@ -381,6 +381,7 @@
         <item>timer 10 min|Timer, or “pasta timer 8 min”</item>
         <item>alarm 7:30 am|Alarm</item>
         <item>remind me tomorrow at 9 to call Anna|Reminder</item>
+        <item>remind me every Monday at 9 to take the bins out|Repeating reminder</item>
         <item>note: buy milk|Note</item>
         <item>18% of 240|Quick maths</item>
         <item>5 miles in km|Conversions</item>
@@ -803,4 +804,53 @@
     <string name="c_cry">Teary eyes!</string>
     <string name="x_goal">Level %1$d  ·  %2$d pieces</string>
     <string name="x_map">Levels</string>
+    <string name="ring_alarm">Alarm</string>
+    <string name="ring_alarm_how">Rings until you respond, for up to a minute. You’ll hear it even with the ringer off.</string>
+    <string name="ring_sound">Sound</string>
+    <string name="ring_sound_how">One sound and a buzz, like a notification</string>
+    <string name="ring_vibrate">Vibrate</string>
+    <string name="ring_vibrate_how">Buzzes without a sound</string>
+    <string name="ring_silent">Silent</string>
+    <string name="ring_silent_how">Just shows up on screen</string>
+    <string name="ch_vibrate">Vibrating reminders</string>
+    <string name="ch_silent">Silent reminders</string>
+    <string name="every_once">Never</string>
+    <string name="every_day">Every day</string>
+    <string name="every_workdays">Monday to Friday</string>
+    <string name="every_week">Every week</string>
+    <string name="every_month">Every month</string>
+    <string name="rem_new">New reminder</string>
+    <string name="rem_edit">Edit reminder</string>
+    <string name="rem_edit_timer">Edit timer</string>
+    <string name="rem_what">What should I remind you about?</string>
+    <string name="rem_name">Timer name</string>
+    <string name="rem_day">Day</string>
+    <string name="rem_time">Time</string>
+    <string name="rem_hour">In 1 hour</string>
+    <string name="rem_evening">This evening</string>
+    <string name="rem_morning">Tomorrow morning</string>
+    <string name="rem_tomorrow">Tomorrow</string>
+    <string name="rem_every">Repeat</string>
+    <string name="rem_alert">Alert</string>
+    <string name="rem_tone">Ringtone</string>
+    <string name="rem_tone_usual">Phone default</string>
+    <string name="rem_delete">Delete</string>
+    <string name="rem_deleted">Deleted</string>
+    <string name="rem_saved">Changes saved</string>
+    <string name="rem_added">Reminder set</string>
+    <string name="rem_past">That time has already passed. Pick another one.</string>
+    <string name="rem_gone">This reminder is no longer there</string>
+    <string name="rem_tap">Tap to edit</string>
+    <string name="rem_usual">Reminder alerts</string>
+    <string name="rem_usual_why">Applies to new reminders. Timers and alarms still ring. You can always change it for each reminder.</string>
+    <string name="rem_length">Duration</string>
+    <string name="rem_minutes">%1$d min from now</string>
+    <string name="rem_left">%1$s left</string>
+    <string name="rem_paused">Paused</string>
+    <string name="rem_paused_at">Paused, %1$s left</string>
+    <string name="rem_restart">Save and start</string>
+    <string name="rem_hours">Hours</string>
+    <string name="rem_mins">Minutes</string>
+    <string name="rem_h">h</string>
+    <string name="rem_resume">Resume</string>
 </resources>

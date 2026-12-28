@@ -150,7 +150,7 @@ class PipService : Service(), PanelHost {
 
     private fun showTimer() {
         val now = System.currentTimeMillis()
-        val t = if (handle == null) null else Reminders.all(this).firstOrNull { it.timer && !it.fired && it.at > now }
+        val t = if (handle == null) null else Reminders.all(this).firstOrNull { it.timer && it.waiting && it.at > now }
         if (t == null) { badge?.let { it.stop(); hide(it) }; badge = null; return }
         val v = badge ?: android.widget.Chronometer(this).apply {
             val p = Palette(this@PipService)
@@ -217,7 +217,10 @@ class PipService : Service(), PanelHost {
     private fun alert(id: Int) {
         val r = Reminders.find(this, id) ?: return
         dropAlert()
-        val v = AlertView(this, r) { a -> if (a == Reminders.DONE) Reminders.remove(this, id) else Reminders.snooze(this, id); dropAlert() }
+        val v = AlertView(this, r) { a ->
+            when (a) { Reminders.DONE -> Reminders.remove(this, id); Reminders.LATER -> Reminders.snooze(this, id, 60); Reminders.TOMORROW -> Reminders.snooze(this, id, 0); Reminders.EDIT -> startActivity(RemindActivity.edit(this, id)); else -> Reminders.snooze(this, id) }
+            dropAlert()
+        }
         val lp = LP(minOf(wm.currentWindowMetrics.bounds.width() - dp(20), dp(480)), LP.WRAP_CONTENT, LP.TYPE_APPLICATION_OVERLAY,
             LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCH_MODAL or LP.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT)
         lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; lp.y = dp(10); lp.title = "Pip"

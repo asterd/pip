@@ -12,7 +12,7 @@ import kotlin.math.pow
 
 sealed interface Answer {
     /** [asked] è falso quando l'ora è solo dentro una nota: lì il promemoria è un suggerimento. */
-    class Remind(val at: LocalDateTime, val text: String, val timer: Boolean, val asked: Boolean, val loud: Boolean = timer) : Answer
+    class Remind(val at: LocalDateTime, val text: String, val timer: Boolean, val asked: Boolean, val loud: Boolean = timer, val every: Every = Every.ONCE) : Answer
     /** Parola chiave senza il resto: "timer" o "sveglia" propongono delle scelte. */
     class Pick(val timer: Boolean, val options: List<Pair<String, Remind>>) : Answer
     enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE, NUMBER, CHOOSE, PHONE, MESSAGE, BATTERY }
@@ -167,7 +167,32 @@ object Brain {
         return total
     }
 
+    private val monthly = Regex("\\b(?:il (?:giorno )?(\\d{1,2}) (?:di|del) ogni mese|ogni mese,? (?:il|il giorno) (\\d{1,2})(?! (?:$MONTHS)|/))\\b")
+    private val each = Regex("\\b(?:(?:ogni|tutti i|tutte le) (giorno|giorni|mattina|mattine|pomeriggio|pomeriggi|sera|sere|notte|notti|settimana|mese|$DAYS)|(?:nei |ogni )?giorn[io] (feriali|feriale|lavorativi|lavorativo)|dal (lunedi) al venerdi)\\b")
+    /** "Ogni lunedì alle 9": si legge la prima volta come un promemoria normale, e a parte ogni quanto si ripete. */
+    private fun repeated(q: String, now: LocalDateTime): Answer.Remind? {
+        val s = low(q); val t = trigger.find(s)?.takeIf { it.groupValues[1] != "timer" && it.groupValues[1] != "conto alla rovescia" } ?: return null
+        val m = monthly.find(s); val e = if (m == null) each.find(s, t.range.last + 1) ?: return null else null
+        if (m != null) return repeat(q, m.range, monthDay((m.groupValues[1] + m.groupValues[2]).toInt(), now)?.let { "${it.dayOfMonth} ${MONTHS.split('|')[it.monthValue - 1]}" } ?: return null, Every.MONTH, now, ::reminder)
+        val w = e!!.groupValues[1]; val free = day.find(s.removeRange(e.range)) == null
+        return when {
+            w.isEmpty() -> repeat(q, e.range, "domani", Every.WORKDAYS, now, ::reminder)
+            w == "settimana" || w == "mese" -> repeat(q, e.range, if (free) "domani" else "", if (w == "mese") Every.MONTH else Every.WEEK, now, ::reminder)
+            w in DAYS.split('|') -> repeat(q, e.range, w, Every.WEEK, now, ::reminder)
+            else -> repeat(q, e.range, "domani" + when (w[0]) { 'm' -> " mattina"; 'p' -> " pomeriggio"; 's' -> " sera"; 'n' -> " notte"; else -> "" }, Every.DAY, now, ::reminder)
+        }
+    }
+    /** Il prossimo giorno [n] del mese, saltando i mesi che non ce l'hanno. */
+    fun monthDay(n: Int, now: LocalDateTime): LocalDate? = if (n !in 1..31) null else (0L..3L).map { now.toLocalDate().withDayOfMonth(1).plusMonths(it) }.firstOrNull { it.lengthOfMonth() >= n && it.withDayOfMonth(n) > now.toLocalDate() }?.withDayOfMonth(n)
+    /** Rilegge la frase con [first] al posto della ripetizione. "Domani" serve a togliere i dubbi sull'ora: se oggi è ancora in tempo, si parte da oggi. */
+    fun repeat(q: String, cut: IntRange, first: String, every: Every, now: LocalDateTime, read: (String, LocalDateTime) -> Answer?): Answer.Remind? {
+        val r = read(q.replaceRange(cut, first).replace(Regex(" {2,}"), " ").trim(), now) as? Answer.Remind ?: return null; var at = r.at
+        if (every == Every.DAY || every == Every.WORKDAYS) { if (at.minusDays(1) > now) at = at.minusDays(1); while (every == Every.WORKDAYS && at.dayOfWeek.value > 5) at = at.plusDays(1) }
+        return Answer.Remind(at, r.text, false, r.asked, r.loud, every)
+    }
+
     private fun reminder(q: String, now: LocalDateTime): Answer? {
+        repeated(q, now)?.let { return it }
         val s = low(q)
         val t = trigger.find(s); val word = t?.groupValues?.get(1)
         val from = t?.range?.last?.plus(1) ?: 0

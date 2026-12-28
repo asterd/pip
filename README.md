@@ -2,7 +2,7 @@
 
 Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, fai calcoli. Include sei giochi.
 
-**[Scarica Pip 0.29](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,8 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.30](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,8 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -13,7 +13,7 @@ Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi a
 - **App:** le recenti e quelle che usi di solito a quell'ora. La ricerca accetta pezzi di nome, iniziali ed errori di battitura.
 - **Lettere:** scorri le lettere in basso, sali sull'app e lascia. Trascina il pannello in su per i comandi rapidi e tutte le app; tieni premuta un'app per fissarla in cima.
 - **Testi copiati o condivisi:** Pip propone di chiamare, scrivere su WhatsApp senza salvare il contatto, aprire la mappa, ricordartelo. Legge gli appunti solo quando tocchi la riga.
-- **Promemoria, timer e sveglie:** scrivi o detta `ricordami domani alle 9 di chiamare Anna` oppure `timer pasta 8`.
+- **Promemoria, timer e sveglie:** scrivi o detta `ricordami domani alle 9 di chiamare Anna` oppure `timer pasta 8`. Anche ripetuti: `ricordami ogni lunedì alle 9 di buttare la plastica`. Tocca un promemoria per cambiare testo, giorno, ora, ripetizione e avviso: può suonare come una sveglia, come una notifica (con la suoneria che vuoi), solo vibrare o restare in silenzio. Gli avvisi si posticipano di 10 minuti, di un'ora o a domani; i timer si mettono in pausa e si modificano. L'avviso dei nuovi promemoria si sceglie nelle impostazioni.
 - **Note** al volo e **numeri rapidi** da chiamare.
 - **Risposte:** `18% di 240`, `5 miglia in km`, `quanti giorni a Pasqua`.
 - **Comandi:** torcia, indicazioni, ricerca sul web, `testa o croce`, `2 dadi`, `numero da 1 a 100`, `scegli tra pizza, sushi o pasta`. I più usati sono pronti da toccare in **Chiedi a Pip**; mentre scrivi, Pip suggerisce gli altri. Il risultato appare sempre in una scheda in cima al pannello.
@@ -125,9 +125,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.29:
+SHA-256 di `Pip.apk` 0.30:
 
-    e56ae1b6e4ad24d8e6afe446f55c0f25863075009782b042845ccf80bfbb8e2d
+    b5d2adef584034be5df581738ca24c85840fd3cbc2bf4244b8fb98615dcf2549
 
 ## Compilare
 
@@ -150,6 +150,7 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Orders` | Comandi per il telefono: volume, musica, messaggi, calendario |
 | `Backup` | Salvataggio e ripristino dei dati |
 | `AppSearch` | Ricerca delle app, tollerante agli errori |
+| `RemindActivity` | Creazione e modifica di promemoria e timer |
 | `Reminders`, `Data`, `Quick`, `Habits` | Dati salvati sul telefono |
 | `PipView`, `Skin`, `Outfit`, `Art` | Disegno e animazioni |
 | `Stage`, `Game`, `Quest`, `LevelMap` | Base comune dei giochi, menu, missioni, mappe dei livelli |
