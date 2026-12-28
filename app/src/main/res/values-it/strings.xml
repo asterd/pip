@@ -3,13 +3,13 @@
     <string name="new_look">Nuovo look: %1$s.</string>
     <string name="start_timer">Avvia timer · %1$s</string>
     <string name="games">Giochi</string>
-    <string name="four_games">Cinque passatempi con Pip</string>
+    <string name="four_games">Cinque giochi con Pip</string>
     <string name="what_to_ask">Cosa puoi chiedere</string>
     <string name="about">Informazioni su Pip</string>
     <string name="close_pip">Chiudi Pip</string>
     <string name="settings">Impostazioni</string>
     <string name="input_hint">Cerca o chiedi qualcosa</string>
-    <string name="voice_stopped">D’accordo.</string>
+    <string name="voice_stopped">Dettatura interrotta.</string>
     <string name="listening">Ti ascolto…</string>
     <string name="purr">Prrr…</string>
     <string name="timer_started">Timer avviato.</string>
@@ -21,7 +21,7 @@
     <string name="note_saved">Nota salvata.</string>
     <string name="heads">Testa</string>
     <string name="tails">Croce</string>
-    <string name="help_intro">Qualche idea per iniziare.</string>
+    <string name="help_intro">Tocca un esempio per provarlo.</string>
     <string name="back_to_menu">Torna al menu</string>
     <string name="stop_listening">Interrompi l’ascolto</string>
     <string name="dictate">Detta</string>
@@ -34,17 +34,17 @@
     <string name="ask_timer">Avvio il timer?</string>
     <string name="ask_long">Per quanto tempo?</string>
     <string name="ask_hour">A che ora?</string>
-    <string name="right_away">Subito.</string>
+    <string name="right_away">Tocca per confermare.</string>
     <string name="ask_remind">Te lo ricordo?</string>
     <string name="ask_remind_too">Vuoi anche un promemoria?</string>
     <string name="ask_when">Quando?</string>
-    <string name="result">Ecco il risultato.</string>
+    <string name="result">Il risultato è qui sotto.</string>
     <string name="ask_note">La salvo tra le note?</string>
-    <string name="lets_play">Giochiamo.</string>
+    <string name="lets_play">A cosa giochiamo?</string>
     <string name="no_results">Nessun risultato. La salvo come nota?</string>
     <string name="found">Trovato.</string>
-    <string name="found_app">Eccola.</string>
-    <string name="found_some">Ecco cosa ho trovato.</string>
+    <string name="found_app">Ho trovato un’app.</string>
+    <string name="found_some">Ho trovato questi.</string>
     <string name="torch_off">Spegni la torcia</string>
     <string name="torch_on">Accendi la torcia</string>
     <string name="habits">Abitudini</string>
@@ -69,7 +69,7 @@
     <string name="recent_apps">App recenti</string>
     <string name="allow_usage">Consenti l’accesso ai dati di utilizzo</string>
     <string name="usual_now">Di solito a quest’ora</string>
-    <string name="apps_empty">Qui troverai le app che apri.</string>
+    <string name="apps_empty">Qui compaiono le app che usi.</string>
     <string name="quick">Numeri rapidi</string>
     <string name="edit">Modifica</string>
     <string name="add_quick">Aggiungi un contatto</string>
@@ -102,8 +102,8 @@
     <string name="about_why">Versione, novità e privacy</string>
     <string name="on_title">Pip è attivo</string>
     <string name="off_title">Ciao, sono Pip</string>
-    <string name="on_text">Tocca Pip, o trascinalo verso l’interno, per aprire il pannello. Tienilo premuto per spostarlo: al bordo fa capolino, altrove si vede intero.</string>
-    <string name="off_text">App, note, promemoria e calcoli a portata di dito. Provalo subito, o concedi i permessi per tenerlo sul bordo dello schermo.</string>
+    <string name="on_text">Tocca Pip per aprire il pannello. Tienilo premuto per spostarlo.</string>
+    <string name="off_text">Cerca app, prende note, imposta timer e promemoria. Per tenerlo sul bordo dello schermo servono i permessi qui sotto.</string>
     <string name="turn_off_pip">Disattiva Pip</string>
     <string name="turn_on_pip">Attiva Pip</string>
     <string name="try_pip">Prova Pip</string>
@@ -122,7 +122,7 @@
     <string name="dictation_why">Usa il servizio vocale del telefono</string>
     <string name="revoke">Revoca</string>
     <string name="thoughts_title">Messaggi di Pip</string>
-    <string name="thoughts_why">Un pensiero ogni uno o due giorni</string>
+    <string name="thoughts_why">Un saluto ogni uno o due giorni</string>
     <string name="off_m">Disattivati</string>
     <string name="turn_off">Spegni</string>
     <string name="turn_on">Accendi</string>
@@ -167,13 +167,13 @@
     <string name="rang">Ha suonato per un minuto</string>
     <string name="snooze">Posticipa 10 min</string>
     <string name="peak">Più attività tra le %1$s e le %2$s.</string>
-    <string name="habits_intro">Servono a suggerire l’app giusta al momento giusto. I dati restano su questo telefono.</string>
+    <string name="habits_intro">Pip suggerisce le app in base all’ora. I dati restano su questo telefono.</string>
     <string name="most_used">Più usate, ultimi 7 giorni</string>
     <string name="few_data">Non ci sono ancora abbastanza dati.</string>
     <string name="need_usage">Attiva l’accesso ai dati di utilizzo nelle impostazioni di Pip.</string>
     <string name="rhythm">Durante la giornata</string>
     <string name="rhythm_few">Servono ancora alcuni giorni di utilizzo.</string>
-    <string name="calls_why">Con il registro chiamate, Pip mette in evidenza chi senti più spesso. Il registro non viene copiato e resta sul telefono.</string>
+    <string name="calls_why">Con il registro chiamate, Pip mostra per primi i contatti che senti di più. Il registro non viene copiato e resta sul telefono.</string>
     <string name="calls_allow">Consenti accesso al registro</string>
     <string name="calls_few">Poche chiamate negli ultimi 60 giorni.</string>
     <string name="your_data">I tuoi dati</string>
@@ -211,9 +211,9 @@
     <string name="g_catch">Acchiappa le fragole</string>
     <string name="g_catch_how">Prendi la frutta, evita i peperoncini</string>
     <string name="g_puff">Pioggia di coccole</string>
-    <string name="g_puff_how">Fai pace con i batuffoli imbronciati</string>
+    <string name="g_puff_how">Lancia cuori ai batuffoli imbronciati</string>
     <string name="g_land">Paese Morbido</string>
-    <string name="g_land_how">Corri, salta, arriva al cuore</string>
+    <string name="g_land_how">Corri e salta fino al cuore</string>
     <string name="g_munch">Fame di numeri</string>
     <string name="g_munch_how">Unisci i numeri, trova la somma</string>
     <string name="best">Record: %1$d</string>
@@ -237,7 +237,7 @@
     <string name="boss">Arriva il Nuvolone</string>
     <string name="wave_reached">Hai raggiunto l’ondata %1$d.</string>
     <string name="wave_best">Ondata %1$d. Record: %2$d</string>
-    <string name="puff_1">I batuffoli sono di cattivo umore.</string>
+    <string name="puff_1">Lancia cuori ai batuffoli imbronciati.</string>
     <string name="puff_2">Trascina Pip: i cuori partono da soli.</string>
     <string name="puff_3">Evita le lacrime.</string>
     <string name="land_mint">Prato di Menta</string>
@@ -255,14 +255,14 @@
     <string name="land_again">Tocca per riprovare il livello</string>
     <string name="land_level">Livello %1$d: %2$s</string>
     <string name="land_tip">Salta sui batuffoli, non sui ricci.</string>
-    <string name="hello_hungry">Ho una certa fame: batteria al %1$d%%.</string>
-    <string name="hello_asleep">Zzz… Dimmi pure.</string>
-    <string name="hello_charging">Uno spuntino di corrente. Dimmi.</string>
+    <string name="hello_hungry">Batteria al %1$d%%. Mettimi in carica?</string>
+    <string name="hello_asleep">Zzz… Cosa ti serve?</string>
+    <string name="hello_charging">In carica. Cosa ti serve?</string>
     <string name="hello_morning">Buongiorno. Cosa ti serve?</string>
     <string name="hello_day">Ciao. Cosa ti serve?</string>
     <string name="hello_evening">Buonasera. Cosa ti serve?</string>
     <string name="hello_feast">%1$s Cosa ti serve?</string>
-    <string name="about_tag">Un piccolo compagno per le cose di ogni giorno.</string>
+    <string name="about_tag">Assistente per app, note, timer e promemoria.</string>
     <string name="version">Versione</string>
     <string name="version_x">%1$s (build %2$d)</string>
     <string name="developer_title">Sviluppatore</string>
@@ -276,12 +276,12 @@
     <string name="licenses_text">Kotlin Standard Library\n© JetBrains s.r.o. e collaboratori\nApache License 2.0 · apache.org/licenses/LICENSE-2.0</string>
     <string name="m_cd">Unisci i numeri vicini fino alla somma chiesta da Pip</string>
     <string name="m_classic">Classica</string>
-    <string name="m_classic_how">Un minuto, e ogni piatto ne regala un po’</string>
+    <string name="m_classic_how">Un minuto. Ogni piatto aggiunge tempo</string>
     <string name="m_daily">Sfida del giorno</string>
     <string name="m_daily_how">Quindici piatti, una partita al giorno</string>
     <string name="m_daily_done">%1$d punti oggi. Tocca per condividere</string>
     <string name="m_calm">Senza fretta</string>
-    <string name="m_calm_how">Niente tempo, riprendi quando vuoi</string>
+    <string name="m_calm_how">Senza limite di tempo. Si salva da sola</string>
     <string name="m_calm_saved">Livello %1$d, %2$d punti. Riprendi</string>
     <string name="m_restart">Ricomincia da capo</string>
     <string name="m_streak">Serie di %1$d giorni</string>
@@ -323,7 +323,7 @@
     <string name="m_path">Percorso più lungo: %1$d</string>
     <string name="m_goal">Traguardo: %1$s</string>
     <string name="m_daily_end">Sfida completata</string>
-    <string name="m_tomorrow">Domani ce n’è un’altra.</string>
+    <string name="m_tomorrow">Domani ne trovi una nuova.</string>
     <string name="tap_back">Tocca per tornare al menu</string>
     <string name="g1">Primo boccone</string>
     <string name="g1_how">Servi un piatto</string>
@@ -353,32 +353,32 @@
     <plurals name="dishes"><item quantity="one">%d piatto</item><item quantity="many">%d piatti</item><item quantity="other">%d piatti</item></plurals>
     <string-array name="cuddles">
         <item>Hihi.</item>
-        <item>Ancora.</item>
-        <item>Proprio lì.</item>
-        <item>Potrei abituarmici.</item>
+        <item>Ancora!</item>
+        <item>Che bello.</item>
+        <item>Mi fai il solletico.</item>
     </string-array>
     <string-array name="news">
-        <item>Le risposte hanno sempre una scheda loro, in cima al pannello</item>
-        <item>Moneta e dado si lanciano davvero, e puoi rilanciarli con un tocco</item>
-        <item>Comandi pronti da toccare e suggerimenti mentre scrivi</item>
+        <item>L’icona e il doppio tocco sul retro aprono il pannello</item>
+        <item>Pip può diventare l’assistente del telefono, dalle impostazioni</item>
+        <item>Testi più chiari in tutta l’app</item>
     </string-array>
     <string-array name="thoughts">
-        <item>Passavo solo per un saluto.</item>
-        <item>Un bicchiere d’acqua? Ti aspetto qui.</item>
-        <item>Oggi mi sembri in forma.</item>
-        <item>Un respiro lungo. Ecco, così.</item>
-        <item>Se la giornata è storta, domani la raddrizziamo.</item>
-        <item>Un abbraccio piccolo, ma fatto bene.</item>
-        <item>Hai già fatto tanto, sai?</item>
-        <item>Due minuti di pausa. Offro io.</item>
-        <item>Si sta bene qui con te.</item>
-        <item>Su con la schiena. Perfetto.</item>
-        <item>Pensavo a una fragola. Poi a te.</item>
-        <item>Una cosa alla volta.</item>
-        <item>Se serve, sono qui sul bordo.</item>
-        <item>Ti voglio bene. Fine del messaggio.</item>
-        <item>Le notifiche possono aspettare. Tu no.</item>
-        <item>Bella giornata per una buona notizia.</item>
+        <item>Ciao! Come va?</item>
+        <item>Hai bevuto un po’ d’acqua oggi?</item>
+        <item>Ti va una pausa?</item>
+        <item>Un abbraccio!</item>
+        <item>Se ti annoi, facciamo una partita.</item>
+        <item>Ti voglio bene.</item>
+        <item>Raddrizza la schiena!</item>
+        <item>Sgranchisciti un po’ le gambe.</item>
+        <item>Devi ricordarti qualcosa? Ci penso io.</item>
+        <item>Riposa gli occhi un minuto.</item>
+        <item>Ho voglia di fragole.</item>
+        <item>Spero che oggi vada bene.</item>
+        <item>Oggi mi fai una carezza?</item>
+        <item>Passo solo a salutarti.</item>
+        <item>Mi mancavi.</item>
+        <item>Se ti serve qualcosa, toccami.</item>
     </string-array>
     <string-array name="help">
         <item>timer 10 min|Timer, anche «timer pasta 8»</item>
@@ -427,7 +427,7 @@
     <string name="sling_2">In volo tocca: ogni tiro ha un potere.</string>
     <string name="sling_3">Il tiro dopo parte da dove atterra.</string>
     <string name="sling_learn_1">Trascina verso il basso, poi lascia</string>
-    <string name="sling_learn_3">Dove atterri è da dove riparti</string>
+    <string name="sling_learn_3">Riparti dal punto in cui atterri</string>
     <string name="sling_look">Trascina in alto per guardarti intorno</string>
     <string name="sling_now">Tocca ora!</string>
     <string name="sling_puff">In volo tocca: Pip si gonfia</string>
@@ -440,7 +440,7 @@
     <string name="sling_clear">Tutti liberi!</string>
     <string name="sling_lost">Ci siamo quasi</string>
     <string name="sling_left">Batuffoli da liberare: %1$d</string>
-    <string name="sling_perfect">Meglio di così non si può</string>
+    <string name="sling_perfect">Punteggio pieno</string>
     <string name="sling_reached">Sei arrivato al castello %1$d.</string>
     <string name="sling_best">Castello %1$d. Record: %2$d</string>
     <string name="sling_next">Avanti</string>
@@ -461,11 +461,11 @@
     <string name="cool">Niente bruciore</string>
     <string name="phew">Per un pelo +2</string>
     <string name="feast">Festa di fragole!</string>
-    <string name="catch_3">Venti prese di fila fanno festa.</string>
+    <string name="catch_3">Con venti prese di fila parte la festa.</string>
     <string name="big_hug">Abbraccione!</string>
     <string name="hug_ready">Tocca per l’abbraccione</string>
     <string name="fixed_notif">Notifica «Pip è attivo»</string>
-    <string name="fixed_notif_why">Android la richiede, ma puoi nasconderla: spegni l’interruttore nella schermata che si apre. Pip resta attivo</string>
+    <string name="fixed_notif_why">Android la richiede. Per nasconderla, spegni l’interruttore nella schermata che si apre</string>
     <string name="fixed_notif_off">Nascosta. Pip resta attivo</string>
     <string name="show">Mostra</string>
     <string name="hide">Nascondi</string>
@@ -482,7 +482,7 @@
     <string name="copied_link">Hai copiato un link</string>
     <string name="copied_mail">Hai copiato un’email</string>
     <string name="copied_text">Hai copiato un testo</string>
-    <string name="copied_use">Tocca per vedere cosa puoi farne</string>
+    <string name="copied_use">Tocca per usarlo</string>
     <string name="clip_ask">Cosa vuoi farne?</string>
     <string name="clip_call">Chiama</string>
     <string name="clip_chat">Scrivi su WhatsApp</string>
@@ -504,11 +504,11 @@
     <string name="volume">Volume</string>
     <string name="timer">Timer</string>
     <string name="scene_aurora">Aurora</string>
-    <string name="scene_aurora_how">Tende di luce sul lago</string>
+    <string name="scene_aurora_how">Aurora boreale sopra un lago</string>
     <string name="scene_galaxy">Galassia</string>
-    <string name="scene_galaxy_how">Una spirale che gira piano</string>
+    <string name="scene_galaxy_how">Una spirale che ruota lentamente</string>
     <string name="scene_hills">Colline</string>
-    <string name="scene_hills_how">Seguono l’ora: alba, giorno, tramonto e notte</string>
+    <string name="scene_hills_how">Cambiano con l’ora: alba, giorno, tramonto e notte</string>
     <string name="scene_deep">Abisso</string>
     <string name="scene_deep_how">Meduse, raggi e bollicine</string>
     <string name="scene_silk">Seta</string>
@@ -561,7 +561,7 @@
     <string name="alarm_set">Sveglia impostata</string>
     <string name="reminder_set">Promemoria impostato</string>
     <string name="ask_pip">Chiedi a Pip</string>
-    <string name="go_on">Dimmi il resto.</string>
+    <string name="go_on">Completa la frase.</string>
     <string name="need_remind">Cosa devo ricordarti?|Per esempio: domani alle 9 di chiamare Anna</string>
     <string name="need_note">Cosa scrivo?|Per esempio: comprare il latte</string>
     <string name="need_choice">Tra cosa scelgo?|Per esempio: pizza, sushi o pasta</string>
@@ -579,4 +579,11 @@
         <item>Numero|numero da 1 a 100</item>
     </string-array>
     <string name="undo">Annulla</string>
+    <string name="assistant">Assistente del telefono</string>
+    <string name="assistant_why">Apre Pip con il gesto o il tasto dell’assistente. Nella schermata scegli Pip come app assistente</string>
+    <string name="assistant_on">Pip si apre con il gesto o il tasto dell’assistente</string>
+    <string name="assistant_set">Imposta</string>
+    <string name="icon_opens">Icona e doppio tocco</string>
+    <string name="icon_panel">Aprono il pannello</string>
+    <string name="icon_settings">Aprono le impostazioni</string>
 </resources>

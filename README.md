@@ -1,8 +1,8 @@
 # Pip
 
-Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocchi e ti trova app, prende note, imposta timer e promemoria, fa calcoli. E quando ti annoi, gioca con te.
+Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, fai calcoli. Include cinque giochi.
 
-**[Scarica Pip 0.25](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.26](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -11,13 +11,13 @@ Un piccolo assistente animato per Android. Sta sul bordo dello schermo: lo tocch
 ![Il pannello di Pip: alzato con comandi e tutte le app, le lettere sotto al pollice, cosa fare di un testo copiato, un promemoria](docs/pannello.png)
 
 - **App:** le recenti e quelle che usi di solito a quell'ora. La ricerca accetta pezzi di nome, iniziali ed errori di battitura.
-- **Un gesto, un'app:** scorri le lettere in basso, sali sull'app e lascia. Trascina il pannello in su per i comandi rapidi e tutte le app; tieni premuta un'app per fissarla in cima.
+- **Lettere:** scorri le lettere in basso, sali sull'app e lascia. Trascina il pannello in su per i comandi rapidi e tutte le app; tieni premuta un'app per fissarla in cima.
 - **Testi copiati o condivisi:** Pip propone di chiamare, scrivere su WhatsApp senza salvare il contatto, aprire la mappa, ricordartelo. Legge gli appunti solo quando tocchi la riga.
 - **Promemoria, timer e sveglie:** scrivi o detta `ricordami domani alle 9 di chiamare Anna` oppure `timer pasta 8`.
 - **Note** al volo e **numeri rapidi** da chiamare.
 - **Risposte:** `18% di 240`, `5 miglia in km`, `quanti giorni a Pasqua`.
 - **Comandi:** torcia, indicazioni, ricerca sul web, `testa o croce`, `2 dadi`, `numero da 1 a 100`, `scegli tra pizza, sushi o pasta`. I più usati sono pronti da toccare in **Chiedi a Pip**; mentre scrivi, Pip suggerisce gli altri. Il risultato appare sempre in una scheda in cima al pannello.
-- **Carattere:** quattro aspetti, accessori per le feste, fa le fusa se lo accarezzi.
+- **Personalizzazione:** quattro aspetti, quattro icone, accessori per le feste.
 
 ### Sfondi
 
@@ -36,7 +36,7 @@ La galleria si apre dalle impostazioni o scrivendo `sfondi`. Per togliere uno sf
 
 ### Movimento
 
-Ogni cosa si abbassa appena la tocchi. Il pannello eredita la velocità del dito e si può fermare o invertire a metà strada; quando cambia contenuto, il bordo lo segue senza saltare. Mentre scrivi i risultati compaiono subito, senza animazioni. Con *Rimuovi animazioni* attivo in Android, tutto cambia all'istante.
+Il pannello segue il dito e si può fermare o invertire a metà strada. Con *Rimuovi animazioni* attivo in Android, le animazioni sono disattivate.
 
 Le regole vengono dallo studio di guide aperte sul design delle interfacce: [emilkowalski/skills](https://github.com/emilkowalski/skills), [tactile-design](https://github.com/kosta4a/tactile-design), [genjutsu](https://github.com/AThevon/genjutsu), [impeccable](https://github.com/pbakaus/impeccable), [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) e [anti-slop](https://github.com/miqdadbadjuber/anti-slop). Nessun loro codice è incluso.
 
@@ -47,7 +47,7 @@ Le regole vengono dallo studio di guide aperte sul design delle interfacce: [emi
 - ***Lancia Pip*:** in 3D, con la fionda contro 24 castelli in quattro mondi, più una modalità senza fine. Ogni tiro ha un potere, i biscotti si spezzano, il popcorn esplode, e il tiro dopo parte dal lato in cui Pip è atterrato.
 - ***Fame di numeri*:** unisci i batuffoli per fare il numero che Pip ha voglia di mangiare. C'è anche la sfida del giorno.
 - ***Paese Morbido*:** corri e salta fino al cuore, con tre stelle per livello.
-- ***Pioggia di coccole*:** fai pace con i batuffoli imbronciati, a cuori e abbraccioni.
+- ***Pioggia di coccole*:** lancia cuori ai batuffoli imbronciati.
 - ***Acchiappa le fragole*:** prendi la frutta, evita i peperoncini.
 
 <sub>Schermate generate dai test con dati inventati: sul telefono compaiono le icone vere delle app.</sub>
@@ -91,6 +91,11 @@ Vedi anche la [guida di Google](https://support.google.com/android/answer/126239
 
 Poi tocca **Attiva Pip**. Senza permessi puoi comunque provarlo con **Prova Pip** o dal riquadro nelle impostazioni rapide.
 
+### 4. Apri Pip con un gesto
+
+- **Icona o doppio tocco sul retro:** dopo aver attivato Pip aprono il pannello. Per tornare alle impostazioni usa *Icona e doppio tocco* nelle impostazioni di Pip.
+- **Assistente del telefono:** in Pip tocca **Imposta** accanto a *Assistente del telefono* e scegli Pip. Si apre scorrendo in diagonale da un angolo in basso o, con i tre pulsanti, tenendo premuto quello centrale. Sostituisce l'assistente attuale; per tornare indietro riselezionalo nella stessa schermata.
+
 ### Aggiornare
 
 Scarica la nuova versione e installala sopra quella vecchia: note e promemoria restano. **Non disinstallare Pip prima**, perché li cancelleresti.
@@ -112,9 +117,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.25:
+SHA-256 di `Pip.apk` 0.26:
 
-    2e20cf307b84f781aa9b1a1866b1f3944c36acad69e01ec9759b6c28469822f6
+    f50fd9f9675eb7cbd950cc6b2a46d3055829c91dd4ddf189de0a9ab6a97ffdfe
 
 ## Compilare
 

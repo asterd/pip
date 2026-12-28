@@ -171,6 +171,9 @@ class SettingsActivity : Activity() {
         step(tr(R.string.perm_contacts), tr(R.string.perm_contacts_why), checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
         }
+        val chief = getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT)
+        step(tr(R.string.assistant), tr(if (chief) R.string.assistant_on else R.string.assistant_why), false, tr(if (chief) R.string.bg_change else R.string.assistant_set)) { assistant() }
+        if (on) OpenActivity.wanted(this).let { now -> step(tr(R.string.icon_opens), tr(if (now) R.string.icon_panel else R.string.icon_settings), false, tr(R.string.bg_change)) { OpenActivity.want(this, !now); render() } }
         if (Build.VERSION.SDK_INT >= 33) step(tr(R.string.tile), tr(R.string.tile_why), prefs.getBoolean("tile", false), tr(R.string.add)) {
             getSystemService(StatusBarManager::class.java).requestAddTileService(ComponentName(this, PipTile::class.java), "Pip",
                 Icon.createWithResource(this, R.drawable.ic_stat), mainExecutor) { r ->
@@ -241,6 +244,12 @@ class SettingsActivity : Activity() {
         for (s in m.screens) try { startActivity(Intent().setComponent(ComponentName.unflattenFromString(s))); return } catch (e: RuntimeException) { android.util.Log.i("Pip", "Schermata assente: $s") }
         try { startActivity(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); return } catch (e: RuntimeException) { android.util.Log.i("Pip", "Pagina Batteria assente") }
         go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
+    }
+
+    /** Android non lascia chiedere questo ruolo con una finestra: si apre la schermata dove sceglierlo. */
+    private fun assistant() {
+        for (a in listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) try { startActivity(Intent(a)); return } catch (e: RuntimeException) { android.util.Log.i("Pip", "Schermata assente: $a") }
+        go(Intent(Settings.ACTION_SETTINGS))
     }
 
     /** Alcuni produttori tolgono o bloccano certe schermate: si prova quella generale, e se manca si resta qui. */
