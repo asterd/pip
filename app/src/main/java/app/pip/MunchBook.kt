@@ -36,6 +36,13 @@ class MunchBook(c: Context) {
     var learned get() = prefs.getBoolean("learned", false); set(v) = prefs.edit().putBoolean("learned", v).apply()
     var saved: String? get() = prefs.getString("saved", null); set(v) = prefs.edit().putString("saved", v).apply()
 
+    /** Stelline dei rompicapo, una cifra ciascuno. Se ne può saltare uno, non due. */
+    private fun plates() = (prefs.getString("puzzleStars", null) ?: "").padEnd(Puzzle.COUNT, '0')
+    fun plate(n: Int) = plates()[n - 1].digitToIntOrNull()?.coerceIn(0, 3) ?: 0
+    val solved get() = (1..Puzzle.COUNT).count { plate(it) > 0 }
+    fun open(n: Int) = n <= 2 || plate(n) > 0 || plate(n - 1) > 0 || plate(n - 2) > 0
+    fun solve(n: Int, stars: Int) { if (stars > plate(n)) prefs.edit().putString("puzzleStars", plates().replaceRange(n - 1, n, "$stars")).apply() }
+
     fun started() = put("games", games + 1)
     fun bite(m: Munch, meal: Munch.Meal): List<Goal> {
         put("dishes", dishes + 1); put("longest", maxOf(longest, m.longest)); put("combo", maxOf(combo, m.combo)); put("level", maxOf(level, m.level))
@@ -57,7 +64,7 @@ class MunchBook(c: Context) {
 
 /** Prima schermata di "Fame di numeri": modalità, statistiche e traguardi. */
 @SuppressLint("ViewConstructor")
-class MunchHome(ctx: Context, private val play: (Munch.Mode) -> Unit) : ScrollView(ctx) {
+class MunchHome(ctx: Context, private val puzzles: () -> Unit = {}, private val play: (Munch.Mode) -> Unit) : ScrollView(ctx) {
     private val p = Palette.app(ctx); private val book = MunchBook(ctx); private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT; private val match = ViewGroup.LayoutParams.MATCH_PARENT
     private val column = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; pad(20, 24) }
     init {
@@ -91,6 +98,7 @@ class MunchHome(ctx: Context, private val play: (Munch.Mode) -> Unit) : ScrollVi
         column.addView(context.label(tr(R.string.g_munch_how), 15f, p.muted), space(8))
         column.addView(android.view.View(context), LinearLayout.LayoutParams(1, context.dp(10)))
         card(tr(R.string.m_classic), tr(R.string.m_classic_how), if (best > 0) "$best" else null, true) { play(Munch.Mode.CLASSIC) }
+        card(tr(R.string.z_title), tr(R.string.z_how), tr(R.string.z_solved, book.solved, Puzzle.COUNT), false) { puzzles() }
         val streak = book.streak(today)
         if (book.played(today)) card(tr(R.string.m_daily), tr(R.string.m_daily_done, book.dayScore) + if (streak > 1) "\n" + tr(R.string.m_streak, streak) else "", null, false) { share() }
         else card(tr(R.string.m_daily), if (streak > 1) tr(R.string.m_streak, streak) else tr(R.string.m_daily_how), null, false) { play(Munch.Mode.DAILY) }

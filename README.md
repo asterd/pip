@@ -2,7 +2,7 @@
 
 Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, fai calcoli. Include cinque giochi.
 
-**[Scarica Pip 0.27](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,8 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.28](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,8 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -43,13 +43,15 @@ Le regole vengono dallo studio di guide aperte sul design delle interfacce: [emi
 
 ### Cinque giochi
 
-![Lancia Pip, il menu dei giochi, Fame di numeri, Paese Morbido e Pioggia di coccole](docs/giochi.png)
+![Acchiappa le fragole con la pila in testa, la scelta di un potenziamento, un capo di Pioggia di coccole, la mappa di Paese Morbido, un rompicapo, una sfida di Lancia Pip](docs/giochi.png)
 
-- ***Lancia Pip*:** in 3D, con la fionda contro 24 castelli in quattro mondi, più una modalità senza fine. Ogni tiro ha un potere, i biscotti si spezzano, il popcorn esplode, e il tiro dopo parte dal lato in cui Pip è atterrato.
-- ***Fame di numeri*:** unisci i batuffoli per fare il numero che Pip ha voglia di mangiare. C'è anche la sfida del giorno.
-- ***Paese Morbido*:** corri e salta fino al cuore, con tre stelle per livello.
-- ***Pioggia di coccole*:** lancia cuori ai batuffoli imbronciati.
-- ***Acchiappa le fragole*:** prendi la frutta, evita i peperoncini.
+- ***Lancia Pip*:** in 3D, con la fionda contro 24 castelli. Ogni tiro ha un potere e l'ordine lo scegli tu. Con tre stelle si apre la sfida: castello ruotato, gusci e una corona da vincere. C'è anche la modalità senza fine.
+- ***Fame di numeri*:** unisci i batuffoli per fare la somma richiesta. A tempo, senza fretta, nella sfida del giorno, o nei 48 rompicapo in cui non deve avanzare nulla.
+- ***Paese Morbido*:** quattro mondi, 32 livelli, poi si prosegue senza fine. Doppio salto, una meccanica nuova per mondo, tre medaglie nascoste per livello, tempi da battere.
+- ***Pioggia di coccole*:** ondate disegnate a mano, nemici che si tuffano, mirano o si riparano, tre capi. Sfiorare le lacrime carica l'abbraccione.
+- ***Acchiappa le fragole*:** impila la frutta in testa e portala nel cesto. Più la pila è alta, più rende e più è facile perderla. Ogni giorno c'è una quota.
+
+In *Fragole* e *Coccole* fra un turno e l'altro scegli un potenziamento, e le missioni ne sbloccano di nuovi.
 
 <sub>Schermate generate dai test con dati inventati: sul telefono compaiono le icone vere delle app.</sub>
 
@@ -122,9 +124,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.27:
+SHA-256 di `Pip.apk` 0.28:
 
-    29dc08f8abf5e81637578c127516f661502951628316b034df7cb6c78be7ba17
+    20f075ec6bd1a4a24fba9a0d756fd371a4124264d7c41d390ee20caa387ed2b0
 
 ## Compilare
 
@@ -149,8 +151,8 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `AppSearch` | Ricerca delle app, tollerante agli errori |
 | `Reminders`, `Data`, `Quick`, `Habits` | Dati salvati sul telefono |
 | `PipView`, `Skin`, `Outfit`, `Art` | Disegno e animazioni |
-| `Stage`, `Game` | Base comune dei giochi, menu |
-| `Sling*`, `Munch*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
+| `Stage`, `Game`, `Quest`, `LevelMap` | Base comune dei giochi, menu, missioni, mappe dei livelli |
+| `Sling*`, `Munch*`, `Puzzle*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
 | `Castles` | I 24 castelli, costruiti a mano |
 | `Reach`, `Clip` | Lettere sotto al pollice; cosa fare di un testo copiato |
 | `Motion` | Molle, risposta al tocco, comparsa delle schermate |

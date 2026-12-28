@@ -142,7 +142,7 @@ class MunchView(ctx: Context, private val mode: Munch.Mode = Munch.Mode.CLASSIC,
         }
     }
 
-    private fun tone(b: Munch.Ball) = when (b.kind) { Munch.Kind.NUM -> (b.n - 1) / 3; Munch.Kind.LESS -> 3; else -> 5 }
+    private fun tone(b: Munch.Ball) = b.tone
 
     override fun world(c: Canvas) {
         val w = width.toFloat(); val f = art.fill
@@ -179,13 +179,7 @@ class MunchView(ctx: Context, private val mode: Munch.Mode = Munch.Mode.CLASSIC,
         art.fill.color = 0x55FFFFFF; c.drawCircle(x, y, cell * .34f, art.fill); art.fill.color = ACCENT; c.drawCircle(x, y, cell * .17f, art.fill)
     }
 
-    private fun ball(c: Canvas, b: Munch.Ball, r: Float) {
-        val h = (r * 1.3f).toInt(); c.drawBitmap(coats[tone(b)], null, android.graphics.Rect(-h, -h, h, h), smooth)
-        if (b.kind == Munch.Kind.STAR) { art.star(c, r * .5f); return }
-        val s = when (b.kind) { Munch.Kind.LESS -> "−${b.n}"; Munch.Kind.TWICE -> "×2"; else -> "${b.n}" }
-        art.fill.color = 0x8CFFFFFF.toInt(); c.drawCircle(0f, 0f, r * .62f, art.fill)
-        type.color = Art.INK; type.textSize = r * if (s.length > 1) .84f else 1.02f; c.drawText(s, 0f, type.textSize * .36f, type)
-    }
+    private fun ball(c: Canvas, b: Munch.Ball, r: Float) = art.ball(c, coats, b, r, type, smooth)
     private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
 
     override fun hud(c: Canvas) {
@@ -237,4 +231,13 @@ class MunchView(ctx: Context, private val mode: Munch.Mode = Munch.Mode.CLASSIC,
         tr(R.string.m_result, resources.getQuantityString(R.plurals.dishes, game.eaten, game.eaten), game.level), tr(R.string.m_path, game.longest),
         if (mode == Munch.Mode.DAILY) tr(R.string.m_tomorrow) else if (record) tr(R.string.your_best) else tr(R.string.best, best),
         tr(if (mode == Munch.Mode.DAILY) R.string.tap_back else R.string.tap_again))
+}
+
+/** Batuffolo con il suo numero, centrato in (0, 0). */
+internal fun Art.ball(c: Canvas, coats: List<Bitmap>, b: Munch.Ball, r: Float, type: Paint, smooth: Paint) {
+    val h = (r * 1.3f).toInt(); c.drawBitmap(coats[b.tone], null, android.graphics.Rect(-h, -h, h, h), smooth)
+    if (b.kind == Munch.Kind.STAR) { star(c, r * .5f); return }
+    val s = when (b.kind) { Munch.Kind.LESS -> "−${b.n}"; Munch.Kind.TWICE -> "×2"; else -> "${b.n}" }
+    fill.color = 0x8CFFFFFF.toInt(); c.drawCircle(0f, 0f, r * .62f, fill)
+    type.color = Art.INK; type.textSize = r * if (s.length > 1) .84f else 1.02f; c.drawText(s, 0f, type.textSize * .36f, type)
 }

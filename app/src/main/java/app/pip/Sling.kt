@@ -15,6 +15,7 @@ import kotlin.random.Random
  * Regole di "Lancia Pip". Pip vola con la fionda contro un castello per liberare i batuffoli imbronciati.
  * Il tiro dopo parte dal lato in cui è atterrato: così si gira attorno al castello e si sceglie da dove colpirlo.
  * [stage] è il castello da giocare; con 0 si va avanti all'infinito finché ci sono tiri.
+ * Oltre [HARD] è la sfida dello stesso castello: ruotato, con i tiri in ordine inverso e metà dei batuffoli col guscio.
  */
 class Sling(val stage: Int, private val rnd: Random = Random.Default) {
     enum class Event { HIT, BOUNCE, POWER, FREE, SHELL, STAR, SPLASH, BREAK, BOOM, POP, CLEAR, BUILD, OVER }
@@ -35,6 +36,11 @@ class Sling(val stage: Int, private val rnd: Random = Random.Default) {
     var spent = false; private set
     var stars = 0; private set
     val endless get() = stage == 0
+    val hard get() = stage > HARD
+    /** Il castello vero, senza il segno della sfida. */
+    val castle get() = if (hard) stage - HARD else stage
+    /** Si può cambiare l'ordine dei tiri finché non si è lanciato: [i] passa davanti. */
+    fun swap(i: Int): Boolean { if (state != State.AIM || i !in 1 until queue.size) return false; queue.add(0, queue.removeAt(i)); return true }
     val solid = Solid(EDGE, ::hit, ::settleBreaks); val pip = Body(Body.Kind.PIP, 0f, SEAT, 0f, SIZE)
     var angle = 0f; private set
     var far = 8f; private set
@@ -47,9 +53,9 @@ class Sling(val stage: Int, private val rnd: Random = Random.Default) {
 
     private fun next() {
         level++; solid.bodies.clear(); solid.freeze(); angle = 0f; far = 8f; used = 0; star = null
-        val k = if (endless) (if (level <= 4) level * 2 else 1 + rnd.nextInt(Castles.COUNT)) else stage; plan = Castles.plan(k)
-        val spin = if (endless && level > 4) rnd.nextInt(4) * PI.toFloat() / 2 else 0f; plan.make(Castles(solid.bodies, spin)); star = plan.star?.let { floatArrayOf(it[0] * cos(spin) + it[2] * sin(spin), it[1], -it[0] * sin(spin) + it[2] * cos(spin)) }
-        if (endless) repeat(if (level == 1) 5 else 3) { if (queue.size < MAX) queue += Power.entries[if (level < 3) rnd.nextInt(2) else rnd.nextInt(4)] } else { queue.clear(); plan.powers.forEach { queue += when (it) { 'P' -> Power.PUFF; 'T' -> Power.TRIO; 'D' -> Power.DASH; else -> Power.SLAM } } }
+        val k = if (endless) (if (level <= 4) level * 2 else 1 + rnd.nextInt(Castles.COUNT)) else castle; plan = Castles.plan(k)
+        val spin = if (endless && level > 4) rnd.nextInt(4) * PI.toFloat() / 2 else if (hard) PI.toFloat() / 2 else 0f; plan.make(Castles(solid.bodies, spin)); if (hard) fluffs.forEachIndexed { i, b -> if (i % 2 == 0) b.armor = 1 }; star = plan.star?.let { floatArrayOf(it[0] * cos(spin) + it[2] * sin(spin), it[1], -it[0] * sin(spin) + it[2] * cos(spin)) }
+        if (endless) repeat(if (level == 1) 5 else 3) { if (queue.size < MAX) queue += Power.entries[if (level < 3) rnd.nextInt(2) else rnd.nextInt(4)] } else { queue.clear(); (if (hard) plan.powers.reversed() else plan.powers).forEach { queue += when (it) { 'P' -> Power.PUFF; 'T' -> Power.TRIO; 'D' -> Power.DASH; else -> Power.SLAM } } }
         solid.bodies += pip; seat(); state = State.AIM; time = 0f
     }
     private fun seat() { pip.hx = SIZE; pip.weigh(); pip.rest(); pip.x = spotX; pip.y = SEAT; pip.z = spotZ; spent = false; slamming = false; pip.sq.fill(0f) }
@@ -187,7 +193,7 @@ class Sling(val stage: Int, private val rnd: Random = Random.Default) {
         state = State.WALK; time = 0f; pip.rest()
     }
 
-    companion object {
+    companion object { const val HARD = 100;
         const val EDGE = 10.4f; const val SIZE = .5f; const val BIG = 1f; const val SMALL = .38f; const val SEAT = 1.15f; const val PITCH = .62f; const val FLUFF = .42f; const val BLAST = 3.1f; const val MAX = 8
         const val WALK = .8f; const val REST = 2.2f; const val LIMIT = 9f
     }

@@ -127,7 +127,7 @@ class PipService : Service(), PanelHost {
         spot.title = "Pip"
         settle()
         val v = HandleView(this, { open() }) { x, y, done -> drag(x, y, done) }
-        v.side = side
+        v.side = side; if (playing) v.visibility = View.INVISIBLE
         if (!show(v, spot)) return
         handle = v
         showTimer()
@@ -181,6 +181,7 @@ class PipService : Service(), PanelHost {
     private fun live(woken: Boolean = false) { main.removeCallbacks(moment); main.postDelayed(moment, Life.pause(woken)) }
 
     private fun stir() {
+        if (playing) return
         val v = handle ?: return; val hour = java.time.LocalTime.now().hour
         val power = getSystemService(android.os.PowerManager::class.java)
         val level = getSystemService(android.os.BatteryManager::class.java).getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -300,6 +301,8 @@ class PipService : Service(), PanelHost {
         @android.annotation.SuppressLint("StaticFieldLeak") private var current: PipService? = null
         private const val SHAPE = ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or ActivityInfo.CONFIG_DENSITY or ActivityInfo.CONFIG_UI_MODE or
             ActivityInfo.CONFIG_LOCALE or ActivityInfo.CONFIG_FONT_SCALE or ActivityInfo.CONFIG_LAYOUT_DIRECTION
+        /** Durante una partita il mini Pip si fa da parte: coprirebbe il gioco e prenderebbe i tocchi sul bordo. */
+        var playing = false; set(on) { field = on; current?.run { handle?.visibility = if (on) View.INVISIBLE else View.VISIBLE; if (on) dropBubble() } }
         fun heal() { current?.heal() }
         fun timersChanged() { current?.showTimer() }
         fun dismissAlert(id: Int) { current?.run { if (alert?.reminder?.id == id) dropAlert() } }

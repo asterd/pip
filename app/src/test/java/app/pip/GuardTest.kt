@@ -139,4 +139,12 @@ class GuardTest {
         val e = IllegalStateException("testo privato", RuntimeException("altro testo privato"))
         assertFalse("Niente testi dell'utente", "privato" in Guard.describe(e)); assertTrue("GuardTest" in Guard.describe(e)); assertTrue(Guard.report(app).startsWith("Pip 0."))
     }
+
+    /** In partita il mini Pip sparisce, e torna uscendo dal gioco o passando a un'altra app. */
+    @Test fun inPartita() {
+        val c = Robolectric.buildService(PipService::class.java).create().startCommand(0, 1); val s = c.get(); fun seen() = (s.field("handle") as android.view.View).visibility == android.view.View.VISIBLE
+        val g = Robolectric.buildActivity(GameActivity::class.java, Intent().putExtra("game", "PUFF")).setup(); assertFalse(seen()); assertTrue(s.field("handle") != null)
+        g.pause().stop(); assertTrue("Uscendo", seen()); g.restart().resume(); assertFalse("Tornando", seen()); g.pause().stop().destroy(); assertTrue("Chiuso", seen())
+        val m = Robolectric.buildActivity(GameActivity::class.java, Intent().putExtra("game", "SLING")).setup(); assertTrue(seen()); m.pause().stop().destroy(); c.destroy()
+    }
 }

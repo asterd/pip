@@ -51,9 +51,14 @@ object Backup {
         when (v) {
             is Boolean -> putBoolean(k, v); is Long -> putLong(k, v); is Float -> putFloat(k, v)
             is Int -> putInt(k, if (was is Int) maxOf(was, v) else v)
-            is String -> putString(k, if (k.endsWith("Stars") && was is String) best(was, v) else v)
+            is String -> putString(k, if (was !is String) v else if (k.endsWith("Stars")) best(was, v) else if (k.endsWith("Times")) quickest(was, v) else v)
             is Set<*> -> putStringSet(k, (v + (was as? Set<*>).orEmpty()).map { "$it" }.toSet())
         }
     } }.commit()
+    /** Tempi separati da virgole: di ognuno resta il più basso, e 0 vuol dire mai fatto. */
+    private fun quickest(a: String, b: String): String {
+        val (x, y) = listOf(a, b).map { s -> s.split(',').map { it.toIntOrNull() ?: 0 } }
+        return List(maxOf(x.size, y.size)) { i -> listOf(x.getOrElse(i) { 0 }, y.getOrElse(i) { 0 }).filter { it > 0 }.minOrNull() ?: 0 }.joinToString(",")
+    }
     private fun best(a: String, b: String) = String(CharArray(maxOf(a.length, b.length)) { i -> maxOf(a.getOrElse(i) { '0' }, b.getOrElse(i) { '0' }) })
 }

@@ -43,7 +43,7 @@ class SlingView(ctx: Context, private var stage: Int, private val quit: () -> Un
     private class Chip(var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val r: Float, val color: Int, val kind: Int, val life: Float, var age: Float = 0f)
 
     private var game = Sling(stage); private val book = SlingBook(ctx)
-    private val look get() = looks[(if (game.endless) game.level - 1 else (stage - 1) / Castles.WORLD) % looks.size]
+    private val look get() = looks[(if (game.endless) game.level - 1 else (game.castle - 1) / Castles.WORLD) % looks.size]
     override val text = 0xFF3A2350.toInt()
     override val score get() = game.score
     override val lives = -1
@@ -81,7 +81,8 @@ class SlingView(ctx: Context, private var stage: Int, private val quit: () -> Un
 
     override fun touch(e: MotionEvent) {
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> if (game.state == Sling.State.AIM) { px = e.x; py = e.y; pull = 0f; cocked = false; looking = e.y < height * .5f; held = !looking } else if (game.act()) { known = known or (1 shl game.power.ordinal); prefs.edit().putInt("slingKnown", known).apply() }
+            // Toccando un tiro in fila, passa sulla fionda.
+            MotionEvent.ACTION_DOWN -> if (game.state == Sling.State.AIM && e.y < safeTop + context.dp(62f) && slot(e.x).let { it > 0 && game.swap(it) }) { held = false; looking = false; chime?.link(3); buzz(HapticFeedbackConstants.CLOCK_TICK) } else if (game.state == Sling.State.AIM) { px = e.x; py = e.y; pull = 0f; cocked = false; looking = e.y < height * .5f; held = !looking } else if (game.act()) { known = known or (1 shl game.power.ordinal); prefs.edit().putInt("slingKnown", known).apply() }
             MotionEvent.ACTION_MOVE -> if (looking) peek = (-(e.x - px) / width * 3.4f).coerceIn(-3f, 3f) else if (held) {
                 pull = ((e.y - py) / (height * .27f)).coerceIn(0f, 1f); yaw = (-(e.x - px) / width * 1.5f).coerceIn(-.9f, .9f)
                 if (pull > MIN != cocked) { cocked = !cocked; buzz(HapticFeedbackConstants.CLOCK_TICK) }
@@ -90,6 +91,8 @@ class SlingView(ctx: Context, private var stage: Int, private val quit: () -> Un
             MotionEvent.ACTION_CANCEL -> { held = false; looking = false; peek = 0f; pull = 0f }
         }
     }
+    /** Quale tiro della fila sta sotto al dito. */
+    private fun slot(x: Float): Int { val k = x - context.dp(30f); return if (k < context.dp(18f)) 0 else (1 + ((k - context.dp(19f)) / context.dp(24f)).toInt()).takeIf { it < min(4, game.queue.size) } ?: 0 }
     private fun force() = ((pull - MIN) / (1 - MIN)).coerceIn(0f, 1f)
 
     // ---- Tempo ----
@@ -135,6 +138,7 @@ class SlingView(ctx: Context, private var stage: Int, private val quit: () -> Un
     }
     /** I tasti di fine castello; le stelle si salvano qui, e solo se migliorano. */
     private fun ending() { if (game.state != Sling.State.WON) { offer(main, R.string.sling_again) { go() }; offer(side, R.string.sling_map) { quit() }; return }
+        if (game.hard) { book.crown(game.castle); offer(main, R.string.sling_map) { quit() }; offer(side, R.string.sling_again) { go() }; return }
         book.earn(stage, game.stars); if (stage < Castles.COUNT) offer(main, R.string.sling_next) { go(stage + 1) } else offer(main, R.string.sling_map) { quit() }; offer(side, R.string.sling_again) { go() } }
 
     // ---- Cinepresa e prospettiva ----
@@ -436,23 +440,24 @@ class SlingView(ctx: Context, private var stage: Int, private val quit: () -> Un
         var x = context.dp(30f); game.queue.take(4).forEachIndexed { i, p -> val r = context.dp(if (i == 0 && ready) 15f + sin(clock * 4) * .6f else 9.5f); badge(c, p, x, y, r); x += context.dp(if (i == 0 && ready) 31f else 24f) }
         type.color = text; if (game.queue.size > 4) { type.textSize = context.dp(15f); c.drawText("+${game.queue.size - 4}", x + context.dp(2f), y + context.dp(5f), type) }
         val left = game.fluffs; val q = min(context.dp(10f), w * .8f / max(1, left.size) / 2.5f); left.forEachIndexed { i, b -> c.save(); c.translate(w / 2 + (i - (left.size - 1) / 2f) * q * 2.5f, safeTop + context.dp(68f)); art.fluff(c, coats[b.tone % 3], q, 0f, 0f, false); c.restore() }
-        if (intro < 2.2f) { type.textSize = context.dp(26f); type.alpha = (255 * min(1f, (2.2f - intro) * 2)).toInt(); c.drawText(tr(R.string.sling_castle, if (game.endless) game.level else stage), w / 2, safeTop + context.dp(118f), type); type.alpha = 255 }
+        if (intro < 2.2f) { type.textSize = context.dp(26f); type.alpha = (255 * min(1f, (2.2f - intro) * 2)).toInt(); c.drawText(tr(if (game.hard) R.string.sling_hard else R.string.sling_castle, if (game.endless) game.level else game.castle), w / 2, safeTop + context.dp(118f), type); type.alpha = 255 }
         if (game.state == Sling.State.CLEAR) { type.textSize = context.dp(26f); c.drawText(tr(R.string.sling_clear), w / 2, safeTop + context.dp(118f), type) }
         val aim = game.state == Sling.State.AIM && !held && !looking && game.time > .8f && intro > 1.5f; val p = if (game.state == Sling.State.FLY) game.power else game.queue.firstOrNull() ?: Power.PUFF; val new = known shr p.ordinal and 1 == 0
         val tip = when {
             game.state == Sling.State.FLY && new && !game.spent -> R.string.sling_now
             aim && stage == 1 && game.used == 0 -> R.string.sling_learn_1
             aim && new -> when (p) { Power.PUFF -> R.string.sling_puff; Power.TRIO -> R.string.sling_trio; Power.DASH -> R.string.sling_dash; Power.SLAM -> R.string.sling_slam }
-            aim && stage == 2 -> R.string.sling_learn_3; aim && stage == 4 -> R.string.sling_look; else -> 0 }
+            aim && stage == 2 -> R.string.sling_learn_3; aim && stage == 4 -> R.string.sling_look; aim && (stage == 8 || stage == 9) && game.used == 0 -> R.string.sling_order; else -> 0 }
         if (tip != 0) { type.textSize = context.dp(16f); val s = tr(tip); val half = type.measureText(s) / 2 + context.dp(16f); val by = height - safeBottom - context.dp(46f); f.color = 0xE6FFFFFF.toInt(); c.drawRoundRect(w / 2 - half, by - context.dp(24f), w / 2 + half, by + context.dp(14f), context.dp(19f), context.dp(19f), f); c.drawText(s, w / 2, by + context.dp(1f), type) }
     }
     /** Fine del castello: titolo, stelle che saltano fuori una alla volta e, sotto, i tasti veri. */
     private fun result(c: Canvas) {
         val w = width.toFloat(); val win = game.state == Sling.State.WON; c.drawColor(((195 * min(1f, shown * 4)).toInt() shl 24) or 0xFFFFFF); type.color = text; type.textSize = context.dp(30f); c.drawText(tr(if (win) R.string.sling_clear else R.string.sling_lost), w / 2, height * .34f, type)
-        if (win) for (i in 0..2) { val t = ((shown - .2f - i * .22f) / .3f).coerceIn(0f, 1f); val k = context.dp(if (i == 1) 34f else 27f) * if (t < 1) t * (1 + (1 - t) * 1.6f) else 1f; val x = w / 2 + (i - 1) * context.dp(76f); val y = height * .445f + if (i == 1) -context.dp(8f) else 0f
+        if (win && game.hard) { val t = ((shown - .2f) / .4f).coerceIn(0f, 1f); val k = context.dp(44f) * t * (1 + (1 - t) * 1.4f); c.save(); c.translate(w / 2, height * .44f); art.crown(c, k); c.restore() }
+        else if (win) for (i in 0..2) { val t = ((shown - .2f - i * .22f) / .3f).coerceIn(0f, 1f); val k = context.dp(if (i == 1) 34f else 27f) * if (t < 1) t * (1 + (1 - t) * 1.6f) else 1f; val x = w / 2 + (i - 1) * context.dp(76f); val y = height * .445f + if (i == 1) -context.dp(8f) else 0f
             art.fill.color = 0x333A2350; c.drawCircle(x, y, context.dp(9f), art.fill); if (i < game.stars && k > 0) { c.save(); c.translate(x, y); c.rotate((i - 1) * 9f); art.star(c, k); c.restore() } }
-        type.color = text; type.textSize = context.dp(16f); val par = Castles.plan(stage).par
-        c.drawText(if (!win) tr(R.string.sling_left, game.fluffs.size) else if (game.stars == 3) tr(R.string.sling_perfect) else resources.getQuantityString(R.plurals.sling_par, par, par), w / 2, height * if (win) .53f else .4f, type)
+        type.color = text; type.textSize = context.dp(16f); val par = Castles.plan(game.castle).par
+        c.drawText(if (!win) tr(R.string.sling_left, game.fluffs.size) else if (game.hard) tr(R.string.sling_crown) else if (game.stars == 3) tr(R.string.sling_perfect) else resources.getQuantityString(R.plurals.sling_par, par, par), w / 2, height * if (win) .53f else .4f, type)
     }
     override fun titleY() = safeTop + context.dp(124f)
     override fun words(over: Boolean, record: Boolean) =
@@ -474,41 +479,21 @@ class SlingBook(c: Context) {
     val total get() = (1..Castles.COUNT).sumOf { stars(it) }
     /** Si può saltare un castello, non due: così nessuno resta bloccato. */
     fun open(level: Int) = level <= 2 || stars(level) > 0 || stars(level - 1) > 0 || stars(level - 2) > 0
+    /** Sfide vinte: una cifra per castello, come le stelle. La sfida si apre con le tre stelle. */
+    private fun crowns() = (prefs.getString("slingCrownStars", null) ?: "").padEnd(Castles.COUNT, '0')
+    fun crowned(level: Int) = crowns()[level - 1] != '0'
+    val crownTotal get() = crowns().count { it != '0' }
+    fun crown(level: Int) = prefs.edit().putString("slingCrownStars", crowns().replaceRange(level - 1, level, "1")).apply()
     fun earn(level: Int, n: Int) { if (n > stars(level)) prefs.edit().putString("slingStars", all().replaceRange(level - 1, level, "$n")).apply() }
 }
 
 /** La mappa: quattro mondi, i castelli con le loro stelle e la modalità infinita. */
 @SuppressLint("ViewConstructor")
-class SlingHome(ctx: Context, play: (Int) -> Unit) : android.widget.ScrollView(ctx) {
+class SlingHome(ctx: Context, play: (Int) -> Unit) : LevelMap(ctx) {
     init {
-        val p = Palette.app(ctx); val book = SlingBook(ctx); val match = android.view.ViewGroup.LayoutParams.MATCH_PARENT; val wrap = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-        setBackgroundColor(p.card); clipToPadding = false; isFillViewport = true
-        setOnApplyWindowInsetsListener { v, i -> val s = i.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); android.view.WindowInsets.CONSUMED }
-        fun space(top: Int) = android.widget.LinearLayout.LayoutParams(match, wrap).apply { topMargin = ctx.dp(top) }
-        val column = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL; pad(20, 24) }; addView(column)
-        column.addView(ctx.label(tr(R.string.g_sling), 30f, p.text, true).apply { isAccessibilityHeading = true })
-        column.addView(ctx.label(tr(R.string.sling_total, book.total, Castles.COUNT * 3), 15f, p.muted), space(8))
-        for ((w, name) in intArrayOf(R.string.sling_w1, R.string.sling_w2, R.string.sling_w3, R.string.sling_w4).withIndex()) {
-            column.addView(ctx.label(tr(name), 18f, p.text, true).apply { isAccessibilityHeading = true }, space(if (w == 0) 22 else 26))
-            for (row in 0..1) column.addView(android.widget.LinearLayout(ctx).apply {
-                for (i in 0..2) { val l = w * Castles.WORLD + row * 3 + i + 1; addView(Cell(ctx, l, w, book.stars(l), book.open(l)) { play(l) }, android.widget.LinearLayout.LayoutParams(0, ctx.dp(84), 1f).apply { if (i > 0) marginStart = ctx.dp(10) }) }
-            }, space(10))
-        }
+        val book = SlingBook(ctx); head(tr(R.string.g_sling), tr(R.string.sling_total, book.total, Castles.COUNT * 3) + "  ·  " + tr(R.string.sling_crowns, book.crownTotal, Castles.COUNT))
+        for ((w, name) in intArrayOf(R.string.sling_w1, R.string.sling_w2, R.string.sling_w3, R.string.sling_w4).withIndex()) world(tr(name), null, hues[w], w * Castles.WORLD + 1, Castles.WORLD, 3, book::stars, book::open, { tr(R.string.sling_castle, it) }, play, crown = book::crowned) { play(Sling.HARD + it) }
         val best = ctx.getSharedPreferences("pip", Context.MODE_PRIVATE).getInt(Game.SLING.key, 0)
-        column.addView(android.widget.LinearLayout(ctx).apply {
-            gravity = android.view.Gravity.CENTER_VERTICAL; pad(20, 18); background = tappable(p.ripple, ctx.dp(24f), round(p.field, ctx.dp(24f))); setOnClickListener { play(0) }
-            addView(android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL; addView(ctx.label(tr(R.string.sling_endless), 19f, p.text, true)); addView(ctx.label(tr(R.string.sling_endless_how), 14f, p.muted), space(5)) }, android.widget.LinearLayout.LayoutParams(0, wrap, 1f))
-            if (best > 0) addView(ctx.label("$best", 18f, p.accentText, true))
-        }, space(28))
-    }
-    private class Cell(ctx: Context, private val level: Int, world: Int, private val stars: Int, private val open: Boolean, go: () -> Unit) : android.view.View(ctx) {
-        private val art = Art(); private val p = Palette.app(ctx); private val hue = intArrayOf(0xFF6CC58A.toInt(), 0xFFB08CF5.toInt(), 0xFFFF9A6B.toInt(), 0xFF55B9DD.toInt())[world]
-        private val type = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
-        init { background = if (open) tappable(p.ripple, ctx.dp(22f), round(hue, ctx.dp(22f))) else round(p.field, ctx.dp(22f)); contentDescription = tr(R.string.sling_castle, level) + ". " + if (open) resources.getQuantityString(R.plurals.sling_stars, stars, stars) else tr(R.string.sling_locked); if (open) setOnClickListener { go() } }
-        override fun onDraw(c: Canvas) {
-            val w = width.toFloat(); val h = height.toFloat(); type.textSize = context.dp(25f); type.color = if (open) 0xFF1B1310.toInt() else p.muted and 0xFFFFFF or (0x80 shl 24); c.drawText("$level", w / 2, h * .5f, type)
-            if (open) for (i in 0..2) { c.save(); c.translate(w / 2 + (i - 1) * context.dp(19f), h * .74f); if (i < stars) { art.fill.color = 0x40000000; art.star(c, context.dp(7f)) } else { art.fill.color = 0x33000000; c.drawCircle(0f, 0f, context.dp(3.5f), art.fill) }; c.restore() }
-            else { val x = w / 2; val y = h * .72f; val k = context.dp(6f); art.fill.color = type.color; c.drawRoundRect(x - k, y - k * .3f, x + k, y + k * 1.1f, k * .3f, k * .3f, art.fill); art.line.color = type.color; art.line.strokeWidth = k * .35f; c.drawArc(x - k * .6f, y - k * 1.2f, x + k * .6f, y + k * .4f, 180f, 180f, false, art.line) }
-        }
+        card(tr(R.string.sling_endless), tr(R.string.sling_endless_how), if (best > 0) "$best" else null) { play(0) }
     }
 }

@@ -37,6 +37,12 @@ class Art {
         line.color = 0xFFFFC233.toInt(); line.strokeWidth = r * .24f; c.drawPath(shape, line)
     }
 
+    /** Corona larga due volte [r]; vuota se la sfida è ancora da vincere. */
+    fun crown(c: Canvas, r: Float, full: Boolean = true, empty: Int = 0) {
+        val q = Path(); q.moveTo(-r, r * .6f); q.lineTo(-r, -r * .45f); q.lineTo(-r * .45f, r * .05f); q.lineTo(0f, -r * .75f); q.lineTo(r * .45f, r * .05f); q.lineTo(r, -r * .45f); q.lineTo(r, r * .6f); q.close()
+        if (!full) { line.color = empty; line.strokeWidth = r * .16f; c.drawPath(q, line); return }
+        fill.color = 0xFFFFC233.toInt(); c.drawPath(q, fill); fill.color = 0xFFE59A1C.toInt(); c.drawRect(-r, r * .34f, r, r * .6f, fill); fill.color = 0xFFFF4F86.toInt(); for (i in -1..1) c.drawCircle(i * r * .5f, r * .47f, r * .09f, fill)
+    }
     fun chili(c: Canvas, r: Float) {
         fill.color = 0xFFC01F2E.toInt()
         shape.rewind(); shape.moveTo(-r * .45f, -r * .75f); shape.cubicTo(-r * .5f, r * .3f, -r * .1f, r * 1.0f, r * .95f, r * 1.15f)

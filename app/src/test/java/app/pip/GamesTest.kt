@@ -9,25 +9,34 @@ import kotlin.random.Random
 class GamesTest {
     private class Try(val w: Land, val from: Try?, val act: Int)
 
-    /** Cerca un percorso senza perdere cuori, tenendo a ogni passo solo i tentativi più avanti e diversi fra loro. */
-    private fun solve(level: Int): Try? {
-        var line = listOf(Try(Land.make(level), null, 0))
-        repeat(1500) {
+    /** Cerca un percorso senza perdere cuori, tenendo a ogni passo solo i tentativi più avanti e diversi fra loro. Con [medal] conta prima la medaglia. */
+    private fun solve(first: Land, medal: Boolean = false, wide: Int = 48): Try? {
+        var line = listOf(Try(first, null, 0)); val goal = if (medal) first.grid.indices.firstNotNullOf { y -> first.grid[y].indexOf('S').takeIf { it >= 0 }?.let { it + .5f to y + .5f } } else null
+        repeat(if (medal) 160 else 1500) {
             val seen = HashSet<Int>()
             line = line.flatMap { t -> (0..4).mapNotNull { a ->
                 val w = t.w.copy(); w.step(.1f, if (a < 2) 1f else if (a < 4) 0f else -1f, a % 2 == 1)
-                if (w.done) return Try(w, t, a)
-                if (w.lives < 3) null else Try(w, t, a)
-            } }.sortedByDescending { it.w.x }.filter { seen.add(((it.w.x * 3).toInt() * 31 + (it.w.y * 2).toInt()) * 7 + if (it.w.vy < 0) 1 else 0) }.take(40)
+                if (w.done && (!medal || w.medals != 0)) return Try(w, t, a)
+                if (w.hits > 0 || w.done) null else Try(w, t, a)
+            } }.sortedByDescending { q -> if (goal == null || q.w.medals != 0) 100 + q.w.x else -abs(q.w.x - goal.first) - abs(q.w.y - goal.second) }.filter { seen.add((((it.w.x * 3).toInt() * 31 + (it.w.y * 2).toInt()) * 7 + if (it.w.vy < 0) 1 else 0) * 2 + if (it.w.flip) 1 else 0) }.take(wide)
             if (line.isEmpty()) return null
         }
         return null
     }
 
-    /** Ogni livello generato si deve poter finire senza perdere un cuore. */
+    /** Ogni livello si deve poter finire senza perdere un cuore, e ogni pezzo con una medaglia deve permettere di prenderla e uscirne. */
     @Test fun livelliFinibili() {
-        val bad = (1..40).toList().parallelStream().filter { solve(it) == null }.toList()
-        assertEquals("Livelli impossibili", emptyList<Int>(), bad)
+        val parts = Land.pieces.withIndex().toList(); val stuck = parts.parallelStream().filter { solve(Land.trial(it.value), wide = 120) == null }.map { it.value.joinToString("/") }.toList(); assertEquals("Pezzi impossibili", emptyList<String>(), stuck)
+        val shy = parts.parallelStream().filter { q -> q.value.any { 'S' in it } && solve(Land.trial(q.value), true, 500) == null }.map { it.value.joinToString("/") }.toList(); assertEquals("Medaglie irraggiungibili", emptyList<String>(), shy)
+        val bad = (1..44).toList().parallelStream().filter { solve(Land.make(it)) == null }.toList(); assertEquals("Livelli impossibili", emptyList<Int>(), bad)
+        for (l in 1..44) assertEquals("Medaglie del livello $l", 3, Land.make(l).hidden)
+    }
+
+    /** La capriola funziona una volta per salto, il biscotto cade e torna, la corrente solleva. */
+    @Test fun meccaniche() {
+        val w = Land.make(1); w.step(.02f, 0f, true); var top = w.y; repeat(18) { w.step(1 / 60f, 0f, true) }; w.step(1 / 60f, 0f, false); assertTrue(w.flip); w.step(1 / 60f, 0f, true); assertTrue(!w.flip && w.flipAge < .1f); repeat(30) { w.step(1 / 60f, 0f, true); top = minOf(top, w.y) }; assertTrue("$top", Land.FLOOR - top > 4.2f)
+        w.step(1 / 60f, 0f, false); val before = w.vy; w.step(1 / 60f, 0f, true); assertTrue("Una sola capriola", w.vy >= before); repeat(80) { w.step(1 / 60f, 0f, false) }; assertTrue(w.flip && w.ground)
+        val c = Land.trial(listOf("cccccccc", "........", "........", "........")); assertTrue(c.crumbs.isEmpty())
     }
 
     @Test fun paeseMorbido() {
@@ -44,25 +53,28 @@ class GamesTest {
         assertTrue(w.over && over == 1 || w.done)
     }
 
-    /** Un giocatore che schiva e insegue: la partita deve essere godibile, non finire subito e nemmeno mai. */
-    private fun play(seed: Int, still: Boolean): Triple<Float, Puff, Set<Puff.Event>> {
-        val g = Puff(2.05f, Random(seed)); var x = .5f; var t = 0f; val seen = HashSet<Puff.Event>()
+    /** Un giocatore che schiva e insegue, e sceglie a caso i potenziamenti. */
+    private fun play(seed: Int, still: Boolean, rank: Int): Triple<Float, Puff, Set<Puff.Event>> {
+        val hand = Random(seed); val g = Puff(2.05f, Random(seed), Puff.Perk.entries.take(rank + 5)); var x = .5f; var t = 0f; var aim = .5f; var n = 0; val seen = HashSet<Puff.Event>()
         while (!g.over && t < 900) {
-            val threat = (g.drops.filter { it.y > g.line - .5f && abs(it.x + it.vx * .3f - x) < .14f }.map { it.x + it.vx * .3f } + g.foes.filter { it.happy < 0 && it.y > g.line - .5f && abs(it.x - x) < it.size + .12f }.map { it.x }).firstOrNull()
-            val aim = when { still -> .5f; threat != null -> if (threat > x && x > .15f || x > .85f) x - .3f else x + .3f; else -> g.gifts.maxByOrNull { it.y }?.x ?: g.foes.filter { it.happy < 0 }.maxByOrNull { it.y }?.x ?: .5f }
-            x += (aim - x).coerceIn(-1.1f / 60, 1.1f / 60); x = x.coerceIn(.1f, .9f)
+            if (g.choosing) { assertTrue(g.offers.size in 1..3 && g.offers.toSet().size == g.offers.size); g.pick(g.offers.random(hand)); continue }
+            fun danger(at: Float) = g.drops.count { d -> val k = (g.line - d.y) / d.vy.coerceAtLeast(.05f); k in -.1f..(.7f) && abs(d.x + d.vx * k - at) < .1f } + g.foes.count { it.happy < 0 && it.y > g.line - .55f && abs(it.x - at) < it.size + .1f } * 2
+            val want = g.gifts.maxByOrNull { it.y }?.x ?: g.foes.filter { it.happy < 0 && !it.shut }.maxByOrNull { it.y }?.x ?: .5f
+            // Decide cinque volte al secondo e ogni tanto sbaglia, come una persona.
+            if (n++ % 12 == 0) aim = if (still) .5f else if (hand.nextFloat() < .12f) want else (1..9).map { it / 10f }.minByOrNull { danger(it) * 10 + abs(it - want) + abs(it - x) * .5f }!!
+            x = (x + (aim - x).coerceIn(-1.1f / 60, 1.1f / 60)).coerceIn(.1f, .9f)
             seen += g.step(1 / 60f, x); if (!still && g.charge >= 1f && (g.drops.size > 4 || g.foes.any { it.boss })) seen += g.hug(); t += 1 / 60f
+            assertTrue(g.hearts.size < 260 && g.drops.size < 90)
         }
         return Triple(t, g, seen)
     }
 
     @Test fun coccole() {
-        val runs = (1..12).map { play(it, false) }; val lazy = (1..12).map { play(it, true) }
-        println("ATTIVO " + runs.joinToString { "${it.first.toInt()}s/onda${it.second.wave}/${it.second.score}" }); println("FERMO " + lazy.joinToString { "${it.first.toInt()}s/onda${it.second.wave}/${it.second.score}" })
-        val mid = runs.map { it.first }.sorted()[6]
-        assertTrue("Durata mediana $mid", mid in 45f..600f); assertTrue(runs.all { it.second.over }); assertTrue(lazy.map { it.first }.sorted()[6] < mid)
-        assertEquals(Puff.Event.entries.toSet(), runs.flatMap { it.third }.toSet())
-        assertTrue(runs.all { it.second.hearts.size < 80 && it.second.drops.size < 60 })
+        val runs = (1..16).toList().parallelStream().map { play(it, false, 1) }.toList(); val lazy = (1..16).toList().parallelStream().map { play(it, true, 1) }.toList(); val high = (1..16).toList().parallelStream().map { play(it, false, 9) }.toList()
+        for ((n, r) in listOf("ATTIVO" to runs, "FERMO" to lazy, "GRADO 9" to high)) println("$n " + r.joinToString { "${it.first.toInt()}s/onda${it.second.wave}/${it.second.score}/sf${it.second.grazes}" })
+        fun mid(r: List<Triple<Float, Puff, Set<Puff.Event>>>) = r.map { it.second.wave }.sorted()[8]
+        assertTrue("Ondata mediana ${mid(runs)}", mid(runs) in 8..45); assertTrue(mid(lazy) < 5); assertTrue(mid(high) > mid(runs)); assertTrue(runs.count { it.second.over } >= 12)
+        assertEquals(Puff.Event.entries.toSet(), (runs + high).flatMap { it.third }.toSet())
     }
 
     @Test fun fameDiNumeri() {
@@ -131,26 +143,56 @@ class GamesTest {
         assertEquals("Impossibili o troppo severi", emptyList<Int>(), rows.filter { it.second < 5 || it.third > Castles.plan(it.first).par }.map { it.first })
         val good = (1..12).toList().parallelStream().map { sling(0, it, .08f).also { q -> seen += q.second }.first.level }.toList().sorted(); val rough = (1..12).toList().parallelStream().map { sling(0, it, .7f).first.level }.toList().sorted()
         println("INFINITO bravo $good scarso $rough"); assertTrue(good[6] > rough[6]); assertEquals(Sling.Event.entries.toSet(), seen.toSet())
+        // Le sfide: stesso castello ruotato, coi gusci. Devono essere più dure ma possibili.
+        val hard = (1..Castles.COUNT).toList().parallelStream().map { l -> val r = (1..n).map { sling(Sling.HARD + l, it, .08f).first }; l to r.count { it.state == Sling.State.WON } * 100 / n }.toList()
+        println("SFIDE " + hard.joinToString { "${it.first}: ${it.second}%" }); assertEquals("Sfide impossibili", emptyList<Int>(), hard.filter { it.second == 0 }.map { it.first })
+        // Si sceglie l'ordine dei tiri, ma solo da fermi.
+        val o = Sling(8); val was = o.queue.toList(); assertTrue(o.swap(1) && !o.swap(0) && !o.swap(9)); assertEquals(was[1], o.queue[0]); assertEquals(was.sorted(), o.queue.sorted()); o.launch(0f, .5f); assertTrue(!o.swap(1))
         // La fionda è fedele: Pip segue la traccia mostrata, e tirando a sinistra si va a destra.
         val g = Sling(1); val p = FloatArray(300); val k = g.path(.5f, .6f, p); g.launch(.5f, .6f); assertTrue(k > 6 && p[(k - 1) * 3] > 1f)
         repeat(k - 1) { i -> repeat(3) { g.step(1 / 60f) }; assertEquals(p[i * 3], g.pip.x, .03f); assertEquals(p[i * 3 + 1], g.pip.y, .03f) }
         var w = 0; while (g.state != Sling.State.AIM && w++ < 1200) g.step(1 / 60f); assertEquals(Sling.State.AIM, g.state); assertTrue("Il tiro dopo parte da dove è atterrato: ${g.angle}", abs(g.angle) > .3f)
     }
 
-    /** La festa arriva davvero, e la calamita e il latte fanno il loro lavoro. */
-    @Test fun fragole() {
-        val seen = HashSet<Catch.Event>(); val times = ArrayList<Float>()
-        for (seed in 1..12) { val g = Catch(2.05f, Random(seed)); var x = .5f; var t = 0f; var aim = .5f; var n = 0
-            // Con i riflessi di una persona: decide quattro volte al secondo.
-            while (!g.over && t < 600) {
-                val bad = g.items.filter { it.kind == Catch.Kind.CHILI && it.y > 1.25f && abs(it.x - x) < .2f }.maxByOrNull { it.y }; val good = g.items.filter { it.kind != Catch.Kind.CHILI && it.y < 1.95f }.maxByOrNull { it.y }
-                if (n++ % 15 == 0) aim = if (bad != null && g.milk <= 0) { if (bad.x > x && x > .15f || x > .85f) x - .3f else x + .3f } else good?.x ?: .5f
-                x = (x + (aim - x).coerceIn(-1f / 60, 1f / 60)).coerceIn(.1f, .9f); seen += g.step(1 / 60f, x); t += 1 / 60f
+    /** Chi consegna spesso deve andare più avanti di chi non consegna mai, e la quota deve essere raggiungibile. */
+    private fun pick(seed: Int, greedy: Boolean, never: Boolean = false): Pair<Catch, Set<Catch.Event>> {
+        val g = Catch(2.05f, Random(seed), Catch.Perk.entries.take(if (seed % 2 == 0) 10 else 6)); val hand = Random(seed); val seen = HashSet<Catch.Event>(); var t = 0f; var aim = .5f; var n = 0
+        // Con i riflessi di una persona: decide sei volte al secondo.
+        while (!g.over && t < 1500) {
+            if (g.choosing) { seen += g.pick(g.offers.random(hand)); continue }
+            if (n++ % 10 == 0) {
+                val chilies = g.items.filter { it.kind == Catch.Kind.CHILI && it.y > g.top - .75f && it.y < g.head + .1f }
+                fun danger(at: Float) = if (g.milk > 0) 0 else chilies.count { abs(it.x - at) < .15f }
+                val go = !never && g.load.size >= (if (greedy) g.cap else 4) || g.left < 3f && g.load.size >= 3
+                val want = if (go) g.nest else g.items.filter { it.kind != Catch.Kind.CHILI && it.y < g.top - .05f && abs(it.x - g.x) < (g.top - it.y) / it.speed * 2f }.maxByOrNull { it.y }?.x ?: .5f
+                aim = (2..18).map { it / 20f }.minByOrNull { danger(it) * 3 + abs(it - want) }!!
             }
-            times += t }
-        println("FRAGOLE " + times.joinToString { "${it.toInt()}s" }); assertEquals(Catch.Event.entries.toSet(), seen); assertTrue(times.sorted()[6] in 35f..500f)
+            seen += g.step(1 / 60f, aim); t += 1 / 60f; assertTrue(g.load.size <= g.cap && g.items.size < 60)
+        }
+        return g to seen
+    }
+    @Test fun fragole() {
+        val small = (1..16).toList().parallelStream().map { pick(it, false) }.toList(); val big = (1..16).toList().parallelStream().map { pick(it, true) }.toList(); val none = (1..16).map { pick(it, false, true) }
+        for ((n, r) in listOf("PRUDENTE" to small, "INGORDO" to big, "MAI" to none)) println("$n " + r.joinToString { "giorno${it.first.day}/${it.first.score}/${it.first.total}" })
+        fun mid(r: List<Pair<Catch, Set<Catch.Event>>>) = r.map { it.first.day }.sorted()[8]
+        assertEquals(Catch.Event.entries.toSet(), (small + big).flatMap { it.second }.toSet()); assertTrue(mid(big) in 4..20); assertTrue(mid(none) <= 4)
+        // Consegnare la pila piena rende più che consegnare subito.
+        assertTrue(big.sumOf { it.first.score.toDouble() / it.first.total } > small.sumOf { it.first.score.toDouble() / it.first.total })
     }
 
-    /** Le stelline di fine livello premiano chi raccoglie e chi non si fa male. */
-    @Test fun stelline() { val w = Land.make(1); assertEquals(2, w.stars); assertTrue(w.gathered == 0f) }
+    /** Ogni rompicapo ha una soluzione, ma non troppe; seguendo gli aiuti si finisce, e tornando indietro si ritrova tutto. */
+    @Test fun rompicapi() {
+        for (n in 1..Puzzle.COUNT) {
+            val z = Puzzle(n); val ways = z.ways(300); assertTrue("Rompicapo $n: $ways", ways in 1..150); assertTrue(z.orders.size in 3..8 && z.orders.all { it >= 2 }); assertEquals(3, z.stars)
+            var k = 0; while (!z.done && k++ < 12) { val h = z.hint(); assertTrue("$n", h.isNotEmpty() && z.eat(h) >= 0) }; assertTrue(z.done && z.served.all { it } && z.stars == 1); repeat(k) { assertTrue(z.undo()) }; assertTrue(!z.undo() && z.served.none { it } && z.ways(300) == ways)
+            assertEquals(-1, z.eat(listOf(0))); assertEquals(-1, z.eat(listOf(0, 0))); assertEquals(-1, z.eat(listOf(0, z.cells.size - 1)))
+        }
+        assertEquals(Puzzle.COUNT, Puzzle.SEEDS.toSet().size)
+    }
+
+    /** Le missioni si compiono in una partita, e finite tutte e tre si sale di grado. */
+    @Test fun missioni() { for (q in Quests.entries) for (r in 1..30) { val l = q.at(r); assertEquals(3, l.size); assertEquals("${q.name} $r", 3, l.map { it[0] }.toSet().size); assertTrue(l.all { it[1] > 0 }) } }
+
+    /** Le stelline premiano le medaglie e chi non si fa male. */
+    @Test fun stelline() { val w = Land.make(1); assertEquals(3, w.hidden); assertEquals(2, w.stars); assertTrue(w.gathered == 0f) }
 }

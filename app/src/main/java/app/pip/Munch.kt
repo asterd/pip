@@ -14,7 +14,7 @@ class Munch(private val rnd: Random = Random.Default, val mode: Mode = Mode.CLAS
     /** Richieste speciali: un numero esatto di batuffoli, oppure un piatto d'oro da servire in fretta. */
     enum class Wish { NONE, EXACT, GOLD }
     /** [fall] sono le caselle che gli restano da cadere: serve solo al disegno. */
-    class Ball(val kind: Kind, val n: Int, var fall: Float = 0f)
+    class Ball(val kind: Kind, val n: Int, var fall: Float = 0f) { val tone get() = when (kind) { Kind.NUM -> (n - 1) / 3; Kind.LESS -> 3; else -> 5 } }
     class Meal(val points: Int, val seconds: Float, val levelUp: Boolean, val prize: Kind?, val gold: Boolean, val mixed: Boolean)
 
     val grid = arrayOfNulls<Ball>(N * N)

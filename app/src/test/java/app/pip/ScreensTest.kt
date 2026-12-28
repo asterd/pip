@@ -247,10 +247,17 @@ class ScreensTest : Screens() {
         val a = Robolectric.buildActivity(Activity::class.java).setup().get()
         val g = CatchView(a) {}; shot(g, "g-inizio")
         fun touch(x: Float) = g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, x, 900f, 0))
-        touch(411f); repeat(260) { if (it % 30 == 0) touch(200f + (it * 7) % 420); g.advance(.016f) }; shot(g, "g-partita")
+        val game = CatchView::class.java.getDeclaredField("game").apply { isAccessible = true }; fun now() = game.get(g) as Catch
         fun phase() = g.phase.toString()
+        // Raccoglie, e quando la pila è alta va al cesto; a fine giornata sceglie una carta.
+        fun run(frames: Int, until: () -> Boolean = { false }) { var n = 0; while (n++ < frames && !until() && phase() == "PLAY") { val m = now(); if (n % 8 == 0) touch(822 * (if (m.load.size >= 6) m.nest else m.items.filter { it.kind != Catch.Kind.CHILI && it.y < m.top }.maxByOrNull { it.y }?.x ?: .5f)); g.advance(.016f) } }
+        touch(411f); run(60); shot(g, "g-giorno"); run(4000) { now().load.size == 5 }; shot(g, "g-partita"); run(4000) { now().banked > 0 }; run(12); shot(g, "g-cesto")
+        run(9000) { phase() == "CHOOSE" }; assertEquals("CHOOSE", phase()); repeat(40) { g.advance(.016f) }; shot(g, "g-scelta")
+        fun tap(x: Float, y: Float) { for (k in 0..1) g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, k, x, y, 0)) }
+        tap(411f, 60f); assertEquals("Fuori dalle carte non succede nulla", "CHOOSE", phase()); tap(411f, 900f); assertEquals("PLAY", phase()); assertEquals(2, now().day); org.junit.Assert.assertEquals(1, now().perks.values.sum())
+        g.pause(); shot(g, "g-pausa"); touch(411f)
         var n = 0
-        while (phase() == "PLAY" && n++ < 60_000) { if (n % 20 == 0) touch(80f + (n * 13) % 660); g.advance(.016f) }
+        while (phase() != "OVER" && n++ < 60_000) { if (phase() == "CHOOSE") { repeat(40) { g.advance(.016f) }; tap(411f, 900f) }; if (n % 20 == 0) touch(80f + (n * 13) % 660); g.advance(.016f) }
         assertEquals("OVER", phase()); touch(400f); assertEquals("Non deve ripartire subito", "OVER", phase())
         org.junit.Assert.assertTrue(a.getSharedPreferences("pip", 0).getInt("best", 0) > 0)
         shot(g, "g-fine")
@@ -260,16 +267,19 @@ class ScreensTest : Screens() {
         val a = Robolectric.buildActivity(Activity::class.java).setup().get(); val pr = a.getSharedPreferences("pip", 0)
         fun ev(g: View, t: Int, x: Float) = g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, t, x, 1600f, 0))
         shot(GameMenu(a) {}, "n-menu")
-        val g = PuffView(a) {}; shot(g, "n-coccole0"); ev(g, 0, 411f)
+        val g = PuffView(a) {}; shot(g, "n-coccole0"); ev(g, 0, 411f); var picks = 0
         val puff = PuffView::class.java.getDeclaredField("game").apply { isAccessible = true }
-        fun wave() = (puff.get(g) as Puff).wave
-        var n = 0; var mid = false
-        while (g.phase == Stage.Phase.PLAY && n++ < 60_000) {
-            ev(g, 2, 411f + 330f * kotlin.math.sin(n / 60f)); g.advance(1 / 60f)
-            if (!mid && wave() == 3 && (puff.get(g) as Puff).foes.any { it.y > .6f }) { mid = true; shot(g, "n-coccole1") }
-            if (wave() == 5 && n % 40 == 0 && (puff.get(g) as Puff).drops.size > 3) shot(g, "n-coccole2")
+        fun now() = puff.get(g) as Puff
+        val taken = HashSet<String>(); var n = 0
+        while (g.phase != Stage.Phase.OVER && n++ < 90_000) {
+            if (g.phase == Stage.Phase.CHOOSE) { repeat(40) { g.advance(1 / 60f) }; if (taken.add("scelta")) shot(g, "n-scelta"); for (k in 0..1) g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, k, 411f, 900f, 0)); picks++; assertEquals(Stage.Phase.PLAY, g.phase); ev(g, 0, 411f) }
+            // Insegue i batuffoli e non muore mai prima di aver visto i primi capi.
+            val m = now(); if (m.wave < 17) Puff::class.java.getDeclaredField("lives").apply { isAccessible = true }.setInt(m, 3)
+            val to = m.foes.filter { it.happy < 0 }.maxByOrNull { it.y }?.x ?: .5f; ev(g, 0, 0f); ev(g, 2, (to - PuffView::class.java.getDeclaredField("aim").apply { isAccessible = true }.getFloat(g)) * 822); g.advance(1 / 60f)
+            if (m.foes.any { it.happy < 0 && it.y > .45f }) for (w in listOf(3, 5, 6, 10, 13, 15)) if (m.wave == w && (w % 5 != 0 || m.drops.size > 4) && taken.add("$w")) shot(g, "n-coccole$w")
         }
-        assertEquals(Stage.Phase.OVER, g.phase); org.junit.Assert.assertTrue(pr.getInt("bestPuff", 0) > 0); ev(g, 0, 400f); assertEquals(Stage.Phase.OVER, g.phase); shot(g, "n-coccole3")
+        org.junit.Assert.assertTrue(picks > 5)
+        assertEquals(Stage.Phase.OVER, g.phase); org.junit.Assert.assertTrue(pr.getInt("bestPuff", 0) > 0); ev(g, 0, 400f); assertEquals(Stage.Phase.OVER, g.phase); shot(g, "n-coccole-fine")
 
         // La fionda: mappa, mira, volo, poteri, tutti i castelli e le due fini.
         val book = SlingBook(a); shot(SlingHome(a) {}, "p-mappa0"); assertEquals(0, book.total); org.junit.Assert.assertTrue(book.open(2) && !book.open(3)); for (l in 1..8) book.earn(l, 1 + l % 3); book.earn(1, 1); assertEquals(2, book.stars(1)); org.junit.Assert.assertTrue(book.open(10) && !book.open(11)); shot(SlingHome(a) {}, "p-mappa")
@@ -286,6 +296,8 @@ class ScreensTest : Screens() {
         at(0, 411f, 1300f); at(2, 411f, 1580f); run(.05f); shot(o, "p-mira"); at(1, 411f, 1580f); assertEquals(Sling.State.FLY, world().state); run(.4f); at(0, 400f, 800f); org.junit.Assert.assertTrue(world().spent); run(.15f); shot(o, "p-volo")
         var tries = 0; while (world().state != Sling.State.OVER && world().state != Sling.State.WON && tries++ < 60) { if (world().state == Sling.State.AIM) world().launch(1.3f, 0f); run(1f) }; assertEquals(Sling.State.OVER, world().state); run(1f); shot(o, "p-perso"); o.pause(); shot(o, "p-pausa"); assertEquals(Stage.Phase.PAUSED, o.phase)
         o.go(); run(.1f); world().solid.bodies.removeAll { it.kind == Body.Kind.FLUFF }; world().launch(0f, .3f); run(5f); assertEquals(Sling.State.WON, world().state); shot(o, "p-vinto"); assertEquals(3, book.stars(1))
+        // La sfida: si apre con tre stelle, e vinta dà la corona.
+        val hd = SlingView(a, Sling.HARD + 3) {}; shot(hd, "p-x"); hd.go(); repeat(170) { hd.advance(1 / 60f) }; shot(hd, "p-sfida"); val hg = sling.get(hd) as Sling; hg.solid.bodies.removeAll { it.kind == Body.Kind.FLUFF }; hg.launch(0f, .3f); repeat(300) { hd.advance(1 / 60f) }; shot(hd, "p-corona"); org.junit.Assert.assertTrue(book.crowned(3) && !book.crowned(4) && book.crownTotal == 1); for (q in 1..5) book.earn(q, 3); shot(SlingHome(a) {}, "p-mappa2")
         val e = SlingView(a, 0) {}; shot(e, "p-inizio"); e.onTouchEvent(android.view.MotionEvent.obtain(0, 100, 0, 1f, 900f, 0)); val eg = sling.get(e); tries = 0; while (e.phase == Stage.Phase.PLAY && tries++ < 90) { (sling.get(e) as Sling).launch(1.3f, 0f); repeat(60) { e.advance(1 / 60f) } }; assertEquals("Finiti i tiri si perde", Stage.Phase.OVER, e.phase); org.junit.Assert.assertNotNull(eg); shot(e, "p-fine"); assertEquals(Game.SLING, Game.asked("lancia pip"))
 
         val field = LandView::class.java.getDeclaredField("land").apply { isAccessible = true }
@@ -300,10 +312,15 @@ class ScreensTest : Screens() {
             val at = when (sign) { "M" -> m.movers[0].x0; "r" -> m.foes.first { it.kind == Land.Kind.HOG }.x; else -> m.grid.first { it.contains(sign[0]) }.indexOf(sign[0]) + .5f }
             Land::class.java.getDeclaredField("x").apply { isAccessible = true }.setFloat(m, (at / 8).toInt() * 8 + .5f); ev(l, 1, 270f); l.advance(1 / 60f); shot(l, "n-pezzo$k")
         }
-        // Al traguardo si passa al livello dopo e lo si ricorda.
+        // I pezzi con le meccaniche dei mondi.
+        for ((k, sign) in listOf("c" to 12, "u" to 20, "i" to 28, "S" to 6).withIndex()) {
+            val l = LandView(a, sign.second) {}; shot(l, "n-x"); ev(l, 0, 270f); val m = field.get(l) as Land; val at = m.grid.first { it.contains(sign.first[0]) }.indexOf(sign.first[0]); Land::class.java.getDeclaredField("x").apply { isAccessible = true }.setFloat(m, (at / 8) * 8 + .5f); ev(l, 1, 270f); repeat(150) { l.advance(1 / 60f) }; shot(l, "n-mondo$k")
+        }
+        // Al traguardo: riepilogo, si salva subito, e un tocco porta al livello dopo.
         pr.edit().putInt("landLevel", 2).commit(); val l = LandView(a) {}; shot(l, "n-x"); ev(l, 0, 270f)
-        val w = field.get(l) as Land; Land::class.java.getDeclaredField("x").apply { isAccessible = true }.setFloat(w, w.goal - .5f); repeat(60) { l.advance(1 / 60f) }; shot(l, "n-paese-fine")
-        shot(l, "n-paese-stelle"); repeat(120) { l.advance(1 / 60f) }; org.junit.Assert.assertTrue(pr.getString("landStars", "")!!.length >= 2); assertEquals(3, (field.get(l) as Land).level); assertEquals(3, pr.getInt("landLevel", 0))
+        val w = field.get(l) as Land; Land::class.java.getDeclaredField("x").apply { isAccessible = true }.setFloat(w, w.goal - .5f); repeat(120) { l.advance(1 / 60f) }; shot(l, "n-paese-fine")
+        val lb = LandBook(a); assertEquals(3, lb.top); org.junit.Assert.assertTrue(lb.stars(2) in 1..3 && lb.time(2) > 0 && lb.time(1) == 0); ev(l, 0, 270f); assertEquals(3, (field.get(l) as Land).level); assertEquals(Stage.Phase.PLAY, l.phase)
+        pr.edit().putInt("landLevel", 14).putString("landStars", "3323123211321").commit(); shot(LandHome(a) {}, "n-paese-mappa")
         l.pause(); assertEquals(Stage.Phase.PAUSED, l.phase)
         // Parole chiave.
         assertEquals(Game.PUFF, Game.asked("Coccole")); assertEquals(Game.LAND, Game.asked("gioca a paese morbido")); org.junit.Assert.assertTrue(Game.known("gioca") && Game.asked("gioca") == null && !Game.known("whatsapp"))
@@ -312,6 +329,24 @@ class ScreensTest : Screens() {
         val act = Robolectric.buildActivity(GameActivity::class.java).setup().get(); GameActivity::class.java.getDeclaredMethod("play", Game::class.java).apply { isAccessible = true }.invoke(act, Game.LAND)
         @Suppress("DEPRECATION") act.onBackPressed(); org.junit.Assert.assertFalse(act.isFinishing); @Suppress("DEPRECATION") act.onBackPressed(); org.junit.Assert.assertTrue(act.isFinishing)
     }
+    @Test fun rompicapo() {
+        val a = Robolectric.buildActivity(Activity::class.java).setup().get(); val g = PuzzleView(a, 1) {}; shot(g, "z-inizio"); repeat(60) { g.advance(1 / 60f) }; shot(g, "z-gioco")
+        val field = PuzzleView::class.java.getDeclaredField("game").apply { isAccessible = true }; fun f(n: String) = PuzzleView::class.java.getDeclaredField(n).apply { isAccessible = true }.getFloat(g)
+        fun z() = field.get(g) as Puzzle
+        fun drag(path: List<Int>) { val s = f("cell"); path.forEachIndexed { n, i -> g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, if (n == 0) 0 else 2, f("left0") + (i % z().wide + .5f) * s, f("top0") + (i / z().wide + .5f) * s, 0)) }; g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, 1, 0f, 0f, 0)); repeat(30) { g.advance(1 / 60f) } }
+        // La soluzione si calcola su una copia, così in partita non risulta nessun aiuto.
+        val copy = Puzzle(1); val first = copy.hint(); copy.eat(first); drag(first); org.junit.Assert.assertTrue(z().served.any { it }); shot(g, "z-dopo")
+        while (!copy.done) { val h = copy.hint(); copy.eat(h); drag(h) }; org.junit.Assert.assertTrue(z().done); repeat(90) { g.advance(1 / 60f) }; shot(g, "z-fine"); assertEquals(3, MunchBook(a).plate(1))
+        g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, 0, 400f, 900f, 0)); assertEquals(2, z().number)
+        for (n in listOf(20, 30, 48)) { val v = PuzzleView(a, n) {}; shot(v, "z-x"); repeat(70) { v.advance(1 / 60f) }; shot(v, "z-$n") }
+        for (n in 2..14) MunchBook(a).solve(n, 1 + n % 3); shot(PuzzleHome(a) {}, "z-mappa"); shot(MunchHome(a) {}, "z-home")
+        // Un passo indietro alla volta: rompicapo, mappa, Fame di numeri, menu, fuori.
+        val act = Robolectric.buildActivity(GameActivity::class.java).setup().get()
+        fun call(n: String) = GameActivity::class.java.getDeclaredMethod(n).apply { isAccessible = true }.invoke(act)
+        fun top() = act.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+        GameActivity::class.java.getDeclaredMethod("play", Game::class.java).apply { isAccessible = true }.invoke(act, Game.MUNCH); call("puzzles"); org.junit.Assert.assertTrue(top() is PuzzleHome); call("leave"); org.junit.Assert.assertTrue(top() is MunchHome); call("leave"); org.junit.Assert.assertTrue(top() is GameMenu); call("leave"); org.junit.Assert.assertTrue(act.isFinishing)
+    }
+
     private fun LandView.touchFor(jump: Boolean) {
         val pp = Array(2) { android.view.MotionEvent.PointerProperties().apply { id = it } }; val pc = Array(2) { i -> android.view.MotionEvent.PointerCoords().apply { x = if (i == 0) 270f else 700f; y = 1600f } }
         onTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_MOVE, if (jump) 2 else 1, pp, pc, 0, 0, 1f, 1f, 0, 0, 0, 0))

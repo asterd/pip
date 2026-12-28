@@ -18,8 +18,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 
 class GameActivity : Activity() {
-    private var game: Playable? = null
-    private var direct = false; private var home: Game? = null
+    private var game: Playable? = null; set(v) { field = v; PipService.playing = v != null }
+    private var direct = false; private var home: Game? = null; private var maze = false
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -28,20 +28,24 @@ class GameActivity : Activity() {
         if (asked != null) play(asked) else menu()
     }
     override fun onPause() { super.onPause(); game?.pause() }
+    override fun onStart() { super.onStart(); PipService.playing = game != null }
+    override fun onStop() { super.onStop(); PipService.playing = false }
 
     private fun bars(light: Boolean) {
         val both = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (light) both else 0, both)
     }
     private fun play(g: Game) {
-        if (g == Game.MUNCH || g == Game.SLING) return home(g)
+        if (g == Game.MUNCH || g == Game.SLING || g == Game.LAND) return home(g)
         stage(g.view(this) { leave() }, !Palette(this).dark || g == Game.LAND || g == Game.SLING)
     }
-    /** "Fame di numeri" e "Lancia Pip" hanno una schermata propria, da cui si sceglie come giocare. */
+    /** I giochi a livelli o con più modalità hanno una schermata propria, da cui si sceglie cosa giocare. */
     private fun home(g: Game) {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); game = null; home = g; val light = !Palette(this).dark
-        setContentView(backed(if (g == Game.MUNCH) MunchHome(this) { stage(MunchView(this, it) { leave() }, light) } else SlingHome(this) { stage(SlingView(this, it) { leave() }, true) })); bars(!Palette.app(this).dark)
+        setContentView(backed(when (g) { Game.MUNCH -> MunchHome(this, ::puzzles) { stage(MunchView(this, it) { leave() }, light) }; Game.LAND -> LandHome(this) { stage(LandView(this, it) { leave() }, true) }; else -> SlingHome(this) { stage(SlingView(this, it) { leave() }, true) } })); bars(!Palette.app(this).dark)
     }
+    /** La mappa dei rompicapo sta un passo dentro a "Fame di numeri". */
+    private fun puzzles() { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); game = null; maze = true; setContentView(backed(PuzzleHome(this) { stage(PuzzleView(this, it) { leave() }, !Palette(this).dark) })); bars(!Palette.app(this).dark) }
     private fun stage(v: Playable, light: Boolean) {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         game = v; setContentView(v); v.requestApplyInsets(); bars(light)
@@ -51,7 +55,8 @@ class GameActivity : Activity() {
         game = null; home = null; setContentView(backed(GameMenu(this, ::play))); bars(!Palette.app(this).dark)
     }
     /** Da un gioco si torna al menu, se è da lì che si è partiti. */
-    private fun leave() { val h = home; if (game != null && h != null) home(h) else if ((game != null || h != null) && !direct) menu() else finish() }
+    private fun leave() { val h = home; if (maze) { if (game != null) puzzles() else { maze = false; home(Game.MUNCH) }; return }
+        if (game != null && h != null) home(h) else if ((game != null || h != null) && !direct) menu() else finish() }
 
     @Suppress("DEPRECATION") @Deprecated("Il gesto indietro porta prima al menu")
     override fun onBackPressed() = leave()

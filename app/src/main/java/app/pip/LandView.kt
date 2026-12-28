@@ -18,7 +18,7 @@ import kotlin.math.sin
 
 /** Paese Morbido: frecce a sinistra, salto a destra. */
 @SuppressLint("ViewConstructor")
-class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit) {
+class LandView(ctx: Context, first: Int = 0, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit) {
     /** Colori di un mondo: cielo, colline, terra, glassa. */
     private class Look(val name: Int, val sky: Int, val low: Int, val far: Int, val near: Int, val soil: Int, val turf: Int, val text: Int, val night: Boolean = false)
     private val looks = listOf(
@@ -26,8 +26,9 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
         Look(R.string.land_sugar, 0xFFFFC2C7.toInt(), 0xFFFFF0D9.toInt(), 0xFFFFCFC0.toInt(), 0xFFFFB3B0.toInt(), 0xFFC98B6B.toInt(), 0xFFFF93AF.toInt(), 0xFF5C2A3C.toInt()),
         Look(R.string.land_wool, 0xFF1E1C4B.toInt(), 0xFF5A4590.toInt(), 0xFF3A3277.toInt(), 0xFF4A3D8C.toInt(), 0xFF6F5AA8.toInt(), 0xFFB79BFF.toInt(), 0xFFF3EFFF.toInt(), true),
         Look(R.string.land_cream, 0xFFA9CDF5.toInt(), 0xFFEFF6FF.toInt(), 0xFFCFE0F7.toInt(), 0xFFB9D0F0.toInt(), 0xFF8FB0DC.toInt(), 0xFFFFFFFF.toInt(), 0xFF22395E.toInt()))
-    private var land = Land.make(prefs.getInt("landLevel", 1))
-    private val look get() = looks[(land.level - 1) % looks.size]
+    private val book = LandBook(ctx); private var level = if (first > 0) first else book.top
+    private var land = Land.make(level); private var beaten = false
+    private val look get() = looks[Land.world(land.level)]
     override val text get() = look.text
     override val score get() = land.score
     override val lives get() = land.lives
@@ -45,6 +46,7 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
     private fun jx() = width - context.dp(64f)
 
     override fun touch(e: MotionEvent) {
+        if (won > 1.7f && (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_POINTER_DOWN)) { land = land.next(); level = land.level; pip.mood(PipView.Mood.CALM); go = 0f; jump = false; fresh(); place(); return }
         var left = false; var right = false; var up = false
         if (e.actionMasked != MotionEvent.ACTION_UP && e.actionMasked != MotionEvent.ACTION_CANCEL) for (i in 0 until e.pointerCount) {
             if (e.actionMasked == MotionEvent.ACTION_POINTER_UP && i == e.actionIndex) continue
@@ -68,7 +70,7 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
     private fun place() {
         val view = width / tile
         cam = (land.x - view * .4f + ahead).coerceIn(0f, maxOf(0f, land.width - view))
-        pip.pivotY = pip.height * .84f; pip.pivotX = pip.width / 2f
+        pip.pivotY = pip.height * if (land.flipAge < .38f) .55f else .84f; pip.pivotX = pip.width / 2f
         pip.translationX = (land.x - cam) * tile - pip.width / 2f
         val hop = if (won >= 0) abs(sin(won * 7f)) * .5f else 0f
         pip.translationY = lift + (land.y - hop) * tile - pip.height * .84f - tile * .07f
@@ -76,14 +78,13 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
         pip.scaleY = 1 + stretch; pip.scaleX = 1 - stretch
     }
 
-    override fun begin() { land = Land.make(prefs.getInt("landLevel", 1)); fresh() }
+    override fun begin() { land = Land.make(level); fresh() }
     private fun fresh() { won = -1f; intro = 0f; ahead = 0f; face = 1f; paint(); pip.alpha = 1f; invalidate() }
 
     override fun update(dt: Float) {
         intro += dt
         if (won >= 0) {
             val was = won; won += dt; for (i in 0 until land.stars) if (was < .5f + i * .4f && won >= .5f + i * .4f) { chime?.link(3 + i * 2); buzz(HapticFeedbackConstants.CLOCK_TICK); burst(width / 2f + (i - 1) * context.dp(54f), titleY() + context.dp(44f), 9, 0xFFFFC233.toInt(), Bit.STAR) }
-            if (won > 2.6f) { prefs.edit().putInt("landLevel", land.level + 1).apply(); land = land.next(); pip.mood(PipView.Mood.CALM); fresh() }
             place(); return
         }
         val fell = land.vy; val events = land.step(dt, go, jump)
@@ -91,6 +92,9 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
         for (e in events) when (e) {
             Land.Event.BERRY -> { run = if (clock - bite < 1.2f) run + 1 else 1; bite = clock; chime?.link(run); burst(px, py + tile * .5f, 4, 0xFFF0405A.toInt(), size = .008f, push = .3f); buzz(HapticFeedbackConstants.CLOCK_TICK) }
             Land.Event.GIFT -> { chime?.yum(); burst(px, py - tile, 9, 0xFFFFC44D.toInt()); pop(tr(R.string.three_berries), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.FLIP -> { chime?.hop(); burst(px, py + tile * 1.1f, 6, dust(), size = .008f, push = .3f, fall = .1f); buzz(HapticFeedbackConstants.CLOCK_TICK) }
+            Land.Event.MEDAL -> { chime?.win(); burst(px, py, 16, 0xFFFFC233.toInt(), Bit.STAR, .7f); pop(tr(R.string.l_medal, Integer.bitCount(land.medals), land.hidden), px, py); pip.react(PipView.Mood.HAPPY, 1f); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.CRUMB -> burst(px, py + tile * 1.35f, 3, 0xFFD79A5C.toInt(), size = .007f, push = .2f)
             Land.Event.STAR -> { chime?.win(); burst(px, py, 14, 0xFFFFC233.toInt(), Bit.STAR, .7f); pip.react(PipView.Mood.HAPPY, 2f); pop(tr(R.string.super_cuddle), px, py); buzz(HapticFeedbackConstants.CONFIRM) }
             Land.Event.BUBBLE -> { chime?.yum(); pop(tr(R.string.bubble), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
             Land.Event.HEAL -> { chime?.yum(); burst(px, py, 8, 0xFFFF4F86.toInt(), Bit.HEART); pop(tr(R.string.extra_heart), px, py - tile); buzz(HapticFeedbackConstants.CONFIRM) }
@@ -98,7 +102,7 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
             Land.Event.STOMP -> { chime?.pop(); shake(.25f); burst(px, py + tile * 1.2f, 8, 0xFFFF7FA6.toInt(), Bit.HEART, .4f); pip.react(PipView.Mood.HAPPY, .5f); pop(tr(R.string.cuddle), px, py); buzz(HapticFeedbackConstants.CLOCK_TICK) }
             Land.Event.POP -> { chime?.pop(); shake(.4f); burst(px, py + tile * .5f, 12, 0xFF9FDDFB.toInt()); pop(tr(R.string.pop), px, py); buzz(HapticFeedbackConstants.REJECT) }
             Land.Event.OUCH, Land.Event.FALL -> { chime?.nope(); shake(.75f, if (e == Land.Event.OUCH) .2f else 0f); pip.react(PipView.Mood.WORRIED, 1f); pop(if (e == Land.Event.FALL) tr(R.string.retry) else tr(R.string.ouch), px, minOf(py, height * .6f)); buzz(HapticFeedbackConstants.REJECT) }
-            Land.Event.DONE -> { won = 0f; party(); chime?.win(); burst(X(land.goal), Y(4.1f), 16, 0xFFFF4F86.toInt(), Bit.HEART, .6f, .016f, .2f); keepStars(); pip.cuddle(); pip.mood(PipView.Mood.HAPPY); buzz(HapticFeedbackConstants.CONFIRM) }
+            Land.Event.DONE -> { won = 0f; party(); chime?.win(); burst(X(land.goal), Y(4.1f), 16, 0xFFFF4F86.toInt(), Bit.HEART, .6f, .016f, .2f); beaten = book.finish(land); pip.cuddle(); pip.mood(PipView.Mood.HAPPY); buzz(HapticFeedbackConstants.CONFIRM) }
             Land.Event.OVER -> { buzz(HapticFeedbackConstants.REJECT); end() }
         }
         val feet = lift + land.y * tile
@@ -110,17 +114,13 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
         if (go != 0f) face = go
         ahead += (face * .8f - ahead) * min(1f, dt * 2.2f); step += abs(land.vx) * dt
         pip.lookAt(if (abs(land.vx) > .3f) face else face * .4f)
-        pip.rotation = land.vx * 1.3f
+        pip.rotation = land.vx * 1.3f + if (land.flipAge < .38f) face * 360f * land.flipAge / .38f else 0f
         if (phase == Phase.PLAY) pip.alpha = if (land.safe > 0 && (land.safe * 9).toInt() % 2 == 0) .45f else 1f
         place()
     }
 
     private var run = 0; private var bite = -9f
     private fun dust() = if (look.night) 0xFFD9CCFF.toInt() else -1
-    /** Le stelline migliori di ogni livello, una cifra per livello. */
-    private fun keepStars() {
-        val all = prefs.getString("landStars", "")!!.padEnd(land.level, '0').toCharArray(); if (land.stars > all[land.level - 1] - '0') { all[land.level - 1] = '0' + land.stars; prefs.edit().putString("landStars", String(all)).apply() }
-    }
 
     // ---- Disegno ----
     private fun X(v: Float) = (v - cam) * tile
@@ -156,9 +156,15 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
                 'b', '?', '!', 'x' -> block(c, x, y, t)
                 'T' -> spring(c, cx, Y(y + 1f), if (land.springX == x) land.springAge else 9f)
                 '^' -> thorn(c, cx, Y(y + 1f))
+                'i' -> soil(c, x, y)
+                'c' -> biscuit(c, x, y, land.crumbs.firstOrNull { it.x == x && it.y == y }?.age ?: 0f)
+                'u' -> { art.line.strokeWidth = tile * .06f; for (k in 0..1) { val q = (clock * 1.5f + x * .37f + k * .5f + (Land.H - y) * .21f) % 1f; art.line.color = ((120 * (1 - abs(q * 2 - 1))).toInt() shl 24) or 0xFFFFFF; val sx = X(x + .28f + k * .44f); val sy = Y(y + 1 - q); c.drawLine(sx, sy, sx, sy - tile * .34f, art.line) } }
+                'S' -> { f.color = 0x40FFD54F; c.drawCircle(cx, cy, tile * (.62f + sin(clock * 4f) * .05f), f); c.save(); c.translate(cx, cy + sin(clock * 2.4f + x) * tile * .06f); c.scale(.35f + .65f * abs(cos(clock * 1.7f)), 1f); coin(c, tile * .42f, true); c.restore() }
             }
         }
         for (y in 0 until Land.H) for (x in a..b) if (land.grid[y][x] == '=') puffs(c, X(x.toFloat()), Y(y.toFloat()), 1, land.grid[y].getOrNull(x - 1) != '=', land.grid[y].getOrNull(x + 1) != '=')
+        // Il biscotto caduto lascia il segno di dove tornerà.
+        for (q in land.crumbs) if (land.grid[q.y][q.x] == '.') { f.color = 0x2E8A5A30; c.drawRoundRect(X(q.x + .1f), Y(q.y + .06f), X(q.x + .9f), Y(q.y + .3f), tile * .1f, tile * .1f, f); if (q.age < 1f) { val fall = (q.age - Land.HOLD).coerceAtLeast(0f); f.color = ((255 * (1 - fall * 2).coerceIn(0f, 1f)).toInt() shl 24) or 0xD79A5C; for (k in 0..2) c.drawCircle(X(q.x + .22f + k * .28f), Y(q.y + .2f + fall * fall * (9 + k * 3)), tile * .1f, f) } }
         for (m in land.movers) puffs(c, X(m.x - 1f), Y(m.y), 2, true, true)
 
         if (coats.isNotEmpty()) for (e in land.foes) {
@@ -184,7 +190,7 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
 
     /** Terreno: angoli morbidi dove finisce, glassa colorata in cima. */
     private fun soil(c: Canvas, x: Int, y: Int) {
-        fun has(cx: Int, cy: Int) = cy >= Land.H || cx < 0 || cx >= land.width || cy >= 0 && land.grid[cy][cx] == '#'
+        fun has(cx: Int, cy: Int) = cy >= Land.H || cx < 0 || cx >= land.width || cy >= 0 && land.grid[cy][cx] in "#i"
         val f = art.fill; val l = X(x.toFloat()) - .6f; val r = X(x + 1f) + .6f; val t = Y(y.toFloat()) - .6f; val deep = y == Land.H - 1; val b = if (deep) height.toFloat() + tile else Y(y + 1f) + .6f
         val q = tile * .3f; val mx = (l + r) / 2; val up = has(x, y - 1); val left = has(x - 1, y); val right = has(x + 1, y)
         f.color = look.soil; c.drawRoundRect(l, t, r, b, q, q, f)
@@ -192,10 +198,11 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
         val down = has(x, y + 1); if (down || left) c.drawRect(l, b - q, mx, b, f); if (down || right) c.drawRect(mx, b - q, r, b, f)
         if ((x * 7 + y * 3) % 4 == 0) { f.color = 0x24FFFFFF; c.drawCircle(mx, t + tile * .66f, tile * .09f, f); c.drawCircle(mx + tile * .22f, t + tile * .8f, tile * .05f, f) }
         if (!up) {
-            f.color = look.turf; val e = tile * .07f; val h = tile * .2f
+            val ice = land.grid[y][x] == 'i'; f.color = if (ice) 0xFFA9DDFB.toInt() else look.turf; val e = tile * .07f; val h = tile * .2f
             c.drawRoundRect(l - if (left) 0f else e, t, r + if (right) 0f else e, t + h * 1.35f, h * .67f, h * .67f, f)
             if (left) c.drawRect(l, t, mx, t + h * 1.35f, f); if (right) c.drawRect(mx, t, r, t + h * 1.35f, f)
-            for (i in 0..2) c.drawCircle(l + (i + .5f) * tile / 3, t + h * 1.25f, tile * (.155f + (x + i) % 2 * .03f), f)
+            if (ice) { f.color = 0x99FFFFFF.toInt(); for (i in 0..1) c.drawRoundRect(l + tile * (.14f + i * .4f), t + tile * .1f, l + tile * (.34f + i * .4f), t + tile * .16f, tile * .03f, tile * .03f, f) }
+            else for (i in 0..2) c.drawCircle(l + (i + .5f) * tile / 3, t + h * 1.25f, tile * (.155f + (x + i) % 2 * .03f), f)
             f.color = 0x4DFFFFFF; c.drawRoundRect(l + if (left) 0f else tile * .1f, t + tile * .05f, r - if (right) 0f else tile * .1f, t + tile * .1f, tile * .025f, tile * .025f, f)
         }
     }
@@ -229,6 +236,20 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
         f.color = 0x4DFFFFFF; c.drawCircle(x - tile * .05f, y - tile * .3f, tile * .04f, f)
     }
 
+    /** Biscotto: trema quando sta per cedere. */
+    private fun biscuit(c: Canvas, x: Int, y: Int, age: Float) {
+        val f = art.fill; val d = if (age > 0) sin(clock * 80f) * tile * .05f else 0f; val l = X(x.toFloat()) + tile * .02f + d; val t = Y(y.toFloat()); val r = l + tile * .96f; val q = tile * .12f
+        f.color = 0xFFB9783E.toInt(); c.drawRoundRect(l, t, r, t + tile * .42f, q, q, f); f.color = 0xFFE3AC6C.toInt(); c.drawRoundRect(l, t, r, t + tile * .34f, q, q, f)
+        f.color = 0xFF9A5F2E.toInt(); for (i in 0..2) c.drawCircle(l + tile * (.2f + i * .28f), t + tile * (.14f + i % 2 * .08f), tile * .035f, f)
+        if (age > 0) { art.line.color = 0xFF8A5428.toInt(); art.line.strokeWidth = tile * .04f; c.drawLine(l + tile * .5f, t, l + tile * .42f, t + tile * .2f, art.line); c.drawLine(l + tile * .42f, t + tile * .2f, l + tile * .55f, t + tile * .34f, art.line) }
+    }
+    /** Medaglia: d'oro se presa, altrimenti solo il contorno. */
+    private fun coin(c: Canvas, r: Float, on: Boolean) {
+        val f = art.fill
+        if (on) { f.color = 0xFFE59A1C.toInt(); c.drawCircle(0f, 0f, r, f); f.color = 0xFFFFD04A.toInt(); c.drawCircle(0f, 0f, r * .84f, f); art.heart(c, 0f, 0f, r * .46f, 0xFFFFF6D6.toInt()) }
+        else { art.line.color = (text and 0xFFFFFF) or 0x59000000; art.line.strokeWidth = r * .18f; c.drawCircle(0f, 0f, r * .85f, art.line) }
+    }
+
     private fun puffs(c: Canvas, x: Float, y: Float, n: Int, first: Boolean, last: Boolean) {
         val f = art.fill
         for (k in 0..1) {
@@ -251,7 +272,8 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
             }
             key(lx(), go < 0, 1f, -1f, 0f); key(rx(), go > 0, 1f, 1f, 0f); key(jx(), jump, 1.18f, 0f, -1f)
         }
-        if (phase == Phase.PLAY) {
+        if (phase == Phase.PLAY) for (i in 0 until land.hidden) { c.save(); c.translate(context.dp(30f + i * 26f), safeTop + context.dp(66f)); coin(c, context.dp(9f), land.medal(i)); c.restore() }
+        if (phase == Phase.PLAY && won < 0) {
             // Quanta strada manca al cuore
             val bw = context.dp(56f); val y = safeTop + context.dp(88f); val th = context.dp(2.5f); val k = (land.x / land.goal).coerceIn(0f, 1f)
             f.color = (text and 0xFFFFFF) or 0x26000000; c.drawRoundRect(w / 2 - bw, y - th, w / 2 + bw, y + th, th, th, f); f.color = 0xFFFF4F78.toInt(); c.drawRoundRect(w / 2 - bw, y - th, w / 2 - bw + maxOf(th * 2, 2 * bw * k), y + th, th, th, f)
@@ -263,6 +285,7 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
             if (on) { c.rotate(maxOf(0f, .35f - at) * 160f); art.star(c, s) } else { f.color = (text and 0xFFFFFF) or 0x33000000; c.drawCircle(0f, 0f, s * .6f, f) }; c.restore()
         }
         type.color = text
+        if (won > .5f) summary(c)
         if (phase != Phase.READY) { type.textSize = context.dp(15f); c.drawText(tr(R.string.level, land.level), w / 2, safeTop + context.dp(72f), type) }
         if (phase == Phase.PLAY && (intro < 2f || won >= 0)) {
             type.textSize = context.dp(28f); type.alpha = if (won >= 0) 255 else (255 * min(1f, (2f - intro) * 2f)).toInt()
@@ -270,8 +293,47 @@ class LandView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.LAND.key, quit)
         }
     }
 
+    /** Riepilogo del livello: dice anche cosa manca per le tre stelline. */
+    private fun summary(c: Canvas) {
+        val w = width.toFloat(); val f = art.fill; val k = min(1f, (won - .5f) * 4); val l = context.dp(32f); val t = titleY() + context.dp(78f); val best = book.time(land.level)
+        val list = listOf(tr(R.string.l_medals) to "${Integer.bitCount(land.medals)} / ${land.hidden}", tr(R.string.l_hits) to "${land.hits}", tr(R.string.l_time) to LandBook.clock(land.time), tr(R.string.l_best) to if (beaten) tr(R.string.l_new) else LandBook.clock(best))
+        f.color = ((if (look.night) 0xE6 else 0xF2) * k).toInt() shl 24 or if (look.night) 0x2B2560 else 0xFFFFFF; c.drawRoundRect(l, t, w - l, t + context.dp(150f), context.dp(24f), context.dp(24f), f)
+        type.textSize = context.dp(16f); type.color = text; for ((i, r) in list.withIndex()) { val y = t + context.dp(34f + i * 31f); type.alpha = (190 * k).toInt(); type.textAlign = Paint.Align.LEFT; c.drawText(r.first, l + context.dp(20f), y, type); type.alpha = (255 * k).toInt(); type.textAlign = Paint.Align.RIGHT; c.drawText(r.second, w - l - context.dp(20f), y, type) }
+        type.textAlign = Paint.Align.CENTER; if (won > 1.7f) { type.alpha = (170 + 80 * sin(clock * 4f)).toInt(); c.drawText(tr(R.string.l_next), w / 2, t + context.dp(182f), type) }; type.alpha = 255
+    }
+
     override fun titleY() = safeTop + context.dp(130f)
     override fun words(over: Boolean, record: Boolean) =
         if (over) listOf(if (record) tr(R.string.new_best) else tr(R.string.game_over), if (record) tr(R.string.land_result, land.level, land.berries) else tr(R.string.best, best), tr(R.string.land_again))
-        else listOf(tr(R.string.g_land), tr(R.string.land_level, land.level, tr(look.name)), tr(R.string.land_tip), tr(R.string.tap_play))
+        else listOf(tr(R.string.g_land), tr(R.string.land_level, land.level, tr(look.name)), tr(intArrayOf(R.string.l_tip1, R.string.l_tip2, R.string.l_tip3, R.string.l_tip4)[Land.world(land.level)]), tr(R.string.tap_play))
+}
+
+/** Progressi di "Paese Morbido": stelline e tempo migliore di ogni livello. */
+class LandBook(c: Context) {
+    private val prefs = c.getSharedPreferences("pip", Context.MODE_PRIVATE)
+    /** Il livello più avanti che si può giocare. */
+    val top get() = maxOf(1, prefs.getInt("landLevel", 1))
+    fun stars(level: Int) = prefs.getString("landStars", "")!!.getOrNull(level - 1)?.digitToIntOrNull()?.coerceIn(0, 3) ?: 0
+    val total get() = (1..Land.COUNT).sumOf { stars(it) }
+    private fun times() = prefs.getString("landTimes", "")!!.split(',').map { it.toIntOrNull() ?: 0 }
+    /** Tempo migliore in decimi di secondo, 0 se non c'è. */
+    fun time(level: Int) = times().getOrElse(level - 1) { 0 }
+    /** Registra un arrivo; vero se il tempo migliora quello di prima. */
+    fun finish(w: Land): Boolean {
+        val i = w.level - 1; val all = prefs.getString("landStars", "")!!.padEnd(i + 1, '0').toCharArray(); all[i] = maxOf(all[i], '0' + w.stars)
+        val now = (w.time * 10).toInt().coerceAtLeast(1); val was = time(w.level); val list = times().toMutableList(); while (list.size <= i) list += 0; if (was == 0 || now < was) list[i] = now
+        prefs.edit().putString("landStars", String(all)).putString("landTimes", list.joinToString(",")).putInt("landLevel", maxOf(top, w.level + 1)).apply(); return was in (now + 1)..Int.MAX_VALUE
+    }
+    companion object { fun clock(tenths: Int) = if (tenths <= 0) "–" else "%d:%02d,%d".format(tenths / 600, tenths / 10 % 60, tenths % 10).let { if (Brain.english) it.replace(',', '.') else it }; fun clock(s: Float) = clock((s * 10).toInt()) }
+}
+
+/** La mappa di "Paese Morbido": quattro mondi da otto livelli, poi si prosegue senza fine. */
+@SuppressLint("ViewConstructor")
+class LandHome(ctx: Context, play: (Int) -> Unit) : LevelMap(ctx) {
+    init {
+        val book = LandBook(ctx); head(tr(R.string.g_land), tr(R.string.sling_total, book.total, Land.COUNT * 3))
+        for ((w, name) in intArrayOf(R.string.land_mint, R.string.land_sugar, R.string.land_wool, R.string.land_cream).withIndex())
+            world(tr(name), tr(intArrayOf(R.string.l_tip1, R.string.l_tip2, R.string.l_tip3, R.string.l_tip4)[w]), hues[w], w * Land.WORLD + 1, Land.WORLD, 4, { book.stars(it) }, { it <= book.top }, { tr(R.string.level, it) }, play)
+        val on = book.top > Land.COUNT; card(tr(R.string.l_more), if (on) tr(R.string.level, book.top) else tr(R.string.l_more_how), null, on) { play(book.top) }
+    }
 }

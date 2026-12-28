@@ -95,9 +95,9 @@ class BrainTest {
     @Test fun gioco() {
         val g = Catch(2f, kotlin.random.Random(1)); var n = 0
         // Chi insegue sempre l'oggetto più basso prende anche i peperoncini: la partita finisce.
-        while (!g.over && n++ < 100_000) g.step(.016f, g.items.maxByOrNull { it.y }?.x ?: .5f)
+        while (!g.over && n++ < 100_000) { if (g.choosing) g.pick(g.offers[0]); g.step(.016f, g.items.maxByOrNull { it.y }?.x ?: .5f) }
         assertTrue(g.over); assertTrue(g.score > 0)
-        // Chi sta fermo in un angolo non accumula oggetti all'infinito.
-        val h = Catch(2f, kotlin.random.Random(2)); repeat(2000) { h.step(.016f, -1f) }; assertEquals(3, h.lives); assertTrue(h.items.size < 20)
+        // Chi sta fermo in un angolo non accumula oggetti all'infinito, e a fine giornata paga la quota mancata con un cuore.
+        val h = Catch(2f, kotlin.random.Random(2)); while (!h.choosing && !h.over) { h.step(.016f, -1f); assertTrue(h.items.size < 20); assertTrue(h.time < 60f) }; assertEquals(1, h.day); assertEquals(2, h.lives)
     }
 }
