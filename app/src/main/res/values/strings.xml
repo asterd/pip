@@ -359,9 +359,9 @@
         <item>That tickles.</item>
     </string-array>
     <string-array name="news">
-        <item>The icon and the back double tap open the panel</item>
-        <item>Pip can be your phone’s assistant, from the settings</item>
-        <item>Clearer wording across the app</item>
+        <item>More commands, typed or spoken: volume, music, messages, calendar, Wi-Fi</item>
+        <item>Save and restore notes, reminders and settings</item>
+        <item>Smoother scrolling, with speed dial visible right away</item>
     </string-array>
     <string-array name="thoughts">
         <item>Hi! How’s it going?</item>
@@ -390,6 +390,11 @@
         <item>5 miles in km|Conversions</item>
         <item>days until Easter|Countdown</item>
         <item>flashlight|Turns the flashlight on and off</item>
+        <item>volume 50%|Or “turn it up”, “vibrate”</item>
+        <item>pause music|Also “resume”, “next song”</item>
+        <item>text Anna I’m running late|Gets the message ready. Also “on WhatsApp”</item>
+        <item>add to calendar dinner Friday at 8 pm|Event</item>
+        <item>wi-fi|Opens the screen. Also “bluetooth”, “brightness”</item>
         <item>search tiramisu recipe|Web search</item>
         <item>directions to Rome|Directions</item>
         <item>call Anna|Call</item>
@@ -587,4 +592,55 @@
     <string name="icon_opens">Icon and double tap</string>
     <string name="icon_panel">Open the panel</string>
     <string name="icon_settings">Open the settings</string>
+    <string name="o_up">Turn the volume up</string>
+    <string name="o_down">Turn the volume down</string>
+    <string name="o_set">Set the volume to %1$d%%</string>
+    <string name="o_mute">Mute the volume</string>
+    <string name="o_level">Volume at %1$d%%</string>
+    <string name="o_vibrate">Set to vibrate</string>
+    <string name="o_vibrating">Vibrate is on</string>
+    <string name="o_ring">Turn the ringer on</string>
+    <string name="o_ringing">Ringer is on</string>
+    <string name="o_play">Resume playback</string>
+    <string name="o_playing">Playback resumed</string>
+    <string name="o_pause">Pause playback</string>
+    <string name="o_paused">Paused</string>
+    <string name="o_next">Next track</string>
+    <string name="o_previous">Previous track</string>
+    <string name="o_net">Open internet and Wi-Fi</string>
+    <string name="o_bluetooth">Open Bluetooth</string>
+    <string name="o_plane">Open airplane mode</string>
+    <string name="o_hotspot">Open network and hotspot</string>
+    <string name="o_disturb">Open Do Not Disturb</string>
+    <string name="o_screen">Open display settings</string>
+    <string name="o_place">Open location settings</string>
+    <string name="o_saver">Open battery saver</string>
+    <string name="o_phone">Open phone settings</string>
+    <string name="o_photo">Open the camera</string>
+    <string name="o_video">Open the video camera</string>
+    <string name="o_event">Add to calendar</string>
+    <string name="o_stop">Cancel timers</string>
+    <string name="o_stopped">Timers cancelled</string>
+    <string name="o_more">Add %1$d min to the timer</string>
+    <string name="o_added">%1$d min added</string>
+    <string name="o_no_timer">No timer running</string>
+    <string name="o_no_contact">Contact not found</string>
+    <string name="o_no_contact_why">Check the name, or allow access to contacts in settings</string>
+    <string name="o_write">Message %1$s</string>
+    <string name="o_write_wa">Message %1$s on WhatsApp</string>
+    <string name="o_charging">Charging</string>
+    <string name="assist_listens">Listen on gesture</string>
+    <string name="assist_listens_on">The assistant gesture opens Pip listening</string>
+    <string name="assist_listens_off">The assistant gesture only opens the panel</string>
+    <string name="backup">Save your data</string>
+    <string name="backup_why">Notes, reminders, speed dial, pinned apps, records and settings in a file</string>
+    <string name="backup_done">Data saved. Keep the file somewhere safe: it isn’t encrypted.</string>
+    <string name="backup_failed">Couldn’t save the file.</string>
+    <string name="restore">Restore your data</string>
+    <string name="restore_why">From a file saved with Pip. What you already have stays</string>
+    <string name="restore_ask">Restore data?</string>
+    <string name="restore_what">In the file: notes %1$d, reminders %2$d, speed dial numbers %3$d. They’re added to what you already have. Settings are replaced.</string>
+    <string name="restore_go">Restore</string>
+    <string name="restore_done">Data restored.</string>
+    <string name="restore_bad">This file isn’t a Pip data copy.</string>
 </resources>

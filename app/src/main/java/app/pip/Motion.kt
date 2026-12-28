@@ -79,6 +79,17 @@ open class Slab(color: Int, protected val radius: Float) : Drawable() {
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
 
+/** Lista che scorre. Il contenuto si misura una volta sola, non a ogni passo mentre il pannello cambia altezza. */
+class Roll(ctx: android.content.Context, private val solid: Int) : android.widget.ScrollView(ctx) {
+    override fun measureChildWithMargins(child: View, pw: Int, wu: Int, ph: Int, hu: Int) {
+        val lp = child.layoutParams as MarginLayoutParams
+        child.measure(getChildMeasureSpec(pw, paddingLeft + paddingRight + lp.leftMargin + lp.rightMargin + wu, lp.width), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+    }
+    /** Su fondo pieno i bordi sfumano senza un livello in più. */
+    override fun getSolidColor() = solid
+    val range get() = ((getChildAt(0)?.height ?: 0) - (height - paddingTop - paddingBottom)).coerceAtLeast(0)
+}
+
 /** Cambia icona: la nuova cresce dal centro. La prima volta è già al suo posto. */
 fun ImageView.swap(icon: Int) {
     if (tag == icon) return; val first = tag == null; tag = icon; setImageResource(icon)

@@ -57,9 +57,9 @@ object Reminders {
         c.getSystemService(NotificationManager::class.java).cancel(id)
     }
     fun snooze(c: Context, id: Int) { val r = find(c, id) ?: return; remove(c, id); add(c, System.currentTimeMillis() + 600_000, r.text, r.timer, r.loud) }
-    /** Un minuto in più a un timer in corso. */
-    fun plus(c: Context, id: Int) {
-        val r = find(c, id)?.takeIf { !it.fired } ?: return; val n = r.copy(at = r.at + 60_000)
+    /** Minuti in più a un timer in corso. */
+    fun plus(c: Context, id: Int, minutes: Int = 1) {
+        val r = find(c, id)?.takeIf { !it.fired } ?: return; val n = r.copy(at = r.at + minutes * 60_000L)
         save(c, all(c).map { if (it.id == id) n else it }); schedule(c, n)
     }
     fun rescheduleAll(c: Context) = all(c).filter { !it.fired }.forEach { schedule(c, it) }

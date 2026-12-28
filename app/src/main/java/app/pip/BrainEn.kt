@@ -14,7 +14,7 @@ object BrainEn {
     fun answer(q: String, now: LocalDateTime): Answer? {
         val s = canon(q); if (s.isEmpty()) return null; val l = low(s)
         // I conti prima dei promemoria: in "12 divided by 2" quel "by 2" sembrerebbe un orario.
-        return action(l) ?: Brain.choices(s, Regex("^(?:choose|pick|decide)\\s+(?:between\\s+|from\\s+)?", RegexOption.IGNORE_CASE), Regex(",|\\s(?:or|and)\\s", RegexOption.IGNORE_CASE)) ?: today(l.trimEnd('?', ' '), now) ?: days(l, now) ?: (Units.convert(l.replace(Regex("^(?:convert|what is|what's) "), "")) ?: Calc.eval(l.removePrefix("calculate ")))?.let { Answer.Value(it) } ?: reminder(s, now)
+        return Orders.phrase(s, now) ?: action(l) ?: Brain.choices(s, Regex("^(?:choose|pick|decide)\\s+(?:between\\s+|from\\s+)?", RegexOption.IGNORE_CASE), Regex(",|\\s(?:or|and)\\s", RegexOption.IGNORE_CASE)) ?: today(l.trimEnd('?', ' '), now) ?: days(l, now) ?: (Units.convert(l.replace(Regex("^(?:convert|what is|what's) "), "")) ?: Calc.eval(l.removePrefix("calculate ")))?.let { Answer.Value(it) } ?: reminder(s, now)
     }
 
     // ---- Keywords ----
@@ -41,6 +41,7 @@ object BrainEn {
     private val web = Regex("^(?:search(?: (?:for|google for|the web for))?|google|look up)\\s+(.+)$")
     private val map = Regex("^(?:navigate to|directions to|take me to|route to|navigate)\\s+(.+)$")
     private fun action(s: String): Answer.Do? {
+        Orders.find(s)?.let { return it }
         light.matchEntire(s)?.let { m -> return Answer.Do(Answer.Kind.TORCH, m.groupValues.drop(1).firstOrNull { it.isNotEmpty() }.orEmpty()) }
         return when {
             s.matches(Regex("(?:pip )?(?:settings|options)")) -> Answer.Do(Answer.Kind.SETTINGS, if (s.startsWith("pip")) "pip" else "")

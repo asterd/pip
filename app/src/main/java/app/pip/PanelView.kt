@@ -32,7 +32,6 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -88,7 +87,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private val clocks = ArrayList<() -> Unit>()
     private val says = ctx.label(vibe.hello(ctx), if (ctx.resources.configuration.screenWidthDp < 390) 14f else 16f, Color.WHITE, true)
     private val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-    private val scroll = ScrollView(ctx)
+    private val scroll = Roll(ctx, if (chosen == null) p.card else 0)
+    /** Ultima riga dei numeri rapidi: il pannello si apre alto abbastanza da mostrarla. Se non ci sta, i numeri salgono in cima. */
+    private var dials: View? = null; private var tight = false
     /** Altezza del pannello: 0 come si apre, 1 tutto alzato. */
     private var up = 0f
     private var room = 0; private var low = 0; private var avail = 0
@@ -103,19 +104,23 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         override fun onMeasure(w: Int, h: Int) {
             val size = MeasureSpec.getSize(h); val base = min(size, context.dp(380))
             super.onMeasure(w, MeasureSpec.makeMeasureSpec(base, MeasureSpec.AT_MOST)); low = measuredHeight
-            room = (avail - context.dp(103) - card.paddingTop - card.paddingBottom - (0 until card.childCount).map { card.getChildAt(it) }.filter { it !== this && it.visibility != GONE }.sumOf { it.measuredHeight + (it.layoutParams as MarginLayoutParams).topMargin }).coerceAtLeast(low)
+            val free = (avail - context.dp(103) - card.paddingTop - card.paddingBottom - (0 until card.childCount).map { card.getChildAt(it) }.filter { it !== this && it.visibility != GONE }.sumOf { it.measuredHeight + (it.layoutParams as MarginLayoutParams).topMargin })
+            val need = dials?.takeIf { home && it.parent === list }?.let { d -> var y = 0; for (i in 0..list.indexOfChild(d)) list.getChildAt(i).let { c -> val m = c.layoutParams as MarginLayoutParams; y += c.measuredHeight + m.topMargin + m.bottomMargin }; y + context.dp(8) } ?: 0
+            if (need > base) { val tall = min(size, maxOf(base, min(need, free))); if (tall > base) { super.onMeasure(w, MeasureSpec.makeMeasureSpec(tall, MeasureSpec.AT_MOST)); low = measuredHeight }
+                if (need > free && avail > context.dp(560) && !tight && quick.isNotEmpty()) { tight = true; post { if (home) render() } } }
+            room = free.coerceAtLeast(low)
             val want = maxOf(min(maxOf(size, low), low + ((room - low) * if (home) up else 0f).toInt()), if (reach.letter != null) min(min(size, room), reach.need) else 0)
             if (want != low) super.onMeasure(w, MeasureSpec.makeMeasureSpec(want, MeasureSpec.EXACTLY))
         }
     }
     private val card = object : LinearLayout(ctx) {
-        private var x0 = 0f; private var y0 = 0f; private var from = 0f; private var drag = false; private val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
+        private var x0 = 0f; private var y0 = 0f; private var from = 0f; private var under = 0; private var drag = false; private val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
         private var speed: android.view.VelocityTracker? = null
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; drag = false; watch(e, true) }
                 MotionEvent.ACTION_MOVE -> { watch(e, false); val dy = e.rawY - y0
-                    if (abs(dy) > slop && abs(dy) > abs(e.rawX - x0) && (if (dy < 0) home && up < 1f else scroll.scrollY == 0 || e.y < context.dp(40))) { drag = true; grab(); return true } }
+                    if (abs(dy) > slop && abs(dy) > abs(e.rawX - x0) && (if (dy < 0) home && up < 1f else home && up == 1f || scroll.scrollY == 0 || e.y < context.dp(40))) { start(dy); return true } }
             }
             return false
         }
@@ -123,13 +128,21 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> return true
-                MotionEvent.ACTION_MOVE -> { watch(e, false); if (!drag && abs(e.rawY - y0) > slop) { drag = true; grab() }; if (drag) follow(e) }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (drag) { watch(e, false); if (e.actionMasked == MotionEvent.ACTION_UP) follow(e); speed?.computeCurrentVelocity(1000); release(speed?.yVelocity ?: 0f) }; drag = false; speed?.recycle(); speed = null }
+                MotionEvent.ACTION_MOVE -> { watch(e, false); if (!drag && abs(e.rawY - y0) > slop) start(e.rawY - y0); if (drag) follow(e) }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (drag) { watch(e, false); if (e.actionMasked == MotionEvent.ACTION_UP) follow(e); speed?.computeCurrentVelocity(1000); val v = speed?.yVelocity ?: 0f; if (home && scroll.scrollY > 0 && rise.value >= 1f) { settle(1f); scroll.fling(-v.toInt()) } else release(v) }; drag = false; speed?.recycle(); speed = null }
             }
             return true
         }
-        private fun follow(e: MotionEvent) = pull(from - (e.rawY - y0) / span, from <= 0f)
-        private fun grab() { rise.stop(); from = if (home) rise.value else 0f; parent.requestDisallowInterceptTouchEvent(true) }
+        /** Un gesto solo: prima si alza la scheda, poi scorre la lista; tornando giù, il contrario. */
+        private fun follow(e: MotionEvent) {
+            if (!home || from < 1f && under > 0) { pull(from - (e.rawY - y0) / span, from <= 0f); return }
+            val over = from * span + under - (e.rawY - y0) - span
+            if (over > 0 && up == 1f) { if (rise.value != 1f || sheet.translationY != 0f) pull(1f, false); if (over > scroll.range) y0 -= over - scroll.range; scroll.scrollTo(0, over.toInt()) }
+            else { if (scroll.scrollY != 0) scroll.scrollTo(0, 0); pull(min(1f, over / span + 1f), from <= 0f) }
+        }
+        /** La soglia che distingue un tocco da un trascinamento non fa saltare il contenuto. */
+        private fun start(dy: Float) { drag = true; y0 += if (dy < 0) -slop else slop; grab() }
+        private fun grab() { rise.stop(); under = scroll.scrollY; from = if (home) rise.value else 0f; parent.requestDisallowInterceptTouchEvent(true) }
         // In coordinate dello schermo: la scheda si muove sotto al dito e falserebbe la velocità.
         private fun watch(e: MotionEvent, fresh: Boolean) { if (fresh) { speed?.recycle(); speed = null }; val v = speed ?: android.view.VelocityTracker.obtain().also { speed = it }; val m = MotionEvent.obtain(e); m.setLocation(e.rawX, e.rawY); v.addMovement(m); m.recycle() }
     }
@@ -208,7 +221,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         handle.apply { setImageDrawable(round(p.muted and 0xFFFFFF or (0x66 shl 24), ctx.dp(3f)).apply { setSize(ctx.dp(36), ctx.dp(5)) }); scaleType = ImageView.ScaleType.CENTER; setOnClickListener { settle(if (up < .5f) 1f else 0f) } }
         card.addView(handle, LinearLayout.LayoutParams(ctx.dp(120), ctx.dp(28)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         scroll.isVerticalScrollBarEnabled = false; scroll.isVerticalFadingEdgeEnabled = true; scroll.setFadingEdgeLength(ctx.dp(18))
-        scroll.addView(list)
+        scroll.addView(list); (slab as? SceneSlab)?.let { s -> scroll.setOnScrollChangeListener { _, _, _, _, _ -> s.drift.hold() } }
         deck.addView(scroll, LayoutParams(match, match)); deck.addView(reach, LayoutParams(match, match))
         crumb.apply { gravity = Gravity.CENTER_VERTICAL; pad(12, 0); compoundDrawablePadding = ctx.dp(8); val a = ctx.getDrawable(R.drawable.ic_back)!!.mutate(); a.setTint(p.accentText); a.setBounds(0, 0, ctx.dp(20), ctx.dp(20)); setCompoundDrawablesRelative(a, null, null, null); background = tappable(p.ripple, ctx.dp(18f), round(p.field, ctx.dp(18f))); visibility = GONE; setOnClickListener { reach.hide() } }
         deck.addView(crumb, LayoutParams(wrap, ctx.dp(44)))
@@ -404,6 +417,18 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     fun askVoice(download: Boolean) { hearing = false; input.setText(""); voiceAsk = download; render() }
 
+    /** Tra le versioni proposte dal riconoscimento, la prima che Pip sa eseguire. */
+    fun best(l: List<String>): String {
+        fun ok(t: String): Boolean {
+            val c = Brain.command(t); if (c is Brain.Jot || Game.known(t)) return true
+            if (Contacts.isCall(t)) return Contacts.search(t, people).isNotEmpty()
+            if (AppSearch.search((c as? Brain.Open)?.name ?: t, apps, usage.counts).firstOrNull()?.let { !AppSearch.guess((c as? Brain.Open)?.name ?: t, it) } == true) return true
+            if (c != null) return false
+            return when (val a = Brain.answer(t, LocalDateTime.now())) { null -> false; is Answer.Remind -> a.asked; is Answer.Do -> a.kind != Answer.Kind.MESSAGE || Orders.split(a.arg.substringAfter('|'), people).first.isNotEmpty(); else -> true }
+        }
+        val all = l.filter { it.isNotBlank() }; return all.firstOrNull(::ok) ?: all.firstOrNull().orEmpty()
+    }
+
     fun heard(t: String, done: Boolean) {
         if (closing) return
         if (done) hearing = false
@@ -417,6 +442,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             a is Answer.Remind && a.timer -> remind(a)
             a is Answer.Do && !plainSettings(a) -> perform(a)
             Game.known(t) -> play(Game.asked(t))
+            // Si apre il tastierino con il numero: la chiamata parte solo se la confermi lì.
+            Contacts.isCall(t) -> Contacts.search(t, people).singleOrNull()?.let(::dial)
         }
     }
 
@@ -611,6 +638,10 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         when (a.kind) {
             Answer.Kind.TORCH -> light(when (a.arg) { "on" -> true; "off" -> false; else -> !Torch.on })
             in Toss.kinds -> { toss = null; render(); says.text = tr(R.string.result); pip.react(PipView.Mood.HAPPY); performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+            Answer.Kind.PHONE -> { val (x, v) = Orders.of(a); val o = Orders.run(context, x, v)
+                if (o.go != null) { host.start(o.go); close() } else { done = Done(x.icon, o.head, o.sub); input.setText(""); say(tr(if (o.ok) R.string.all_done else R.string.not_done)); if (o.ok) pip.react(PipView.Mood.HAPPY); performHapticFeedback(HapticFeedbackConstants.CONFIRM); scroll.scrollTo(0, 0) } }
+            Answer.Kind.MESSAGE -> Orders.split(a.arg.substringAfter('|'), people).let { (who, text) -> who.singleOrNull()?.let { write(a, it, text) } }
+            Answer.Kind.BATTERY -> copy(battery())
             Answer.Kind.SETTINGS -> settings()
             Answer.Kind.HABITS -> { host.start(Intent(context, HabitsActivity::class.java)); close() }
             Answer.Kind.QUICK -> configure()
@@ -621,6 +652,18 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             else -> {}
         }
     }
+
+    /** Apre la chat o l'SMS con il testo pronto: a inviarlo sei tu. */
+    private fun write(a: Answer.Do, c: Contact, text: String) {
+        if (a.arg.startsWith("wa")) host.start(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + (android.telephony.PhoneNumberUtils.formatNumberToE164(c.number, country()) ?: c.number).filter { it.isDigit() } + if (text.isEmpty()) "" else "?text=" + Uri.encode(text))))
+        else host.start(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", c.number, null)).putExtra("sms_body", text)); close()
+    }
+    private fun messageRows(a: Answer.Do) {
+        val (who, text) = Orders.split(a.arg.substringAfter('|'), people)
+        if (who.isEmpty()) list.addView(big(R.drawable.ic_chat, tr(R.string.o_no_contact), tr(R.string.o_no_contact_why)) { settings() })
+        who.forEachIndexed { i, c -> list.addView(big(R.drawable.ic_chat, tr(if (a.arg.startsWith("wa")) R.string.o_write_wa else R.string.o_write, c.name), listOf(c.number, text).filter { it.isNotEmpty() }.joinToString(" · "), i == 0) { write(a, c, text) }) }
+    }
+    private fun battery() = "${context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}%"
 
     private var help = false; private var tried = false
     private fun showHelp(on: Boolean) { help = on; tried = false; input.setText(""); if (on) context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0); render(); scroll.scrollTo(0, 0); list.turn(if (on) 1 else -1) }
@@ -686,7 +729,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             menu != null && q.isEmpty() && !hearing -> menuRows(menu!!)
             editing != null -> { pip.mood(PipView.Mood.READING); says.text = tr(R.string.edit_note); notes() }
             voiceAsk != null && q.isEmpty() -> voiceRows(voiceAsk!!)
-            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) { doneRow(); copiedRow() }; reminders(); pins(); recents(); if (home) asks(); rapid(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
+            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) { doneRow(); copiedRow() }; if (tight) rapid(); reminders(); pins(); recents(); if (!tight) rapid(); if (home) asks(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
             else -> {
                 val found = if (command != null) emptyList() else Contacts.search(q, people); val a = answer; val game = Game.known(q); val wall = Scene.asked(q)
                 val need = if (a == null && command == null) Brain.prompt(q) else null; val ideas = if (a == null && command == null && need == null) ideas(q) else emptyList()
@@ -697,7 +740,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                     a is Answer.Remind && a.timer -> tr(R.string.ask_timer)
                     a is Answer.Pick -> if (a.timer) tr(R.string.ask_long) else tr(R.string.ask_hour)
                     need != null -> tr(R.string.go_on)
-                    a is Answer.Do && a.kind in Toss.kinds -> tr(R.string.result)
+                    a is Answer.Do && (a.kind in Toss.kinds || a.kind == Answer.Kind.BATTERY) -> tr(R.string.result)
                     a is Answer.Do && !plainSettings(a) -> tr(R.string.right_away)
                     a is Answer.Remind && a.asked -> tr(R.string.ask_remind)
                     a is Answer.Remind -> tr(R.string.ask_remind_too)
@@ -716,9 +759,11 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                     is Answer.Remind -> if (a.timer) list.addView(big(R.drawable.ic_timer, tr(R.string.start_timer, Brain.left(java.time.Duration.between(now, a.at).toMillis())), a.text.takeIf { it != "Timer" }) { remind(a) }) else if (a.asked) list.addView(big(R.drawable.ic_bell, Brain.describe(a.at, now), a.text) { remind(a) })
                     is Answer.When -> a.choices.forEachIndexed { i, c -> list.addView(big(R.drawable.ic_bell, Brain.describe(c.at, now), if (i == 0) c.text else null, i == 0) { remind(c) }) }
                     is Answer.Pick -> list.addView(chips(a))
-                    is Answer.Do -> if (a.kind in Toss.kinds) list.addView(luck(a, q)) else {
+                    is Answer.Do -> if (a.kind in Toss.kinds) list.addView(luck(a, q)) else if (a.kind == Answer.Kind.MESSAGE) messageRows(a)
+                    else if (a.kind == Answer.Kind.BATTERY) list.addView(reply(icon(R.drawable.ic_check), q, battery(), if (context.getSystemService(BatteryManager::class.java).isCharging) tr(R.string.o_charging) else null) { copy(battery()) }) else {
                         val (icon, head, sub) = when (a.kind) {
                             Answer.Kind.TORCH -> Triple(R.drawable.ic_torch, if (a.arg == "off" || a.arg == "" && Torch.on) tr(R.string.torch_off) else tr(R.string.torch_on), null)
+                            Answer.Kind.PHONE -> Orders.of(a).let { (x, v) -> Triple(x.icon, Orders.title(context, x, v), Orders.sub(x, v, now)) }
                             Answer.Kind.SETTINGS -> Triple(R.drawable.ic_tune, tr(R.string.settings), null); Answer.Kind.HABITS -> Triple(R.drawable.ic_go, tr(R.string.habits), null); Answer.Kind.QUICK -> Triple(R.drawable.ic_phone, tr(R.string.edit_quick), null); Answer.Kind.HELP -> Triple(R.drawable.ic_go, tr(R.string.what_to_ask), null); Answer.Kind.ABOUT -> Triple(R.drawable.ic_go, tr(R.string.about), null)
                             Answer.Kind.WEB -> Triple(R.drawable.ic_search, tr(R.string.search_web), a.arg); Answer.Kind.MAP -> Triple(R.drawable.ic_go, tr(R.string.open_maps), a.arg)
                             else -> error(a.kind)
@@ -883,6 +928,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(6) })
         if (quick.isEmpty()) list.addView(row(R.drawable.ic_plus, tr(R.string.add_quick), p.accentText) { configure() })
         else quick.chunked(5).forEach { list.addView(faces(it) { c -> host.start(Quick.intent(context, c)); close() }) }
+        dials = if (tight) null else list.getChildAt(list.childCount - 1)
     }
 
     private fun people() {

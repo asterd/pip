@@ -173,6 +173,7 @@ class SettingsActivity : Activity() {
         }
         val chief = getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT)
         step(tr(R.string.assistant), tr(if (chief) R.string.assistant_on else R.string.assistant_why), false, tr(if (chief) R.string.bg_change else R.string.assistant_set)) { assistant() }
+        if (chief && Voice.possible(this)) prefs.getBoolean("assistListens", false).let { now -> step(tr(R.string.assist_listens), tr(if (now) R.string.assist_listens_on else R.string.assist_listens_off), false, tr(if (now) R.string.turn_off else R.string.turn_on)) { prefs.edit().putBoolean("assistListens", !now).apply(); render() } }
         if (on) OpenActivity.wanted(this).let { now -> step(tr(R.string.icon_opens), tr(if (now) R.string.icon_panel else R.string.icon_settings), false, tr(R.string.bg_change)) { OpenActivity.want(this, !now); render() } }
         if (Build.VERSION.SDK_INT >= 33) step(tr(R.string.tile), tr(R.string.tile_why), prefs.getBoolean("tile", false), tr(R.string.add)) {
             getSystemService(StatusBarManager::class.java).requestAddTileService(ComponentName(this, PipTile::class.java), "Pip",
@@ -197,6 +198,8 @@ class SettingsActivity : Activity() {
             }, space(2))
         }, space(16))
 
+        step(tr(R.string.backup), tr(R.string.backup_why), false, tr(R.string.save)) { pick(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, "Pip-${java.time.LocalDate.now()}.json"), SAVE) }
+        step(tr(R.string.restore), tr(R.string.restore_why), false, tr(R.string.bg_choose)) { pick(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), LOAD) }
         Guard.last(this)?.let { step(tr(R.string.last_stop), it, false, tr(R.string.send)) {
             go(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Guard.report(this)), null))
         } }
@@ -245,6 +248,28 @@ class SettingsActivity : Activity() {
         try { startActivity(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)); return } catch (e: RuntimeException) { android.util.Log.i("Pip", "Pagina Batteria assente") }
         go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
     }
+
+    // ---- Copia dei dati ----
+
+    @Suppress("DEPRECATION")
+    private fun pick(i: Intent, code: Int) = try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), code) } catch (e: RuntimeException) { android.util.Log.w("Pip", "Gestore file assente", e); say(tr(R.string.cant_open_it)) }
+    private fun say(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        val uri = data?.data ?: return; if (result != RESULT_OK) return
+        try {
+            if (code == SAVE) { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Backup.make(this).toByteArray()) }; say(tr(R.string.backup_done)) }
+            if (code == LOAD) {
+                val b = contentResolver.openInputStream(uri)!!.use { s -> val o = java.io.ByteArrayOutputStream(); val part = ByteArray(1 shl 16); while (o.size() <= Backup.LIMIT) { val n = s.read(part); if (n < 0) break; o.write(part, 0, n) }; o.toByteArray() }
+                val o = if (b.size > Backup.LIMIT) null else Backup.read(String(b)); if (o == null) { say(tr(R.string.restore_bad)); return }
+                val n = Backup.counts(o)
+                android.app.AlertDialog.Builder(this).setTitle(tr(R.string.restore_ask)).setMessage(tr(R.string.restore_what, n.notes, n.reminders, n.quick))
+                    .setPositiveButton(tr(R.string.restore_go)) { _, _ -> Backup.restore(this, o); if (PipService.running) startService(Intent(this, PipService::class.java)); say(tr(R.string.restore_done)); recreate() }.setNegativeButton(tr(R.string.cancel), null).show()
+            }
+        } catch (e: Exception) { android.util.Log.w("Pip", "Copia non riuscita", e); say(tr(if (code == SAVE) R.string.backup_failed else R.string.restore_bad)) }
+    }
+    private companion object { const val SAVE = 11; const val LOAD = 12 }
 
     /** Android non lascia chiedere questo ruolo con una finestra: si apre la schermata dove sceglierlo. */
     private fun assistant() {

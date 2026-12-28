@@ -42,6 +42,8 @@ class NoteStore(ctx: Context) {
         if (i < 0) add(text) else { items[i] = Note(id, text); save() }
     }
     fun remove(id: Long): Int { val i = items.indexOfFirst { it.id == id }; if (i >= 0) { items.removeAt(i); save() }; return i }
+    /** Aggiunge le note che mancano, nell'ordine in cui erano. */
+    fun merge(l: List<Note>) { val have = items.map { it.text }.toSet(); items += l.filter { it.text !in have }.distinctBy { it.text }.map { n -> if (items.any { it.id == n.id }) Note(maxOf(System.currentTimeMillis(), items.maxOf { it.id }) + 1 + l.indexOf(n), n.text) else n }; save() }
     fun restore(at: Int, n: Note) { items.add(at.coerceIn(0, items.size), n); save() }
 
     private fun save() {

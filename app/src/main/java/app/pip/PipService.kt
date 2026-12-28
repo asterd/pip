@@ -237,6 +237,7 @@ class PipService : Service(), PanelHost {
         lp.softInputMode = LP.SOFT_INPUT_ADJUST_RESIZE or LP.SOFT_INPUT_STATE_HIDDEN
         lp.windowAnimations = 0
         lp.title = "Pip"
+        smooth(lp)
         if (apps.isNotEmpty()) v.setData(apps, usage, Apps.hasUsageAccess(this), people)
         if (!show(v, lp)) return
         panel = v

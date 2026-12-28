@@ -23,7 +23,7 @@ class Voice(private val act: Activity, private val ui: PanelView) : RecognitionL
     private val prefs = act.getSharedPreferences("pip", Context.MODE_PRIVATE)
     private val ask = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Brain.tag()).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Brain.tag()).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, act.packageName)
 
     fun start() {
@@ -74,7 +74,8 @@ class Voice(private val act: Activity, private val ui: PanelView) : RecognitionL
     override fun onResults(b: Bundle?) {
         if (rec == null) return
         stop()
-        val t = clean(text(b)); if (t.isEmpty()) ui.voiceEnded(act.tr(R.string.not_understood)) else ui.heard(t, true)
+        // Il telefono propone più versioni della frase: vale la prima che è un comando.
+        val t = ui.best(b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().map(::clean)); if (t.isEmpty()) ui.voiceEnded(act.tr(R.string.not_understood)) else ui.heard(t, true)
     }
     override fun onError(e: Int) {
         if (rec == null) return

@@ -67,11 +67,20 @@ enum class Scene(val title: Int, val how: Int, val top: Int, val mid: Int, val l
     }
 }
 
+/** Il tempo di uno sfondo. Mentre si scorre si ferma: la scheda grafica lavora solo per lo scorrimento, e dopo riparte da dov'era. */
+class Drift {
+    private var t = 40f + (System.currentTimeMillis() / 1000 % 400); private var last = 0L; private var until = 0L
+    val held get() = android.os.SystemClock.uptimeMillis() < until
+    fun hold() { until = android.os.SystemClock.uptimeMillis() + 140 }
+    fun now(): Float { val n = android.os.SystemClock.uptimeMillis(); if (last > 0 && !held) t += (n - last).coerceAtMost(100) / 1000f; last = n; return t }
+}
+
 /** Mette lo sfondo scelto dietro a una schermata di Pip. Senza sfondo la schermata resta com'è. */
 fun android.app.Activity.backed(v: View): View {
     ((v as? android.widget.ScrollView)?.getChildAt(0) as? android.view.ViewGroup)?.arrive()
     val s = Scene.of(this, Scene.APP) ?: return v; window.setDecorFitsSystemWindows(false)
-    return android.widget.FrameLayout(this).apply { addView(SceneView(context, s, if (s.moves) 0x8C000000.toInt() else 0xA6000000.toInt())); addView(v, android.widget.FrameLayout.LayoutParams(-1, -1)) }
+    val back = SceneView(this, s, if (s.moves) 0x8C000000.toInt() else 0xA6000000.toInt()); v.setOnScrollChangeListener { _, _, _, _, _ -> back.drift.hold() }
+    return android.widget.FrameLayout(this).apply { addView(back); addView(v, android.widget.FrameLayout.LayoutParams(-1, -1)) }
 }
 
 /** Disegna uno sfondo su qualunque tela: pannello, galleria, schermate. */
@@ -115,7 +124,7 @@ class Backdrop(private val ctx: Context, scene: Scene) {
  */
 class SceneView(ctx: Context, scene: Scene, private val dim: Int = 0, private val cut: Int = if (scene.moves) 2 else 1) : View(ctx) {
     val art = Backdrop(ctx, scene)
-    private val born = android.os.SystemClock.uptimeMillis(); private val from = 40f + (System.currentTimeMillis() / 1000 % 400)
+    val drift = Drift(); private val again = object : Runnable { override fun run() { if (drift.held) postDelayed(this, 60) else invalidate() } }
     private var tapAt = 0L; private var tx = .5f; private var ty = .5f
     /** Molto rimpicciolito fa da atmosfera: si sfoca qui dentro, una volta sola, e il risultato resta nel livello della vista. */
     private val mist = if (cut > 2) android.graphics.RenderNode("atmosfera").apply { setRenderEffect(android.graphics.RenderEffect.createBlurEffect(5f, 5f, Shader.TileMode.CLAMP)) } else null
@@ -129,11 +138,11 @@ class SceneView(ctx: Context, scene: Scene, private val dim: Int = 0, private va
     override fun hasOverlappingRendering() = false
     override fun onDraw(c: Canvas) {
         val now = android.os.SystemClock.uptimeMillis()
-        val t = from + (now - born) / 1000f; val w = width.toFloat(); val h = height.toFloat()
+        val t = drift.now(); val w = width.toFloat(); val h = height.toFloat()
         val m = mist; if (m != null && c.isHardwareAccelerated) { m.setPosition(0, 0, width, height); art.draw(m.beginRecording(), w, h, t); m.endRecording(); c.drawRenderNode(m) }
         else art.draw(c, w, h, t, tx, ty, if (tapAt == 0L) 99f else (now - tapAt) / 1000f)
         if (dim != 0) c.drawColor(dim)
-        if (running && animated && art.scene.moves && Build.VERSION.SDK_INT >= 33) postInvalidateDelayed(30)
+        if (running && animated && art.scene.moves && Build.VERSION.SDK_INT >= 33) { removeCallbacks(again); postDelayed(again, 30) }
     }
 }
 
@@ -144,14 +153,14 @@ class SceneView(ctx: Context, scene: Scene, private val dim: Int = 0, private va
 class SceneSlab(ctx: Context, private val scene: Scene, radius: Float) : Slab(0, radius) {
     private val art = Backdrop(ctx, scene); private val cutBy = if (scene.moves) 2 else 1
     private val node = android.graphics.RenderNode("sfondo").apply { setUseCompositingLayer(true, null) }
-    private val born = android.os.SystemClock.uptimeMillis(); private val from = 40f + (System.currentTimeMillis() / 1000 % 400)
-    private val shape = android.graphics.Path(); private val box = RectF(); private val again = Runnable { invalidateSelf() }
+    val drift = Drift()
+    private val shape = android.graphics.Path(); private val box = RectF(); private val again: Runnable = object : Runnable { override fun run() { if (drift.held) scheduleSelf(this, android.os.SystemClock.uptimeMillis() + 60) else invalidateSelf() } }
     private val line = ctx.dp(1f); private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = line; color = 0x40FFFFFF }
     override fun draw(c: Canvas) {
         box.set(bounds); box.top += cut; if (box.height() <= 0) return
         shape.rewind(); shape.addRoundRect(box, radius, radius, android.graphics.Path.Direction.CW)
         // Se la scheda è bassa la scena non si schiaccia: se ne vede la parte alta.
-        val w = box.width() / cutBy; val h = maxOf(box.height(), box.width() * 1.1f) / cutBy; val t = from + (android.os.SystemClock.uptimeMillis() - born) / 1000f
+        val w = box.width() / cutBy; val h = maxOf(box.height(), box.width() * 1.1f) / cutBy; val t = drift.now()
         c.save(); c.clipPath(shape); c.translate(box.left, box.top); c.scale(cutBy.toFloat(), cutBy.toFloat())
         if (cutBy > 1 && c.isHardwareAccelerated) {
             // Il livello cresce a scatti larghi: trascinando non se ne crea uno a ogni fotogramma.

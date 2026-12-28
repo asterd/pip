@@ -15,7 +15,7 @@ sealed interface Answer {
     class Remind(val at: LocalDateTime, val text: String, val timer: Boolean, val asked: Boolean, val loud: Boolean = timer) : Answer
     /** Parola chiave senza il resto: "timer" o "sveglia" propongono delle scelte. */
     class Pick(val timer: Boolean, val options: List<Pair<String, Remind>>) : Answer
-    enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE, NUMBER, CHOOSE }
+    enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE, NUMBER, CHOOSE, PHONE, MESSAGE, BATTERY }
     class Do(val kind: Kind, val arg: String = "") : Answer
     /** "Ricordami di..." senza dire quando. */
     class When(val text: String, val choices: List<Remind>) : Answer
@@ -59,7 +59,7 @@ object Brain {
         val q = plain(q0)
         if (english) return BrainEn.answer(q, now)
         val s = canon(q); if (s.isEmpty()) return null
-        return action(low(s)) ?: choices(s, Regex("^scegli\\s+(?:(?:tra|fra)\\s+)?", RegexOption.IGNORE_CASE), Regex(",|\\s(?:o|e|oppure)\\s", RegexOption.IGNORE_CASE)) ?: today(low(s).trimEnd('?', ' '), now) ?: days(low(s), now) ?: reminder(s, now) ?: (Units.convert(low(s).removePrefix("converti ")) ?: Calc.eval(low(s).removePrefix("calcola ")))?.let { Answer.Value(it) }
+        return Orders.phrase(s, now) ?: action(low(s)) ?: choices(s, Regex("^scegli\\s+(?:(?:tra|fra)\\s+)?", RegexOption.IGNORE_CASE), Regex(",|\\s(?:o|e|oppure)\\s", RegexOption.IGNORE_CASE)) ?: today(low(s).trimEnd('?', ' '), now) ?: days(low(s), now) ?: reminder(s, now) ?: (Units.convert(low(s).removePrefix("converti ")) ?: Calc.eval(low(s).removePrefix("calcola ")))?.let { Answer.Value(it) }
     }
 
     private fun low(s: String) = AppSearch.normalize(s.replace('’', '\''))
@@ -88,6 +88,7 @@ object Brain {
     private val web = Regex("^(?:cerca|googla)\\s+(?:su (?:google|internet)\\s+)?(.+)$")
     private val map = Regex("^(?:portami|naviga|indicazioni|strada)\\s+(?:(?:fino )?(?:a|al|alla|all'|in|per|verso|da)\\s*(?<=[\\s']))?(.+)$")
     private fun action(s: String): Answer.Do? {
+        Orders.find(s)?.let { return it }
         return when {
             s.matches(Regex("(?:(accendi|spegni)\\s+)?(?:la\\s+)?torcia|(?:accendi|spegni) (?:la )?luce")) -> Answer.Do(Answer.Kind.TORCH, if (s.startsWith("acc")) "on" else if (s.startsWith("sp")) "off" else "")
             s.matches(Regex("(?:impostazioni|opzioni)(?: (?:di )?pip)?")) -> Answer.Do(Answer.Kind.SETTINGS, if (s.endsWith("pip")) "pip" else "")

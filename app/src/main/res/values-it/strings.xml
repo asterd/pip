@@ -358,9 +358,9 @@
         <item>Mi fai il solletico.</item>
     </string-array>
     <string-array name="news">
-        <item>L’icona e il doppio tocco sul retro aprono il pannello</item>
-        <item>Pip può diventare l’assistente del telefono, dalle impostazioni</item>
-        <item>Testi più chiari in tutta l’app</item>
+        <item>Più comandi, scritti o a voce: volume, musica, messaggi, calendario, Wi-Fi</item>
+        <item>Salva e ripristina note, promemoria e impostazioni</item>
+        <item>Scorrimento più fluido, e i numeri rapidi si vedono subito</item>
     </string-array>
     <string-array name="thoughts">
         <item>Ciao! Come va?</item>
@@ -389,6 +389,11 @@
         <item>5 miglia in km|Conversioni</item>
         <item>quanti giorni a Pasqua|Conto alla rovescia</item>
         <item>torcia|Accende e spegne la torcia</item>
+        <item>volume al 50%|Oppure «alza il volume», «vibrazione»</item>
+        <item>pausa|Musica: anche «riprendi», «prossima canzone»</item>
+        <item>scrivi a Anna che arrivo tardi|Prepara il messaggio. Anche «su WhatsApp»</item>
+        <item>aggiungi al calendario cena venerdì alle 20|Evento</item>
+        <item>wi-fi|Apre la schermata. Anche «bluetooth», «luminosità»</item>
         <item>cerca ricetta tiramisù|Ricerca sul web</item>
         <item>portami a Perugia|Indicazioni</item>
         <item>chiama Anna|Chiamata</item>
@@ -586,4 +591,55 @@
     <string name="icon_opens">Icona e doppio tocco</string>
     <string name="icon_panel">Aprono il pannello</string>
     <string name="icon_settings">Aprono le impostazioni</string>
+    <string name="o_up">Alza il volume</string>
+    <string name="o_down">Abbassa il volume</string>
+    <string name="o_set">Volume al %1$d%%</string>
+    <string name="o_mute">Azzera il volume</string>
+    <string name="o_level">Volume al %1$d%%</string>
+    <string name="o_vibrate">Imposta la vibrazione</string>
+    <string name="o_vibrating">Vibrazione attiva</string>
+    <string name="o_ring">Attiva la suoneria</string>
+    <string name="o_ringing">Suoneria attiva</string>
+    <string name="o_play">Riprendi la riproduzione</string>
+    <string name="o_playing">Riproduzione ripresa</string>
+    <string name="o_pause">Metti in pausa</string>
+    <string name="o_paused">In pausa</string>
+    <string name="o_next">Brano successivo</string>
+    <string name="o_previous">Brano precedente</string>
+    <string name="o_net">Apri Internet e Wi-Fi</string>
+    <string name="o_bluetooth">Apri Bluetooth</string>
+    <string name="o_plane">Apri Modalità aereo</string>
+    <string name="o_hotspot">Apri Rete e hotspot</string>
+    <string name="o_disturb">Apri Non disturbare</string>
+    <string name="o_screen">Apri le impostazioni dello schermo</string>
+    <string name="o_place">Apri Posizione</string>
+    <string name="o_saver">Apri Risparmio energetico</string>
+    <string name="o_phone">Apri le impostazioni del telefono</string>
+    <string name="o_photo">Apri la fotocamera</string>
+    <string name="o_video">Apri la videocamera</string>
+    <string name="o_event">Aggiungi al calendario</string>
+    <string name="o_stop">Annulla i timer</string>
+    <string name="o_stopped">Timer annullati</string>
+    <string name="o_more">Aggiungi %1$d min al timer</string>
+    <string name="o_added">%1$d min aggiunti</string>
+    <string name="o_no_timer">Nessun timer in corso</string>
+    <string name="o_no_contact">Contatto non trovato</string>
+    <string name="o_no_contact_why">Controlla il nome, o consenti l’accesso ai contatti nelle impostazioni</string>
+    <string name="o_write">Scrivi a %1$s</string>
+    <string name="o_write_wa">Scrivi a %1$s su WhatsApp</string>
+    <string name="o_charging">In carica</string>
+    <string name="assist_listens">Ascolto con il gesto</string>
+    <string name="assist_listens_on">Il gesto dell’assistente apre Pip in ascolto</string>
+    <string name="assist_listens_off">Il gesto dell’assistente apre solo il pannello</string>
+    <string name="backup">Salva i tuoi dati</string>
+    <string name="backup_why">Note, promemoria, numeri rapidi, app fissate, record e impostazioni in un file</string>
+    <string name="backup_done">Dati salvati. Conserva il file in un posto sicuro: non è cifrato.</string>
+    <string name="backup_failed">Salvataggio non riuscito.</string>
+    <string name="restore">Ripristina i dati</string>
+    <string name="restore_why">Da un file salvato con Pip. Quello che hai già resta</string>
+    <string name="restore_ask">Ripristinare i dati?</string>
+    <string name="restore_what">Nel file: note %1$d, promemoria %2$d, numeri rapidi %3$d. Si aggiungono a quelli che hai già. Le impostazioni vengono sostituite.</string>
+    <string name="restore_go">Ripristina</string>
+    <string name="restore_done">Dati ripristinati.</string>
+    <string name="restore_bad">Questo file non è una copia dei dati di Pip.</string>
 </resources>

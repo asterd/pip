@@ -102,6 +102,9 @@ class Hub private constructor(private val ctx: Context) {
     }
 }
 
+/** Finché il pannello è aperto lo schermo va alla sua frequenza più alta. */
+fun Context.smooth(lp: android.view.WindowManager.LayoutParams) { getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY)?.supportedModes?.maxOfOrNull { it.refreshRate }?.let { lp.preferredRefreshRate = it } }
+
 /** Lo stesso pannello come schermata trasparente: funziona senza permessi speciali. */
 class PanelActivity : Activity(), PanelHost {
     private lateinit var panel: PanelView
@@ -113,7 +116,7 @@ class PanelActivity : Activity(), PanelHost {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
-        window.setDecorFitsSystemWindows(false)
+        window.setDecorFitsSystemWindows(false); window.attributes = window.attributes.also { smooth(it) }
         still(true)
         panel = PanelView(this, this)
         setContentView(panel)
@@ -124,7 +127,7 @@ class PanelActivity : Activity(), PanelHost {
         hub.load { a, u, granted, people -> if (!isDestroyed) panel.setData(a, u, granted, people) }
     }
 
-    private fun hearIfAsked(i: Intent?) { if (i?.getBooleanExtra(LISTEN, false) == true) panel.post { voice.start() }
+    private fun hearIfAsked(i: Intent?) { if (i?.getBooleanExtra(LISTEN, false) == true || i?.action == Intent.ACTION_ASSIST && canListen && getSharedPreferences("pip", MODE_PRIVATE).getBoolean("assistListens", false)) panel.post { voice.start() }
         // "Condividi" da un'altra app: Pip chiede cosa farne.
         if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { panel.offer(it) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); hearIfAsked(i) }

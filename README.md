@@ -2,7 +2,7 @@
 
 Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, fai calcoli. Include cinque giochi.
 
-**[Scarica Pip 0.26](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,7 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.27](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,8 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -17,6 +17,7 @@ Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi a
 - **Note** al volo e **numeri rapidi** da chiamare.
 - **Risposte:** `18% di 240`, `5 miglia in km`, `quanti giorni a Pasqua`.
 - **Comandi:** torcia, indicazioni, ricerca sul web, `testa o croce`, `2 dadi`, `numero da 1 a 100`, `scegli tra pizza, sushi o pasta`. I più usati sono pronti da toccare in **Chiedi a Pip**; mentre scrivi, Pip suggerisce gli altri. Il risultato appare sempre in una scheda in cima al pannello.
+- **Telefono, scrivendo o a voce:** `volume al 50%`, `pausa`, `prossima canzone`, `vibrazione`, `scrivi a Anna che arrivo tardi`, `aggiungi al calendario cena venerdì alle 20`. Wi-Fi, Bluetooth, luminosità e modalità aereo si aprono nella schermata giusta, perché Android non permette alle app di cambiarli. Messaggi e chiamate li confermi sempre tu.
 - **Personalizzazione:** quattro aspetti, quattro icone, accessori per le feste.
 
 ### Sfondi
@@ -96,6 +97,10 @@ Poi tocca **Attiva Pip**. Senza permessi puoi comunque provarlo con **Prova Pip*
 - **Icona o doppio tocco sul retro:** dopo aver attivato Pip aprono il pannello. Per tornare alle impostazioni usa *Icona e doppio tocco* nelle impostazioni di Pip.
 - **Assistente del telefono:** in Pip tocca **Imposta** accanto a *Assistente del telefono* e scegli Pip. Si apre scorrendo in diagonale da un angolo in basso o, con i tre pulsanti, tenendo premuto quello centrale. Sostituisce l'assistente attuale; per tornare indietro riselezionalo nella stessa schermata.
 
+### Salvare e ripristinare i dati
+
+Nelle impostazioni, **Salva i tuoi dati** crea un file con note, promemoria, numeri rapidi, app fissate, record e impostazioni. Con **Ripristina i dati** lo ricarichi, anche su un altro telefono: ciò che c'è già resta. Il file non è cifrato, quindi conservalo in un posto sicuro. Restano fuori i permessi, le abitudini, i timer in corso e la foto usata come sfondo.
+
 ### Aggiornare
 
 Scarica la nuova versione e installala sopra quella vecchia: note e promemoria restano. **Non disinstallare Pip prima**, perché li cancelleresti.
@@ -117,9 +122,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.26:
+SHA-256 di `Pip.apk` 0.27:
 
-    f50fd9f9675eb7cbd950cc6b2a46d3055829c91dd4ddf189de0a9ab6a97ffdfe
+    29dc08f8abf5e81637578c127516f661502951628316b034df7cb6c78be7ba17
 
 ## Compilare
 
@@ -139,6 +144,8 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Guard` | Tiene acceso il servizio, riavvii, motivo dell'ultima chiusura |
 | `PanelView`, `Panel` | Il pannello e la schermata che lo ospita |
 | `Brain`, `BrainEn` | Comprensione delle frasi, in italiano e in inglese |
+| `Orders` | Comandi per il telefono: volume, musica, messaggi, calendario |
+| `Backup` | Salvataggio e ripristino dei dati |
 | `AppSearch` | Ricerca delle app, tollerante agli errori |
 | `Reminders`, `Data`, `Quick`, `Habits` | Dati salvati sul telefono |
 | `PipView`, `Skin`, `Outfit`, `Art` | Disegno e animazioni |
