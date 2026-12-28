@@ -355,9 +355,9 @@
         <item>That tickles.</item>
     </string-array>
     <string-array name="news">
-        <item>Every game reworked: risks to take, upgrades to pick, missions</item>
-        <item>Softland has 32 levels, a double jump and hidden medals</item>
-        <item>48 puzzles in Number Munch, 24 challenges in Fling Pip</item>
+        <item>Fling Pip is all new: side-on, in landscape, with six powers and three boosts</item>
+        <item>New game, Weights: Pip holds a beam and you keep it level</item>
+        <item>Ghosts, cacti, onions, puddings: a whole cast across the games</item>
     </string-array>
     <string-array name="thoughts">
         <item>Hi! How’s it going?</item>
@@ -423,25 +423,21 @@
     <string name="maker_hit">Your phone keeps closing Pip</string>
     <string name="stop_saver">closed by the phone’s battery saving</string>
     <string name="g_sling">Fling Pip</string>
-    <string name="g_sling_how">24 castles to knock down, in 3D</string>
+    <string name="g_sling_how">A slingshot, castles and plenty of grumps</string>
     <string name="sling_cd">Pull back and let go to fling Pip. In flight, tap to use the power</string>
-    <string name="sling_1">Pull Pip back and let go.</string>
+    <string name="sling_1">Drag back and let go.</string>
     <string name="sling_2">Tap in flight: every shot has a power.</string>
-    <string name="sling_3">Your next shot starts where Pip lands.</string>
-    <string name="sling_learn_1">Drag down, then let go</string>
-    <string name="sling_learn_3">Your next shot starts where you land</string>
-    <string name="sling_look">Drag up here to look around</string>
+    <string name="sling_learn_1">Drag back, then let go</string>
     <string name="sling_now">Tap now!</string>
     <string name="sling_puff">Tap in flight: Pip puffs up</string>
     <string name="sling_trio">Tap in flight: one becomes three</string>
-    <string name="sling_dash">Tap in flight: biscuit-smashing dash</string>
+    <string name="sling_dash">Tap in flight: smashing dash</string>
     <string name="sling_slam">Tap in flight: straight down</string>
     <string name="sling_extra">One more shot!</string>
-    <string name="sling_oops">Whoops! A cloud brings Pip back</string>
     <string name="sling_castle">Castle %1$d</string>
-    <string name="sling_clear">All free!</string>
+    <string name="sling_clear">All smiles!</string>
     <string name="sling_lost">So close</string>
-    <string name="sling_left">Fluffs still to free: %1$d</string>
+    <string name="sling_left">Still grumpy: %1$d</string>
     <string name="sling_perfect">Full marks</string>
     <string name="sling_reached">You made it to castle %1$d.</string>
     <string name="sling_best">Castle %1$d. Best: %2$d</string>
@@ -452,10 +448,10 @@
     <string name="sling_endless">Endless</string>
     <string name="sling_endless_how">One castle after another, while shots last</string>
     <string name="sling_locked">Locked</string>
-    <string name="sling_w1">Cushion Meadow</string>
+    <string name="sling_w1">The Meadow</string>
     <string name="sling_w2">The Bakery</string>
     <string name="sling_w3">The Funfair</string>
-    <string name="sling_w4">Castles in the Air</string>
+    <string name="sling_w4">Up in the Clouds</string>
     <plurals name="sling_par"><item quantity="one">Three stars with a single shot</item><item quantity="other">Three stars with %1$d shots</item></plurals>
     <plurals name="sling_stars"><item quantity="one">%1$d star</item><item quantity="other">%1$d stars</item></plurals>
     <string name="magnet">Magnet</string>
@@ -649,7 +645,7 @@
     <string name="qc_star">Stars delivered: %1$d</string>
     <string name="qc_clean">Days in a row without a burn: %1$d</string>
     <string name="qp_wave">Reach wave %1$d</string>
-    <string name="qp_calm">Cheer up %1$d fluffs</string>
+    <string name="qp_calm">Cheer up %1$d grumps</string>
     <string name="qp_score">Score %1$d points</string>
     <string name="qp_graze">Tears grazed: %1$d</string>
     <string name="qp_boss">Bosses cheered up: %1$d</string>
@@ -689,7 +685,7 @@
     <string name="r_fruit">Fruit delivered</string>
     <string name="r_tower">Biggest delivery</string>
     <string name="r_wave">Wave</string>
-    <string name="r_calmed">Fluffs cheered up</string>
+    <string name="r_calmed">Grumps cheered up</string>
     <string name="r_streak">Longest streak</string>
     <string name="r_graze">Tears grazed</string>
     <string name="pp_fan">Fan</string>
@@ -705,11 +701,11 @@
     <string name="pp_small">Tummy in</string>
     <string name="pp_small_how">Easier to slip between tears</string>
     <string name="pp_pierce">Stubborn hearts</string>
-    <string name="pp_pierce_how">They go through one more fluff</string>
+    <string name="pp_pierce_how">They go through one more grump</string>
     <string name="pp_buddy">A friend</string>
     <string name="pp_buddy_how">A fluff throws hearts with you</string>
     <string name="pp_seek">Curious hearts</string>
-    <string name="pp_seek_how">They curve towards nearby fluffs</string>
+    <string name="pp_seek_how">They curve towards nearby grumps</string>
     <string name="pp_slow">Slow rain</string>
     <string name="pp_slow_how">Tears fall more slowly</string>
     <string name="pp_shell">Spare bubble</string>
@@ -732,7 +728,7 @@
     <string name="l_more">Beyond the snow</string>
     <string name="l_more_how">Finish the four worlds to keep going</string>
     <string name="sling_hard">Castle %1$d challenge</string>
-    <string name="sling_hards">Challenges: turned castle, shells, reversed shots</string>
+    <string name="sling_hards">Challenges: few shots, shells, no boosts</string>
     <string name="sling_crowns">crowns: %1$d of %2$d</string>
     <string name="sling_crown">The crown is yours</string>
     <string name="sling_order">Tap a shot at the top to use it first</string>
@@ -753,4 +749,58 @@
     <string name="z_perfect">First try</string>
     <string name="z_ok">With a few second thoughts</string>
     <string name="z_solved">%1$d of %2$d</string>
+    <string name="w_fluff">Fluff</string>
+    <string name="w_shroom">Mushroom</string>
+    <string name="w_pudding">Pudding</string>
+    <string name="w_snail">Snail</string>
+    <string name="w_ghost">Ghost</string>
+    <string name="w_clock">Alarm clock</string>
+    <string name="w_cactus">Cactus</string>
+    <string name="w_sock">Sock</string>
+    <string name="w_onion">Onion</string>
+    <string name="w_cloud">Cloud</string>
+    <string name="b_sight">Long sight</string>
+    <string name="b_giant">Giant Pip</string>
+    <string name="b_quake">Big shake</string>
+    <string name="sling_boom">Tap in flight: big bang</string>
+    <string name="sling_spring">Tap in flight: bounces, twice</string>
+    <string name="sling_joy">Cheering one up softens the neighbours</string>
+    <string name="sling_boosts">Boosts are at the top left</string>
+    <string name="sling_snail">Hit the snail twice: the shell goes first</string>
+    <string name="sling_corn">Popcorn boxes burst when hit</string>
+    <string name="sling_ghost">Only Pip can touch a ghost</string>
+    <string name="sling_shell">Shell off!</string>
+    <string name="sling_prize">You won a boost: %1$s</string>
+    <string name="g_weights">Weights</string>
+    <string name="g_weights_how">Keep whatever comes in balance</string>
+    <string name="x_cd">Drag to move the piece, let go to drop it on the beam</string>
+    <string name="x_w1">First Steps</string>
+    <string name="x_w2">Things That Change</string>
+    <string name="x_w3">Windy Days</string>
+    <string name="x_w4">Steady Paws</string>
+    <string name="x_tip1">The further out, the heavier it feels.</string>
+    <string name="x_tip2">Ice melts, balloons pull up.</string>
+    <string name="x_tip3">When the cloud shows up, get ready.</string>
+    <string name="x_tip4">Pip sways, and yarn can roll off.</string>
+    <string name="x_endless">Endurance</string>
+    <string name="x_endless_how">Endless pieces, faster and faster</string>
+    <string name="x_drag">Drag, then let go</string>
+    <string name="x_hold">Hold it…</string>
+    <string name="x_lost">Down it goes!</string>
+    <string name="x_won">Perfectly balanced!</string>
+    <string name="x_peak">Greatest tilt: %1$d°</string>
+    <string name="x_close">Just %1$s seconds to go</string>
+    <string name="x_count">Pieces placed: %1$d of %2$d</string>
+    <string name="x_placed">Pieces placed: %1$d</string>
+    <string name="x_1">Drag to pick a spot, let go to drop.</string>
+    <string name="x_2">Wait too long and the piece drops itself.</string>
+    <string name="x_ice">Ice melts: soon it won’t weigh a thing</string>
+    <string name="x_ball">Yarn rolls downhill</string>
+    <string name="x_balloon">A balloon lifts the side you put it on</string>
+    <string name="x_honey">Honey slows the yarn down</string>
+    <string name="x_egg">A rather heavy chick hatches from the egg</string>
+    <string name="x_snail">The snail always walks uphill</string>
+    <string name="c_cry">Teary eyes!</string>
+    <string name="x_goal">Level %1$d  ·  %2$d pieces</string>
+    <string name="x_map">Levels</string>
 </resources>

@@ -1,8 +1,8 @@
 # Pip
 
-Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, fai calcoli. Include cinque giochi.
+Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, fai calcoli. Include sei giochi.
 
-**[Scarica Pip 0.28](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,8 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.29](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,8 MB · Android 12 o successivo · italiano e inglese
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -41,11 +41,12 @@ Il pannello segue il dito e si può fermare o invertire a metà strada. Con *Rim
 
 Le regole vengono dallo studio di guide aperte sul design delle interfacce: [emilkowalski/skills](https://github.com/emilkowalski/skills), [tactile-design](https://github.com/kosta4a/tactile-design), [genjutsu](https://github.com/AThevon/genjutsu), [impeccable](https://github.com/pbakaus/impeccable), [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) e [anti-slop](https://github.com/miqdadbadjuber/anti-slop). Nessun loro codice è incluso.
 
-### Cinque giochi
+### Sei giochi
 
-![Acchiappa le fragole con la pila in testa, la scelta di un potenziamento, un capo di Pioggia di coccole, la mappa di Paese Morbido, un rompicapo, una sfida di Lancia Pip](docs/giochi.png)
+![Due castelli di Lancia Pip, un livello di Weights, un capo di Pioggia di coccole, Paese Morbido, Acchiappa le fragole, un rompicapo](docs/giochi.png)
 
-- ***Lancia Pip*:** in 3D, con la fionda contro 24 castelli. Ogni tiro ha un potere e l'ordine lo scegli tu. Con tre stelle si apre la sfida: castello ruotato, gusci e una corona da vincere. C'è anche la modalità senza fine.
+- ***Lancia Pip*:** si gioca in orizzontale. Con la fionda si buttano giù 24 castelli di cuscini, biscotti e cioccolato, in quattro mondi. Ogni tiro ha un potere da attivare in volo, l'ordine lo scegli tu e ci sono tre aiuti da usare quando serve. Con tre stelle si apre la sfida: tiri contati, gusci e una corona da vincere. C'è anche la modalità senza fine.
+- ***Weights*:** Pip regge una trave e tu ci posi sopra quello che arriva, senza farla inclinare troppo. Il ghiaccio si scioglie, i gomitoli rotolano, i palloncini tirano su, dalle uova nascono pulcini pesanti. 24 livelli e la modalità Resistenza.
 - ***Fame di numeri*:** unisci i batuffoli per fare la somma richiesta. A tempo, senza fretta, nella sfida del giorno, o nei 48 rompicapo in cui non deve avanzare nulla.
 - ***Paese Morbido*:** quattro mondi, 32 livelli, poi si prosegue senza fine. Doppio salto, una meccanica nuova per mondo, tre medaglie nascoste per livello, tempi da battere.
 - ***Pioggia di coccole*:** ondate disegnate a mano, nemici che si tuffano, mirano o si riparano, tre capi. Sfiorare le lacrime carica l'abbraccione.
@@ -124,9 +125,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.28:
+SHA-256 di `Pip.apk` 0.29:
 
-    20f075ec6bd1a4a24fba9a0d756fd371a4124264d7c41d390ee20caa387ed2b0
+    e56ae1b6e4ad24d8e6afe446f55c0f25863075009782b042845ccf80bfbb8e2d
 
 ## Compilare
 
@@ -152,9 +153,10 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Reminders`, `Data`, `Quick`, `Habits` | Dati salvati sul telefono |
 | `PipView`, `Skin`, `Outfit`, `Art` | Disegno e animazioni |
 | `Stage`, `Game`, `Quest`, `LevelMap` | Base comune dei giochi, menu, missioni, mappe dei livelli |
-| `Sling*`, `Munch*`, `Puzzle*`, `Land*`, `Puff*`, `Catch*` | I cinque giochi: regole e, in `*View`, disegno |
+| `Sling*`, `Weights*`, `Munch*`, `Puzzle*`, `Land*`, `Puff*`, `Catch*` | I sei giochi: regole e, in `*View`, disegno |
 | `Castles` | I 24 castelli, costruiti a mano |
 | `Reach`, `Clip` | Lettere sotto al pollice; cosa fare di un testo copiato |
 | `Motion` | Molle, risposta al tocco, comparsa delle schermate |
 | `Scene`, `Shaders`, `SceneActivity` | Sfondi: disegno e galleria |
-| `Solid` | Fisica 3D dei castelli: urti, attrito, pile |
+| `Flat` | Fisica dei castelli: urti, attrito, pile |
+| `Cast` | I personaggi dei giochi: fantasmino, cactus, budino, lumaca e gli altri |

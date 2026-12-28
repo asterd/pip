@@ -109,49 +109,77 @@ class GamesTest {
         val left = g.time; g.skip(); assertTrue(g.time < left && g.valid(g.hint))
     }
 
-    /** Un castello lasciato a sé stesso non deve crollare né scivolare, altrimenti si vincerebbe da soli. */
+    /** Una costruzione lasciata a sé stessa non deve crollare né scivolare, altrimenti si vincerebbe da soli. */
     @Test fun castelliInPiedi() {
         val bad = ArrayList<String>()
         for (level in 1..Castles.COUNT) {
-            val g = Sling(level); val all = g.solid.bodies; val was = all.associateWith { floatArrayOf(it.x, it.y, it.z) }; all.remove(g.pip); g.solid.awake = true; repeat(240) { g.solid.step(1 / 60f) }
-            fun gone(b: Body): Float { val o = was.getValue(b); return kotlin.math.sqrt((b.x - o[0]) * (b.x - o[0]) + (b.y - o[1]) * (b.y - o[1]) + (b.z - o[2]) * (b.z - o[2])) }
-            val worst = was.keys.filter { it !== g.pip }.maxByOrNull { gone(it) }!!; if (!(gone(worst) < .12f) || was.keys.any { it !== g.pip && it !in all }) bad += "$level: ${worst.kind} ${"%.2f %.2f %.2f".format(was.getValue(worst)[0], was.getValue(worst)[1], was.getValue(worst)[2])} si sposta di ${gone(worst)}"
+            val g = Sling(level); val all = g.flat.bodies; val was = all.associateWith { floatArrayOf(it.x, it.y) }; g.flat.wake(); repeat(300) { g.step(1 / 60f) }
+            fun gone(b: Body): Float { val o = was.getValue(b); return kotlin.math.hypot(b.x - o[0], if (b.who == Cast.GHOST) 0f else b.y - o[1]) }
+            val worst = was.keys.maxByOrNull { gone(it) }!!; if (gone(worst) > .15f || was.keys.any { it !in all }) bad += "$level: ${worst.kind} ${worst.who} ${was.getValue(worst).toList()} si sposta di ${gone(worst)}, spariti ${was.keys.count { it !in all }}"
+            if (g.flat.awake) bad += "$level: non si addormenta"
         }
-        assertEquals("Castelli che cedono da soli", emptyList<String>(), bad)
+        assertEquals("Costruzioni che cedono da sole", "", bad.joinToString("\n"))
     }
 
-    /** Tira verso un batuffolo scegliendo la forza dalla traccia, con la mano che trema di [shaky]; usa il potere in volo. */
+    /** Tira verso un personaggio, con la mano che trema di [shaky]; usa il potere quando serve. */
     private fun sling(level: Int, seed: Int, shaky: Float): Pair<Sling, Set<Sling.Event>> {
-        val g = Sling(level, Random(seed)); val hand = Random(seed * 31 + level); val seen = HashSet<Sling.Event>(); var t = 0f; val p = FloatArray(300); var fire = 9f
+        val g = Sling(level, Random(seed)); val hand = Random(seed * 31 + level); val seen = HashSet<Sling.Event>(); var t = 0f; val p = FloatArray(160); var fire = 9f
         while (g.state != Sling.State.OVER && g.state != Sling.State.WON && t < 900 && g.level < 30) {
             if (g.state == Sling.State.AIM) {
-                val f = (g.fluffs + g.solid.bodies.filter { it.kind == Body.Kind.CORN || it.kind == Body.Kind.BALLOON }).random(hand); val a = kotlin.math.atan2(f.x - g.spotX, f.z - g.spotZ); var yaw = g.angle + Math.PI.toFloat() - a; while (yaw > 3.1416f) yaw -= 6.2832f; while (yaw < -3.1416f) yaw += 6.2832f
-                val pull = (0..30).map { it / 30f }.minByOrNull { k -> val n = g.path(yaw, k, p); (0 until n).minOf { i -> val dx = p[i * 3] - f.x; val dy = p[i * 3 + 1] - f.y; val dz = p[i * 3 + 2] - f.z; dx * dx + (if (g.queue[0] == Power.SLAM) 0f else dy * dy) + dz * dz } }!!
-                g.launch(yaw + (hand.nextFloat() - .5f) * shaky, (pull + (hand.nextFloat() - .5f) * shaky).coerceIn(0f, 1f)); fire = if (g.power == Power.SLAM) 9f else .15f + hand.nextFloat() * 1.1f
-            } else if (g.state == Sling.State.FLY && !g.spent && (g.time > fire || g.power == Power.SLAM && g.fluffs.any { val dx = it.x - g.pip.x; val dz = it.z - g.pip.z; dx * dx + dz * dz < .12f })) g.act()
+                val f = (g.foes + g.foes + g.flat.bodies.filter { it.kind == Body.Kind.CORN || it.kind == Body.Kind.BALLOON }).random(hand); val high = hand.nextInt(3) == 0; var best = 9e9f; var ba = .5f; var bk = .5f
+                for (i in 0..16) for (j in 0..8) { val a = if (high) .8f + i * .04f else -.1f + i * .055f; val k = .2f + j * .1f; val n = g.path(a, k, p); val m = (0 until n).minOf { q -> kotlin.math.hypot(p[q * 2] - f.x, if (g.queue[0] == Power.SLAM) minOf(0f, p[q * 2 + 1] - f.y) else p[q * 2 + 1] - f.y) } - k * .1f; if (m < best) { best = m; ba = a; bk = k } }
+                if (seed % 3 == 0 && level == 0) g.boost(Boost.entries[hand.nextInt(3)]); if (g.state == Sling.State.AIM) g.launch(ba + (hand.nextFloat() - .5f) * shaky, bk + (hand.nextFloat() - .5f) * shaky); fire = .35f + hand.nextFloat() * .9f
+            } else if (g.state == Sling.State.FLY && !g.spent) { val near = g.foes.minOfOrNull { kotlin.math.hypot(it.x - g.pip.x, it.y - g.pip.y) } ?: 9f; if (if (g.power == Power.SLAM) g.foes.any { abs(it.x - g.pip.x) < .4f && it.y < g.pip.y } else if (g.power == Power.BOOM || g.power == Power.PUFF) near < 1.6f || g.time > 2f else g.time > fire) g.act() }
             seen += g.step(1 / 60f).map { it.what }; t += 1 / 60f
-            for (b in g.solid.bodies) assertTrue("Fisica impazzita al castello $level: ${b.kind} ${b.speed}", b.speed < 60f && b.x.isFinite())
+            for (b in g.flat.bodies) assertTrue("Fisica impazzita al castello $level: ${b.kind} ${b.speed}", b.speed < 60f && b.x.isFinite())
         }
         return g to seen
     }
 
     /** Ogni castello si vince coi tiri dati, e le tre stelle sono alla portata; intanto si vede quanto è difficile. */
     @Test fun lanciaPip() {
-        val seen = java.util.Collections.synchronizedSet(HashSet<Sling.Event>()); val n = Integer.getInteger("prove", 24)
-        val rows = (1..Castles.COUNT).toList().parallelStream().map { l -> val r = (1..n).map { sling(l, it, .1f).also { q -> seen += q.second }.first }; val won = r.filter { it.state == Sling.State.WON }; Triple(l, won.size * 100 / n, won.minOfOrNull { it.used } ?: 99) }.toList()
-        println("CASTELLI " + rows.joinToString { "${it.first}: ${it.second}% in ${it.third}/${Castles.plan(it.first).par}" })
+        val seen = java.util.Collections.synchronizedSet(HashSet<Sling.Event>()); val n = Integer.getInteger("prove", 24)!!
+        val rows = (1..Castles.COUNT).toList().parallelStream().map { l -> val r = (1..n).map { sling(l, it, .06f).also { q -> seen += q.second }.first }; val won = r.filter { it.state == Sling.State.WON }; Triple(l, won.size * 100 / n, won.minOfOrNull { it.used } ?: 99) }.toList()
+        println("CASTELLI " + rows.joinToString { "${it.first}: ${it.second}% in ${it.third}/${Castles.plan(it.first).par}/${Castles.plan(it.first).powers.length}" })
+        val good = (1..12).toList().parallelStream().map { sling(0, it, .05f).also { q -> seen += q.second }.first.level }.toList().sorted(); val rough = (1..12).toList().parallelStream().map { sling(0, it, .5f).first.level }.toList().sorted()
+        println("INFINITO bravo $good scarso $rough")
+        val hard = (1..Castles.COUNT).toList().parallelStream().map { l -> val r = (1..n * 2).map { sling(Sling.HARD + l, it, .04f).first }; l to r.count { it.state == Sling.State.WON } * 100 / r.size }.toList()
+        println("SFIDE " + hard.joinToString { "${it.first}: ${it.second}%" })
         assertEquals("Impossibili o troppo severi", emptyList<Int>(), rows.filter { it.second < 5 || it.third > Castles.plan(it.first).par }.map { it.first })
-        val good = (1..12).toList().parallelStream().map { sling(0, it, .08f).also { q -> seen += q.second }.first.level }.toList().sorted(); val rough = (1..12).toList().parallelStream().map { sling(0, it, .7f).first.level }.toList().sorted()
-        println("INFINITO bravo $good scarso $rough"); assertTrue(good[6] > rough[6]); assertEquals(Sling.Event.entries.toSet(), seen.toSet())
-        // Le sfide: stesso castello ruotato, coi gusci. Devono essere più dure ma possibili.
-        val hard = (1..Castles.COUNT).toList().parallelStream().map { l -> val r = (1..n).map { sling(Sling.HARD + l, it, .08f).first }; l to r.count { it.state == Sling.State.WON } * 100 / n }.toList()
-        println("SFIDE " + hard.joinToString { "${it.first}: ${it.second}%" }); assertEquals("Sfide impossibili", emptyList<Int>(), hard.filter { it.second == 0 }.map { it.first })
-        // Si sceglie l'ordine dei tiri, ma solo da fermi.
-        val o = Sling(8); val was = o.queue.toList(); assertTrue(o.swap(1) && !o.swap(0) && !o.swap(9)); assertEquals(was[1], o.queue[0]); assertEquals(was.sorted(), o.queue.sorted()); o.launch(0f, .5f); assertTrue(!o.swap(1))
-        // La fionda è fedele: Pip segue la traccia mostrata, e tirando a sinistra si va a destra.
-        val g = Sling(1); val p = FloatArray(300); val k = g.path(.5f, .6f, p); g.launch(.5f, .6f); assertTrue(k > 6 && p[(k - 1) * 3] > 1f)
-        repeat(k - 1) { i -> repeat(3) { g.step(1 / 60f) }; assertEquals(p[i * 3], g.pip.x, .03f); assertEquals(p[i * 3 + 1], g.pip.y, .03f) }
-        var w = 0; while (g.state != Sling.State.AIM && w++ < 1200) g.step(1 / 60f); assertEquals(Sling.State.AIM, g.state); assertTrue("Il tiro dopo parte da dove è atterrato: ${g.angle}", abs(g.angle) > .3f)
+        assertTrue(good[6] > rough[6]); assertEquals(Sling.Event.entries.toSet(), seen.toSet()); assertEquals("Sfide impossibili", emptyList<Int>(), hard.filter { it.second == 0 }.map { it.first })
+    }
+
+    /** Comandi della fionda: traccia fedele, ordine dei tiri, potenziamenti, gioia contagiosa. */
+    @Test fun fionda() {
+        val o = Sling(8); val was = o.queue.toList(); assertTrue(o.swap(1) && !o.swap(0) && !o.swap(9)); assertEquals(was[1], o.queue[0]); assertEquals(was.sorted(), o.queue.sorted()); o.launch(0f, .5f); assertTrue(!o.swap(1) && !o.boost(Boost.GIANT))
+        val g = Sling(1); val p = FloatArray(160); val k = g.path(.6f, .7f, p); g.launch(.6f, .7f); assertTrue(k > 8); repeat(k - 2) { i -> repeat(3) { g.step(1 / 60f) }; assertEquals(p[i * 2], g.pip.x, .12f); assertEquals(p[i * 2 + 1], g.pip.y, .12f) }
+        val b = Sling(2); assertTrue(b.boost(Boost.SIGHT) && !b.boost(Boost.SIGHT) && b.boost(Boost.GIANT)); b.launch(.4f, .5f); assertTrue(b.pip.hx > Sling.PIP * 1.5f && !b.giant && !b.sight); assertTrue(!Sling(Sling.HARD + 2).boost(Boost.QUAKE))
+        val q = Sling(1); assertTrue(q.boost(Boost.QUAKE)); assertEquals(3, q.queue.size); var w = 0; while (q.state == Sling.State.FLY && w++ < 900) q.step(1 / 60f); assertTrue(q.state != Sling.State.FLY)
+        for (l in 1..Castles.COUNT) assertTrue(Sling(Sling.HARD + l).let { it.queue.size == minOf(Castles.plan(l).par + 1, Castles.plan(l).powers.length - 1) && it.foes.any { f -> f.shell > 0 } })
+    }
+
+    /** Posa dove l'equilibrio torna, con la mano che trema di [shaky]; [blind] posa a caso. */
+    private fun weigh(level: Int, seed: Int, shaky: Float, blind: Boolean = false): Pair<Weights, Set<Weights.Event>> {
+        val g = Weights(level, Random(seed)); val hand = Random(seed * 17 + level); val seen = HashSet<Weights.Event>(); var t = 0f; var think = .6f; val used = HashMap<Int, Float>()
+        while (g.state != Weights.State.WON && g.state != Weights.State.LOST && t < 900) {
+            think -= 1 / 60f
+            if (g.ready && think <= 0) {
+                val m = g.current!!.mass; val now = g.torque(); val size = g.plan.size - .1f
+                // Vicino a dove serve, ma non sopra agli altri: un buon giocatore evita le pile.
+                val u = if (blind) hand.nextFloat() * 2 - 1 else (-20..20).map { it / 20f * size }.minByOrNull { x -> abs(now + m * (x - g.pivot)) + if (g.items.any { abs(it.u - x) < it.kind.half + g.current!!.half }) .25f else 0f }!! + (hand.nextFloat() - .5f) * shaky
+                g.drop(u); think = .9f + hand.nextFloat() * .7f
+            }
+            seen += g.step(1 / 60f); t += 1 / 60f; assertTrue(g.angle.isFinite() && g.items.all { it.u.isFinite() && it.base < 3f })
+        }
+        return g to seen
+    }
+    /** Ogni livello si completa e le tre stelle sono raggiungibili; posando a caso si crolla. */
+    @Test fun weights() {
+        val seen = java.util.Collections.synchronizedSet(HashSet<Weights.Event>()); val rows = (1..Weights.COUNT).toList().parallelStream().map { l -> val r = (1..40).map { weigh(l, it, .08f).also { q -> seen += q.second }.first }; val bad = (1..40).map { weigh(l, it, 0f, true).first }; listOf(l, r.count { it.stars > 0 } * 100 / 40, r.count { it.stars == 3 } * 100 / 40, bad.count { it.stars > 0 } * 100 / 40) }.toList()
+        println("PESI " + rows.joinToString { "${it[0]}: ${it[1]}% ★${it[2]}% caso ${it[3]}%" })
+        val long = (1..16).toList().parallelStream().map { weigh(0, it, .08f).also { q -> seen += q.second }.first.placed }.toList().sorted(); val rnd = (1..16).map { weigh(0, it, 0f, true).first.placed }.sorted(); println("PESI resistenza $long a caso $rnd")
+        assertEquals("Troppo severi", emptyList<Int>(), rows.filter { it[1] < 40 || it[2] == 0 }.map { it[0] }); assertEquals("Troppo facili", emptyList<Int>(), rows.filter { it[0] > 6 && it[3] > 50 }.map { it[0] })
+        assertEquals(Weights.Event.entries.toSet(), seen.toSet()); assertTrue(long[8] > rnd[8] * 2 && long[8] in 15..400)
     }
 
     /** Chi consegna spesso deve andare più avanti di chi non consegna mai, e la quota deve essere raggiungibile. */
@@ -161,10 +189,10 @@ class GamesTest {
         while (!g.over && t < 1500) {
             if (g.choosing) { seen += g.pick(g.offers.random(hand)); continue }
             if (n++ % 10 == 0) {
-                val chilies = g.items.filter { it.kind == Catch.Kind.CHILI && it.y > g.top - .75f && it.y < g.head + .1f }
+                val chilies = g.items.filter { (it.kind == Catch.Kind.CHILI || it.kind == Catch.Kind.ONION) && it.y > g.top - .75f && it.y < g.head + .1f }
                 fun danger(at: Float) = if (g.milk > 0) 0 else chilies.count { abs(it.x - at) < .15f }
                 val go = !never && g.load.size >= (if (greedy) g.cap else 4) || g.left < 3f && g.load.size >= 3
-                val want = if (go) g.nest else g.items.filter { it.kind != Catch.Kind.CHILI && it.y < g.top - .05f && abs(it.x - g.x) < (g.top - it.y) / it.speed * 2f }.maxByOrNull { it.y }?.x ?: .5f
+                val want = if (go) g.nest else g.items.filter { it.kind != Catch.Kind.CHILI && it.kind != Catch.Kind.ONION && it.y < g.top - .05f && abs(it.x - g.x) < (g.top - it.y) / it.speed * 2f }.maxByOrNull { it.y }?.x ?: .5f
                 aim = (2..18).map { it / 20f }.minByOrNull { danger(it) * 3 + abs(it - want) }!!
             }
             seen += g.step(1 / 60f, aim); t += 1 / 60f; assertTrue(g.load.size <= g.cap && g.items.size < 60)

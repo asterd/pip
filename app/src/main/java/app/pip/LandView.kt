@@ -35,7 +35,7 @@ class LandView(ctx: Context, first: Int = 0, quit: () -> Unit) : Stage(ctx, Game
 
     private var tile = 1f; private var lift = 0f; private var cam = 0f; private var ahead = 0f; private var face = 1f; private var step = 0f
     private var go = 0f; private var jump = false; private var won = -1f; private var squash = 0f; private var wasGround = true; private var intro = 9f
-    private val sky = Paint(); private val path = Path(); private var coats = emptyList<Bitmap>()
+    private val sky = Paint(); private val path = Path(); private var coats = emptyList<Bitmap>(); private val troupe = Troupe(art)
     init { contentDescription = tr(R.string.land_cd) }
 
     // ---- Comandi ----
@@ -62,7 +62,8 @@ class LandView(ctx: Context, first: Int = 0, quit: () -> Unit) : Stage(ctx, Game
         lift = h - safeBottom - pad - Land.FLOOR * tile
         seat((tile * 1.28f).toInt()); paint()
         val size = (tile * .46f * 2.6f).toInt().coerceIn(8, 700)
-        if (coats.isEmpty() || coats[0].width != size) coats = listOf(0, 1, 2, 4).map { Art.coat(it, tile * .46f) }
+        if (coats.isEmpty() || coats[0].width != size) coats = List(3) { Art.coat(it, tile * .46f) }
+        troupe.coats = coats
         place()
     }
     private fun paint() { sky.shader = LinearGradient(0f, 0f, 0f, lift + Land.FLOOR * tile, look.sky, look.low, Shader.TileMode.CLAMP) }
@@ -170,13 +171,18 @@ class LandView(ctx: Context, first: Int = 0, quit: () -> Unit) : Stage(ctx, Game
         if (coats.isNotEmpty()) for (e in land.foes) {
             if (abs(X(e.x) - w / 2) > w) continue
             val gone = e.happy >= 0; val rr = tile * .42f
-            val i = if (e.kind == Land.Kind.HOG) 3 else if (e.kind == Land.Kind.FLY) 1 else (e.y0 + land.level).toInt() % 2 * 2
+            // Ogni mondo ha i suoi abitanti; il cactus punge ovunque, il fantasmino vola ovunque.
+            val i = (e.y0 + land.level).toInt() % 3
+            val who = when {
+                e.kind == Land.Kind.HOG -> Cast.CACTUS
+                e.kind == Land.Kind.FLY -> Cast.GHOST
+                else -> when (Land.world(land.level)) { 0 -> if (i == 1) Cast.SHROOM else Cast.FLUFF; 1 -> if (i == 1) Cast.FLUFF else Cast.PUDDING; 2 -> if (i == 1) Cast.FLUFF else Cast.SOCK; else -> if (i == 1) Cast.ONION else Cast.SNAIL }
+            }
             val yy = Y(e.y) - rr - tile * .05f
-            if (e.kind == Land.Kind.FLY && !gone) { f.color = 0xE6FFFFFF.toInt(); val flap = sin(e.age * 16f) * 22f; for (s in -1..1 step 2) { c.save(); c.translate(X(e.x) + s * rr * .8f, yy - rr * .2f); c.rotate(s * (-28f + flap)); c.drawOval(if (s < 0) -rr * .95f else 0f, -rr * .28f, if (s < 0) 0f else rr * .95f, rr * .28f, f); c.restore() } }
-            else if (!gone) { f.color = 0xFF5A3D33.toInt(); for (s in -1..1 step 2) { val lift = maxOf(0f, sin(e.age * 9f + s * 1.57f)) * tile * .06f; c.drawOval(X(e.x) + s * rr * .45f - rr * .26f, Y(e.y) - tile * .13f - lift, X(e.x) + s * rr * .45f + rr * .26f, Y(e.y) - lift, f) } }
+            if (e.kind == Land.Kind.PUFF && who != Cast.SNAIL && !gone) { f.color = 0xFF5A3D33.toInt(); for (s in -1..1 step 2) { val lift = maxOf(0f, sin(e.age * 9f + s * 1.57f)) * tile * .06f; c.drawOval(X(e.x) + s * rr * .45f - rr * .26f, Y(e.y) - tile * .13f - lift, X(e.x) + s * rr * .45f + rr * .26f, Y(e.y) - lift, f) } }
             c.save(); c.translate(X(e.x), yy)
             if (gone) { val k = min(1f, (1.2f - e.happy) * 3f); c.scale(k, k * (.75f + min(.25f, e.happy))) } else c.rotate(sin(e.age * 9f) * 3f)
-            art.fluff(c, coats[i], rr, if (gone) 1f else 0f, e.dir * .8f, (e.age + e.y0) % 3f > 2.87f, e.kind == Land.Kind.HOG); c.restore()
+            troupe.draw(c, who, rr, if (gone) 1f else 0f, e.dir * .8f, e.age + e.y0, i); c.restore()
             if (gone) art.heart(c, X(e.x), yy - rr * (1.2f + e.happy), rr * .3f, ((255 * (1 - e.happy / 1.2f)).toInt().coerceIn(0, 255) shl 24) or 0xFF4F86)
         }
 

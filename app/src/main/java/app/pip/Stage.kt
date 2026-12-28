@@ -41,7 +41,7 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
     private var jolt = 0f; private var slow = 0f
     private val pops = ArrayList<Pop>()
     var phase = Phase.READY; protected set
-    protected var safeTop = 0; protected var safeBottom = 0
+    protected var safeTop = 0; protected var safeBottom = 0; protected var safeLeft = 0; protected var safeRight = 0
     protected var clock = 0f; private var calm = 0f; private var last = 0L
     protected var best = prefs.getInt(key, 0); private set
     private var record = false
@@ -165,13 +165,14 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
     override fun pause() { if (phase == Phase.PLAY) { phase = Phase.PAUSED; shift(); invalidate() } }
 
     override fun onApplyWindowInsets(i: WindowInsets): WindowInsets {
-        val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); safeTop = s.top; safeBottom = s.bottom
+        val s = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()); safeTop = s.top; safeBottom = s.bottom; safeLeft = s.left; safeRight = s.right
         requestLayout(); return WindowInsets.CONSUMED
     }
     override fun onLayout(ch: Boolean, l: Int, t: Int, r: Int, b: Int) {
         close.setColorFilter(text)
-        close.layout(r - l - context.dp(58), safeTop + context.dp(10), r - l - context.dp(10), safeTop + context.dp(58))
-        hold.setColorFilter(text); hold.layout(r - l - context.dp(112), safeTop + context.dp(10), r - l - context.dp(64), safeTop + context.dp(58))
+        val e = r - l - safeRight
+        close.layout(e - context.dp(58), safeTop + context.dp(10), e - context.dp(10), safeTop + context.dp(58))
+        hold.setColorFilter(text); hold.layout(e - context.dp(112), safeTop + context.dp(10), e - context.dp(64), safeTop + context.dp(58))
         arrange(r - l, b - t)
     }
     protected fun seat(size: Int) { val e = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY); pip.measure(e, e); pip.layout(0, 0, size, size) }
@@ -255,9 +256,10 @@ enum class Game(val title: Int, val how: Int, val key: String) {
     PUFF(R.string.g_puff, R.string.g_puff_how, "bestPuff"),
     LAND(R.string.g_land, R.string.g_land_how, "bestLand"),
     MUNCH(R.string.g_munch, R.string.g_munch_how, "bestMunch"),
-    SLING(R.string.g_sling, R.string.g_sling_how, "bestSling");
+    SLING(R.string.g_sling, R.string.g_sling_how, "bestFling"),
+    WEIGHTS(R.string.g_weights, R.string.g_weights_how, "bestWeights");
 
-    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit = quit); MUNCH -> MunchView(c, quit = quit); SLING -> SlingView(c, 0, quit) }
+    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit = quit); MUNCH -> MunchView(c, quit = quit); SLING -> SlingView(c, 0, quit); WEIGHTS -> WeightsView(c, 0, quit) }
 
     companion object {
         private val words = mapOf("fragole" to CATCH, "acchiappa le fragole" to CATCH, "gioca fragole" to CATCH, "sparatutto" to PUFF, "coccole" to PUFF, "pioggia di coccole" to PUFF, "batuffoli" to PUFF,
@@ -265,7 +267,8 @@ enum class Game(val title: Int, val how: Int, val key: String) {
             "fame di numeri" to MUNCH, "matematica" to MUNCH, "gioco matematico" to MUNCH, "somme" to MUNCH, "sfida del giorno" to MUNCH, "sfida" to MUNCH,
             "strawberries" to CATCH, "strawberry catch" to CATCH, "cuddles" to PUFF, "cuddle rain" to PUFF, "shooter" to PUFF, "adventure" to LAND, "softland" to LAND, "platformer" to LAND,
             "maths" to MUNCH, "math" to MUNCH, "math game" to MUNCH, "maths game" to MUNCH, "number munch" to MUNCH, "daily challenge" to MUNCH,
-            "lancia pip" to SLING, "fionda" to SLING, "castelli" to SLING, "angry birds" to SLING, "gioco 3d" to SLING, "3d" to SLING, "fling pip" to SLING, "slingshot" to SLING, "castles" to SLING, "3d game" to SLING)
+            "lancia pip" to SLING, "fionda" to SLING, "castelli" to SLING, "angry birds" to SLING, "fling pip" to SLING, "slingshot" to SLING, "castles" to SLING,
+            "weights" to WEIGHTS, "pesi" to WEIGHTS, "bilancia" to WEIGHTS, "equilibrio" to WEIGHTS, "balance" to WEIGHTS)
         private val any = setOf("gioca", "gioco", "giochi", "giochiamo", "giochiamo?", "play", "game", "games", "let's play")
         /** Il gioco chiesto a parole; [known] dice se è una richiesta di gioco, anche senza sceglierne uno. */
         fun asked(q: String): Game? = AppSearch.normalize(q).removePrefix("gioca a ").removePrefix("gioca al ").removePrefix("play ").let { words[it] }

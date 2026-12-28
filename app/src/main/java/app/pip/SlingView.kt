@@ -2,11 +2,11 @@ package app.pip
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Shader
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -18,40 +18,27 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import kotlin.math.sqrt
-import kotlin.random.Random
 
-/**
- * "Lancia Pip": la scena in tre dimensioni, disegnata su Canvas con una prospettiva propria.
- * Le scatole diventano cuscini perché ogni faccia è un po' più piccola e ha un contorno tondo; nessun modello né immagine nell'app.
- */
+/** "Lancia Pip" visto di lato, col telefono in orizzontale: si tira indietro l'elastico, si mira e si tocca in volo per il potere. */
 @SuppressLint("ViewConstructor")
 class SlingView(ctx: Context, private var stage: Int, private val quit: () -> Unit) : Stage(ctx, Game.SLING.key, quit) {
-    /** Colori di un'isola: cielo in alto e in basso, erba chiara e scura, fiori. */
-    private class Look(val high: Int, val low: Int, val grass: Int, val dark: Int, val bloom: Int)
-    private val looks = listOf(
-        Look(0xFF7CC7FF.toInt(), 0xFFFFF1DC.toInt(), 0xFFA6E58F.toInt(), 0xFF7FD08A.toInt(), 0xFFFFFFFF.toInt()),
-        Look(0xFFB6A2FF.toInt(), 0xFFFFDDE6.toInt(), 0xFFB9E8B0.toInt(), 0xFF8AD3A6.toInt(), 0xFFFF9CC0.toInt()),
-        Look(0xFFFF9E8A.toInt(), 0xFFFFE9B8.toInt(), 0xFFD9DE86.toInt(), 0xFFB6C56C.toInt(), 0xFFFF7F6E.toInt()),
-        Look(0xFF6FD3D6.toInt(), 0xFFEFFFF2.toInt(), 0xFFF3F9FF.toInt(), 0xFFCFE2F5.toInt(), 0xFF8FC2FF.toInt()))
-    private val cushions = intArrayOf(0xFFFF8FAB.toInt(), 0xFF7ED6B7.toInt(), 0xFFB79BFF.toInt(), 0xFFFFCB57.toInt(), 0xFF7FB6FF.toInt())
-    private val jellies = intArrayOf(0xFFFF5C7C.toInt(), 0xFF43C98A.toInt(), 0xFFFF9440.toInt(), 0xFF9A6BF0.toInt(), 0xFF35B7E0.toInt())
-    /** Batuffolo liberato, che sale contento verso il cielo. */
-    private class Bye(var x: Float, var y: Float, var z: Float, val tone: Int, var age: Float = 0f)
+    /** Colori di un mondo: cielo alto e basso, colline lontane e vicine, prato, terra. */
+    private class Look(val high: Int, val low: Int, val far: Int, val near: Int, val grass: Int, val earth: Int)
+    private val looks = listOf(Look(H(0x7CC7FF), H(0xFFF3DC), H(0xBFE6CF), H(0x98D8A4), H(0x74CC83), H(0xD9A878)), Look(H(0xC6A9F7), H(0xFFE1E6), H(0xF6BFD3), H(0xF29DBD), H(0xFF8FB1), H(0xB97A56)),
+        Look(H(0xFF9E8A), H(0xFFE9B8), H(0xE9A7A0), H(0xC98BB0), H(0xB6C56C), H(0xA87C56)), Look(H(0x93A0EE), H(0xF9D3E6), H(0xD9C6F4), H(0xC2B4F0), H(0xF4F8FF), H(0xA9BDE8)))
+    private val cushions = intArrayOf(H(0xFF8FAB), H(0x7ED6B7), H(0xB79BFF), H(0xFFCB57), H(0x7FB6FF)); private val jellies = intArrayOf(H(0xFF5C7C), H(0x43C98A), H(0xFF9440), H(0x9A6BF0), H(0x35B7E0))
+    private class Bye(val body: Body, var x: Float, var y: Float, var age: Float = 0f)
 
-    /** Briciola, polvere, popcorn o coriandolo: vola davvero nello spazio e rimbalza sul prato. */
-    private class Chip(var x: Float, var y: Float, var z: Float, var vx: Float, var vy: Float, var vz: Float, val r: Float, val color: Int, val kind: Int, val life: Float, var age: Float = 0f)
-
-    private var game = Sling(stage); private val book = SlingBook(ctx)
+    private var game = Sling(stage); private val book = SlingBook(ctx); private val troupe = Troupe(art)
     private val look get() = looks[(if (game.endless) game.level - 1 else (game.castle - 1) / Castles.WORLD) % looks.size]
-    override val text = 0xFF3A2350.toInt()
+    override val text = H(0x3A2350)
     override val score get() = game.score
     override val lives = -1
     override val skipTouch = true
     private val main = button(true); private val side = button(false)
     init { contentDescription = tr(R.string.sling_cd); pip.visibility = INVISIBLE; addView(main); addView(side) }
-    private fun button(strong: Boolean) = context.label("", 17f, if (strong) 0xFF1B1310.toInt() else text, true).apply { gravity = android.view.Gravity.CENTER; visibility = GONE; background = tappable(0x22000000, context.dp(28f), round(if (strong) ACCENT else 0xE6FFFFFF.toInt(), context.dp(28f))) }
-    private fun offer(b: android.widget.TextView, name: Int, act: () -> Unit) { b.setText(tr(name)); b.visibility = VISIBLE; b.setOnClickListener { hush(); act() }; requestLayout() }
+    private fun button(strong: Boolean) = context.label("", 17f, if (strong) 0xFF1B1310.toInt() else text, true).apply { gravity = android.view.Gravity.CENTER; visibility = GONE; background = tappable(0x22000000, context.dp(28f), round(if (strong) ACCENT else -1, context.dp(28f))) }
+    private fun offer(b: android.widget.TextView, name: Int, act: () -> Unit) { b.text = tr(name); b.visibility = VISIBLE; b.setOnClickListener { hush(); act() }; requestLayout() }
     private fun hush() { main.visibility = GONE; side.visibility = GONE }
     /** Comincia subito il castello scelto, senza schermata iniziale. */
     fun go(level: Int = stage) { stage = level; hush(); begin(); play() }
@@ -59,432 +46,257 @@ class SlingView(ctx: Context, private var stage: Int, private val quit: () -> Un
     override fun changed() { if (game.endless) return; if (phase == Phase.PAUSED) { offer(main, R.string.sling_again) { go() }; offer(side, R.string.sling_map) { quit() } } else if (phase == Phase.PLAY) { if (done) ending() else hush() } }
     private val done get() = game.state == Sling.State.WON || game.state == Sling.State.OVER
 
-    private var pull = 0f; private var yaw = 0f; private var held = false; private var px = 0f; private var py = 0f; private var cocked = false
-    private val trail = FloatArray(300); private var dots = 0; private val byes = ArrayList<Bye>(); private val wake = ArrayList<FloatArray>()
-    private var known = prefs.getInt("slingKnown", 0); private val rings = ArrayList<FloatArray>(); private var intro = 0f; private var shown = 0f; private val chips = ArrayList<Chip>(); private val dice = Random(8); private var looking = false; private var peek = 0f; private var fresh = false
-    private val sky = Paint(); private var skyFor = -1; private var coats = emptyList<Bitmap>(); private val shape = Path(); private val dark = Path()
-
-    // Cinepresa: gira attorno al castello in coordinate polari, così passando da un lato all'altro non lo attraversa.
-    private var ca = 0f; private var cr = 11.4f; private var ch = 3.5f; private var lx = 0f; private var ly = 1.7f; private var lz = 0f
-    private var ex = 0f; private var ey = 0f; private var ez = 0f; private val rt = FloatArray(3); private val up = FloatArray(3); private val fw = FloatArray(3); private var focal = 1f; private var mx = 0f; private var my = 0f
+    private var held = false; private var pull = 0f; private var angle = .5f; private var px = 0f; private var py = 0f; private var cocked = false; private val trail = FloatArray(160); private var dots = 0; private var last = FloatArray(0)
+    private val byes = ArrayList<Bye>(); private val wake = ArrayList<FloatArray>(); private val rings = ArrayList<FloatArray>(); private var known = prefs.getInt("flingKnown", 0); private var intro = 0f; private var shown = 0f; private var fresh = false; private var prize: Boost? = null; private var recoil = 9f
+    private val sky = Paint(); private var skyFor = -1; private val shape = Path(); private val box = RectF(); private var s = 1f; private var ox = 0f; private var ground = 0f
 
     override fun arrange(w: Int, h: Int) {
-        seat((w * .5f).toInt()); focal = min(w * 1.62f, h * .9f); mx = w / 2f; my = h * .5f; skyFor = -1
-        val bw = context.dp(200); val bh = context.dp(56); val by = (h * .6f).toInt(); for ((i, b) in listOf(main, side).withIndex()) { b.measure(MeasureSpec.makeMeasureSpec(bw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(bh, MeasureSpec.EXACTLY)); val y = by + i * context.dp(68); b.layout((w - bw) / 2, y, (w + bw) / 2, y + bh) }
-        val r = focal * Sling.FLUFF / 9f; if (coats.isEmpty()) coats = (0..2).map { Art.coat(it, r) }; aimCamera(1f)
+        seat((h * .5f).toInt().coerceAtLeast(1)); s = min((w - safeLeft - safeRight) / 24f, h / 9.6f); ox = safeLeft + (w - safeLeft - safeRight - 24f * s) * .3f; ground = h - max(safeBottom.toFloat(), s * 1.15f); skyFor = -1; troupe.comb(.48f * s)
+        val bw = min(context.dp(200), w / 2 - context.dp(24)); val bh = context.dp(54); val y = (h * .68f).toInt(); val gap = context.dp(8); val both = side.visibility == VISIBLE
+        for ((i, b) in listOf(side, main).withIndex()) { b.measure(MeasureSpec.makeMeasureSpec(bw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(bh, MeasureSpec.EXACTLY)); val x = if (!both) (w - bw) / 2 else if (i == 0) w / 2 - bw - gap else w / 2 + gap; b.layout(x, y, x + bw, y + bh) }
     }
-    override fun begin() { game = Sling(stage); held = false; pull = 0f; shown = 0f; peek = 0f; looking = false; pip.mood(PipView.Mood.CALM); reveal(); pip.settle() }
-    /** Un giro attorno al castello, per farne vedere anche il retro. */
-    private fun reveal() { byes.clear(); wake.clear(); chips.clear(); rings.clear(); intro = 0f; ca = game.angle - 2.6f; cr = 15.5f; ch = 6.5f; lx = 0f; ly = 1.7f; lz = 0f }
+    private fun X(x: Float) = ox + x * s
+    private fun Y(y: Float) = ground - y * s
+    override fun begin() { game = Sling(stage); held = false; pull = 0f; shown = 0f; intro = 0f; prize = null; last = FloatArray(0); byes.clear(); wake.clear(); rings.clear(); full.clear(); pip.mood(PipView.Mood.CALM); pip.settle() }
 
     // ---- Dita ----
 
+    private fun slotX(i: Int) = safeLeft + context.dp(30f) + if (i == 0) 0f else context.dp(8f + i * 27f)
+    private fun boostX(i: Int) = safeLeft + context.dp(30f + i * 54f)
+    private val boostY get() = safeTop + context.dp(88f)
     override fun touch(e: MotionEvent) {
         when (e.actionMasked) {
-            // Toccando un tiro in fila, passa sulla fionda.
-            MotionEvent.ACTION_DOWN -> if (game.state == Sling.State.AIM && e.y < safeTop + context.dp(62f) && slot(e.x).let { it > 0 && game.swap(it) }) { held = false; looking = false; chime?.link(3); buzz(HapticFeedbackConstants.CLOCK_TICK) } else if (game.state == Sling.State.AIM) { px = e.x; py = e.y; pull = 0f; cocked = false; looking = e.y < height * .5f; held = !looking } else if (game.act()) { known = known or (1 shl game.power.ordinal); prefs.edit().putInt("slingKnown", known).apply() }
-            MotionEvent.ACTION_MOVE -> if (looking) peek = (-(e.x - px) / width * 3.4f).coerceIn(-3f, 3f) else if (held) {
-                pull = ((e.y - py) / (height * .27f)).coerceIn(0f, 1f); yaw = (-(e.x - px) / width * 1.5f).coerceIn(-.9f, .9f)
+            MotionEvent.ACTION_DOWN -> if (game.state == Sling.State.AIM) {
+                if (e.y < safeTop + context.dp(60f)) { val i = (1 until min(5, game.queue.size)).firstOrNull { abs(e.x - slotX(it)) < context.dp(14f) }; if (i != null) { if (game.swap(i)) { chime?.link(3); buzz(HapticFeedbackConstants.CLOCK_TICK) }; return } }
+                if (!game.hard && abs(e.y - boostY) < context.dp(26f)) Boost.entries.firstOrNull { abs(e.x - boostX(it.ordinal)) < context.dp(26f) }?.let { use(it); return }
+                px = e.x; py = e.y; pull = 0f; cocked = false; held = true
+            } else if (game.act()) { known = known or (1 shl game.power.ordinal); prefs.edit().putInt("flingKnown", known).apply() }
+            MotionEvent.ACTION_MOVE -> if (held) {
+                val dx = px - e.x; val dy = e.y - py; pull = (hypot(dx, dy) / (height * .34f)).coerceIn(0f, 1f); if (pull > .02f) angle = atan2(dy, max(dx, abs(dy) * .06f)).coerceIn(-.35f, 1.48f)
                 if (pull > MIN != cocked) { cocked = !cocked; buzz(HapticFeedbackConstants.CLOCK_TICK) }
             }
-            MotionEvent.ACTION_UP -> if (looking) { looking = false; peek = 0f } else if (held) { held = false; if (pull > MIN && game.state == Sling.State.AIM) { game.launch(yaw, force()); wake.clear(); fresh = false; chime?.hop(); pip.react(PipView.Mood.HAPPY, 1.5f); buzz(HapticFeedbackConstants.CONFIRM) }; pull = 0f }
-            MotionEvent.ACTION_CANCEL -> { held = false; looking = false; peek = 0f; pull = 0f }
+            MotionEvent.ACTION_UP -> if (held) { held = false; if (pull > MIN && game.state == Sling.State.AIM) { last = trail.copyOf(game.path(angle, force(), trail) * 2); game.launch(angle, force()); wake.clear(); fresh = false; recoil = 0f; chime?.hop(); pip.react(PipView.Mood.HAPPY, 1.5f); buzz(HapticFeedbackConstants.CONFIRM) }; pull = 0f }
+            MotionEvent.ACTION_CANCEL -> { held = false; pull = 0f }
         }
     }
-    /** Quale tiro della fila sta sotto al dito. */
-    private fun slot(x: Float): Int { val k = x - context.dp(30f); return if (k < context.dp(18f)) 0 else (1 + ((k - context.dp(19f)) / context.dp(24f)).toInt()).takeIf { it < min(4, game.queue.size) } ?: 0 }
+    private fun use(b: Boost) { if (book.stock(b) < 1 || !game.boost(b)) { chime?.nope(); buzz(HapticFeedbackConstants.REJECT); return }; book.spend(b); pop(tr(b.title), width / 2f, height * .34f); chime?.yum(); buzz(HapticFeedbackConstants.CONFIRM); if (b == Boost.QUAKE) shake(1.3f) }
     private fun force() = ((pull - MIN) / (1 - MIN)).coerceIn(0f, 1f)
 
     // ---- Tempo ----
 
     override fun update(dt: Float) {
-        intro += dt; if (done) shown += dt; rings.forEach { it[3] += dt }; rings.removeAll { it[3] > .5f }; drift(dt)
-        byes.forEach { it.age += dt; it.y += dt * (1.2f + it.age) }; byes.removeAll { it.age > 2.2f }
+        intro += dt; recoil += dt; if (done) shown += dt; rings.forEach { it[2] += dt }; rings.removeAll { it[2] > .45f }
+        byes.forEach { it.age += dt; it.y += dt * (1f + it.age * 1.4f) }; byes.removeAll { it.age > 2.6f }
         // Se il telefono è in affanno il gioco rallenta un poco, invece di fare più conti e andare a scatti.
         val go = min(dt, 1 / 30f); val n = if (go > .0175f) 2 else 1; repeat(n) { if (phase == Phase.PLAY) for (e in game.step(go / n).toList()) tell(e) }
         if (game.state == Sling.State.WON && main.visibility != VISIBLE) ending()
-        if (game.state == Sling.State.FLY && game.pip.speed > 3f) { wake += floatArrayOf(game.pip.x, game.pip.y, game.pip.z, 0f) }; wake.forEach { it[3] += dt }; wake.removeAll { it[3] > .45f }
-        dots = if (held && pull > MIN && game.state == Sling.State.AIM) game.path(yaw, force(), trail) else 0
-        aimCamera(1 - kotlin.math.exp(-dt * if (game.state == Sling.State.FLY) 3f else if (intro < 1.7f && !held) 1.9f else 4.5f))
+        if (game.state == Sling.State.FLY) for (q in game.flying) if (q.speed > 4f) wake += floatArrayOf(q.x, q.y, 0f); wake.forEach { it[2] += dt }; wake.removeAll { it[2] > .4f }
+        dots = if (held && pull > MIN && game.state == Sling.State.AIM) game.path(angle, force(), trail) else 0
     }
 
-    private fun drift(dt: Float) {
-        for (q in chips) { q.age += dt; if (q.kind == DUST) { val k = 1 - dt * 3f; q.vx *= k; q.vy = q.vy * k + dt * .5f; q.vz *= k } else q.vy -= 10f * dt
-            q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < q.r && q.vy < 0 && hypot(q.x, q.z) < Sling.EDGE && q.y > -.5f) { q.y = q.r; q.vy *= -.42f; q.vx *= .7f; q.vz *= .7f } }
-        chips.removeAll { it.age > it.life }
-    }
-    private fun spray(n: Int, x: Float, y: Float, z: Float, color: Int, kind: Int, push: Float, size: Float, spread: Float = .2f) = repeat(min(n, 240 - chips.size)) {
-        fun d(): Float { return dice.nextFloat() * 2 - 1 }
-        chips += Chip(x + d() * spread, y + d() * spread, z + d() * spread, d() * push, dice.nextFloat() * push * if (kind == DUST) .5f else 1.1f, d() * push, size * (.6f + dice.nextFloat() * .7f), color, kind, if (kind == DUST) .5f + dice.nextFloat() * .5f else 1.1f + dice.nextFloat() * .9f) }
-    private fun tint(b: Body) = when (b.kind) { Body.Kind.CUSHION -> cushions[b.tone]; Body.Kind.JELLY -> jellies[b.tone]; Body.Kind.BALLOON -> jellies[b.tone]; Body.Kind.BISCUIT -> 0xFFD79A5C.toInt(); else -> 0xFFFFFFFF.toInt() }
-
+    private fun hue(b: Body?) = when (b?.kind) { Body.Kind.CUSHION -> cushions[b.tone]; Body.Kind.JELLY, Body.Kind.BALLOON -> jellies[b.tone]; Body.Kind.BISCUIT -> H(0xD79A5C); Body.Kind.CANDY -> H(0xFF9FC6); Body.Kind.CHOCO -> H(0x7A4A34); else -> -1 }
     private fun tell(e: Sling.Note) {
-        view(); val on = put(e.x, e.y, e.z); val x = if (on) sx else width / 2f; val y = if (on) sy else height / 2f
+        val x = X(e.x); val y = Y(e.y)
         when (e.what) {
-            Sling.Event.HIT -> { val k = min(1f, e.force / 15); spray((3 + k * 8).toInt(), e.x, e.y, e.z, 0xFFFFFF, DUST, 1.5f + k * 2, .16f); e.body?.let { if (it.kind != Body.Kind.PAD) spray((k * 7).toInt(), e.x, e.y, e.z, tint(it), CRUMB, 3.5f, .06f) }; if (k > .4f) { shake(k * .8f, if (!fresh) .16f else 0f); fresh = true; buzz(HapticFeedbackConstants.CONFIRM) }; if (e.body?.kind == Body.Kind.PAD) chime?.hop() else chime?.pop() }
-            Sling.Event.BOUNCE -> { spray(5, e.x, .1f, e.z, look.grass, CRUMB, 2.4f, .05f); spray(4, e.x, .15f, e.z, 0xFFFFFF, DUST, 1.6f, .18f); chime?.pop(); buzz(HapticFeedbackConstants.CLOCK_TICK) }
-            Sling.Event.POWER -> { rings += floatArrayOf(e.x, e.y, e.z, 0f, if (game.power == Power.PUFF) Sling.BLAST else 1.3f); spray(10, e.x, e.y, e.z, 0xFFFFFF, DUST, 3f, .2f); shake(.5f, if (game.power == Power.DASH || game.power == Power.SLAM) .1f else 0f); if (game.power == Power.TRIO) chime?.link(5) else chime?.hop(); pip.react(PipView.Mood.HAPPY, 1.5f); buzz(HapticFeedbackConstants.LONG_PRESS) }
-            Sling.Event.FREE -> { byes += Bye(e.x, e.y, e.z, (e.body?.tone ?: 0) % 3); val n = e.force.toInt(); pop(if (n > 1) "+${100 * n}  x$n" else "+100", x, y - context.dp(20f)); burst(x, y, 12, 0xFFFF5F8F.toInt(), Bit.HEART, .5f, .016f, .1f); chime?.link(1 + n * 2); if (game.fluffs.isEmpty()) shake(.3f, .55f) }
-            Sling.Event.SHELL -> { spray(12, e.x, e.y + .3f, e.z, 0xFFC98A4E.toInt(), CRUMB, 4f, .08f); chime?.nope(); shake(.3f) }
-            Sling.Event.BREAK -> { e.body?.let { spray(9, e.x, e.y, e.z, 0xFFD79A5C.toInt(), CRUMB, 4.2f, .075f, it.reach * .5f); spray(4, e.x, e.y, e.z, 0xFFF1D9, DUST, 2f, .24f, it.reach * .4f) }; shake(.45f); chime?.pop(); buzz(HapticFeedbackConstants.CLOCK_TICK) }
-            Sling.Event.BOOM -> { val big = e.force > 1; rings += floatArrayOf(e.x, e.y, e.z, 0f, 3.3f); spray(if (big) 34 else 6, e.x, e.y, e.z, 0xFFFFF4D2.toInt(), if (big) CORN else CRUMB, if (big) 8f else 3f, if (big) .13f else .07f, .4f); spray(14, e.x, max(.2f, e.y), e.z, 0xFFFFFF, DUST, 5f, .42f, .5f); shake(1f, .14f); chime?.burp(); buzz(HapticFeedbackConstants.LONG_PRESS) }
-            Sling.Event.POP -> { spray(16, e.x, e.y, e.z, e.body?.let { tint(it) } ?: -1, CRUMB, 5f, .09f, .4f); rings += floatArrayOf(e.x, e.y, e.z, 0f, 1.2f); chime?.pop(); shake(.4f, .12f); buzz(HapticFeedbackConstants.CONFIRM) }
-            Sling.Event.STAR -> { pop(tr(R.string.sling_extra), x, y - context.dp(20f)); burst(x, y, 14, 0xFFFFC233.toInt(), Bit.STAR, .6f, .016f); chime?.yum(); buzz(HapticFeedbackConstants.CONFIRM) }
-            Sling.Event.SPLASH -> { pop(tr(R.string.sling_oops), width / 2f, height * .5f); chime?.burp() }
+            Sling.Event.HIT -> { val k = min(1f, e.force / 16); burst(x, y, (3 + k * 9).toInt(), -1, push = .1f + k * .12f, size = .008f, fall = .05f); if (k > .15f) burst(x, y, (k * 8).toInt(), hue(e.body), push = .25f, size = .005f); if (k > .4f) { shake(k * .7f, if (!fresh) .12f else 0f); fresh = true; buzz(HapticFeedbackConstants.CONFIRM) }; if (e.body?.kind == Body.Kind.PAD || e.body?.kind == Body.Kind.JELLY) chime?.hop() else if (k > .1f) chime?.pop() }
+            Sling.Event.BOUNCE -> if (e.force > 3f) { burst(x, y, 6, look.grass, push = .16f, size = .006f); chime?.pop(); buzz(HapticFeedbackConstants.CLOCK_TICK) }
+            Sling.Event.POWER -> { rings += floatArrayOf(e.x, e.y, 0f, if (game.power == Power.PUFF) 2.4f else 1.3f); burst(x, y, 12, tint(game.power), push = .25f, size = .008f, fall = .1f); shake(.4f, if (game.power == Power.DASH || game.power == Power.SLAM) .08f else 0f); if (game.power == Power.TRIO) chime?.link(5) else chime?.hop(); pip.react(PipView.Mood.HAPPY, 1.5f); buzz(HapticFeedbackConstants.LONG_PRESS) }
+            Sling.Event.FREE -> { val b = e.body!!; byes += Bye(b, b.x, b.y); val n = game.streak; pop("+${e.force.toInt()}" + if (n > 1) "  x$n" else "", x, y - context.dp(18f)); burst(x, y, if (b.boss) 34 else 12, H(0xFF5F8F), Bit.HEART, .3f, .011f, .1f); chime?.link(1 + n * 2); if (b.who == Cast.CLOCK) rings += floatArrayOf(b.x, b.y, 0f, 2.8f); if (game.foes.isEmpty() || b.boss) shake(.4f, .5f) }
+            Sling.Event.JOY -> { rings += floatArrayOf(e.body!!.x, e.body.y, 0f, Sling.JOY + .3f); burst(x, y, 3, H(0xFF8FB4), Bit.HEART, .12f, .008f, .05f) }
+            Sling.Event.CRACK -> { burst(x, y, 4, hue(e.body), push = .15f, size = .005f); if (e.body?.kind == Body.Kind.FOE) chime?.link(2) else chime?.pop() }
+            Sling.Event.SHELL -> { burst(x, y, 14, H(0x7CA8FF), push = .3f, size = .008f); pop(tr(R.string.sling_shell), x, y - context.dp(16f)); chime?.nope(); shake(.3f) }
+            Sling.Event.BREAK -> { val b = e.body!!; val k = hue(b); repeat(3) { burst(X(b.x + (it - 1) * b.hx * .6f * cos(b.a)), Y(b.y + (it - 1) * b.hx * .6f * sin(b.a)), 5, k, if (b.kind == Body.Kind.CUSHION) Bit.PAPER else Bit.DOT, .2f, .008f) }; burst(x, y, 5, -1, push = .1f, size = .012f, fall = .03f); shake(.35f); chime?.pop(); buzz(HapticFeedbackConstants.CLOCK_TICK) }
+            Sling.Event.BOOM -> { rings += floatArrayOf(e.x, e.y, 0f, 3.2f); burst(x, y, 26, H(0xFFF4D2), push = .5f, size = .012f, fall = .5f); burst(x, y, 10, H(0xFF9440), push = .35f, size = .009f); shake(1f, .12f); chime?.burp(); buzz(HapticFeedbackConstants.LONG_PRESS) }
+            Sling.Event.POP -> { burst(x, y, 10, if (e.body?.kind == Body.Kind.PIP) -1 else hue(e.body), push = .2f, size = .008f, fall = .1f); if (e.body?.kind != Body.Kind.PIP) { chime?.pop(); shake(.3f) } }
+            Sling.Event.STAR -> { pop(tr(R.string.sling_extra), x, y - context.dp(20f)); burst(x, y, 14, H(0xFFC233), Bit.STAR, .3f, .011f); chime?.yum(); buzz(HapticFeedbackConstants.CONFIRM) }
             Sling.Event.CLEAR -> { party(); chime?.win(); pip.cuddle(); buzz(HapticFeedbackConstants.CONFIRM) }
-            Sling.Event.BUILD -> reveal()
+            Sling.Event.BUILD -> { intro = 0f; last = FloatArray(0) }
             Sling.Event.OVER -> if (game.endless) end() else { pip.mood(PipView.Mood.WORRIED); chime?.nope(); ending() }
         }
     }
     /** I tasti di fine castello; le stelle si salvano qui, e solo se migliorano. */
-    private fun ending() { if (game.state != Sling.State.WON) { offer(main, R.string.sling_again) { go() }; offer(side, R.string.sling_map) { quit() }; return }
+    private fun ending() {
+        if (game.state != Sling.State.WON) { offer(main, R.string.sling_again) { go() }; offer(side, R.string.sling_map) { quit() }; return }
         if (game.hard) { book.crown(game.castle); offer(main, R.string.sling_map) { quit() }; offer(side, R.string.sling_again) { go() }; return }
-        book.earn(stage, game.stars); if (stage < Castles.COUNT) offer(main, R.string.sling_next) { go(stage + 1) } else offer(main, R.string.sling_map) { quit() }; offer(side, R.string.sling_again) { go() } }
-
-    // ---- Cinepresa e prospettiva ----
-
-    private fun aimCamera(k: Float) {
-        val g = game; val p = g.pip; val fly = g.state == Sling.State.FLY; val done = g.state == Sling.State.CLEAR || done
-        var d = g.angle + peek - ca; while (d > PI && !looking) d -= 2 * PI.toFloat(); while (d < -PI && !looking) d += 2 * PI.toFloat(); ca += if (done) k * .1f else d * k * if (g.state == Sling.State.WALK) .8f else 1f
-        val near = fly && p.y > -1f; val follow = if (near) .45f else 0f
-        cr += ((if (done) 13.5f else g.far + if (fly) 3f else 4.6f) - cr) * k; ch += ((if (done) 5f else if (looking) 5.5f else if (fly) 4.6f else 3.9f) - ch) * k
-        lx += (p.x * follow - lx) * k; ly += ((if (near) 1.3f + max(0f, p.y - 1.3f) * .45f else 1.5f) - ly) * k; lz += (p.z * follow - lz) * k
-    }
-    private fun view() {
-        ex = sin(ca) * cr; ey = ch; ez = cos(ca) * cr; var x = lx - ex; var y = ly - ey; var z = lz - ez; val n = sqrt(x * x + y * y + z * z); x /= n; y /= n; z /= n
-        fw[0] = x; fw[1] = y; fw[2] = z; val h = hypot(x, z); rt[0] = -z / h; rt[1] = 0f; rt[2] = x / h; up[0] = -y * x / h; up[1] = h; up[2] = -y * z / h
-    }
-    private var sx = 0f; private var sy = 0f; private var sd = 0f
-    /** Porta un punto sullo schermo; falso se sta dietro alla cinepresa. */
-    private fun put(x: Float, y: Float, z: Float): Boolean {
-        val dx = x - ex; val dy = y - ey; val dz = z - ez; sd = dx * fw[0] + dy * fw[1] + dz * fw[2]; if (sd < NEAR) return false
-        val k = focal / sd; sx = mx + (dx * rt[0] + dz * rt[2]) * k; sy = my - (dx * up[0] + dy * up[1] + dz * up[2]) * k; return true
-    }
-
-    private val flat = FloatArray(64 * 3)
-    /** Poligono piano di [n] vertici in [flat], ritagliato dove passa dietro alla cinepresa. */
-    private fun trace(to: Path, n: Int) {
-        var first = true; var lastD = 0f; var ax = 0f; var ay = 0f; var az = 0f
-        for (i in 0..n) {
-            val j = i % n * 3; val x = flat[j]; val y = flat[j + 1]; val z = flat[j + 2]; val d = (x - ex) * fw[0] + (y - ey) * fw[1] + (z - ez) * fw[2] - NEAR * 1.01f
-            if (i > 0 && d * lastD < 0) { val t = lastD / (lastD - d); if (put(ax + (x - ax) * t, ay + (y - ay) * t, az + (z - az) * t)) { if (first) to.moveTo(sx, sy) else to.lineTo(sx, sy); first = false } }
-            if (d >= 0 && i < n && put(x, y, z)) { if (first) to.moveTo(sx, sy) else to.lineTo(sx, sy); first = false }
-            ax = x; ay = y; az = z; lastD = d
-        }
-        if (!first) to.close()
-    }
-    private fun disc(x: Float, y: Float, z: Float, r: Float, n: Int = 40, wave: Float = 0f) { for (i in 0 until n) { val a = i * 2 * PI.toFloat() / n; val k = r * (1 + wave * (sin(a * 5) + sin(a * 3 + 1) * .7f)); flat[i * 3] = x + cos(a) * k; flat[i * 3 + 1] = y; flat[i * 3 + 2] = z + sin(a) * k } }
-    private fun mix(a: Int, b: Int, t: Float): Int {
-        val k = (t.coerceIn(0f, 1f) * 256).toInt()
-        fun ch(s: Int): Int { val p = (a ushr s) and 255; val q = (b ushr s) and 255; return (p + ((q - p) * k shr 8)) shl s }
-        return ch(24) or ch(16) or ch(8) or ch(0)
+        book.earn(stage, game.stars)?.let { prize = it }; if (stage < Castles.COUNT) offer(main, R.string.sling_next) { go(stage + 1) } else offer(main, R.string.sling_map) { quit() }; offer(side, R.string.sling_again) { go() }
     }
 
     // ---- Disegno ----
 
     override fun world(c: Canvas) {
-        view(); val w = width.toFloat(); val h = height.toFloat(); val l = look; val f = art.fill
-        val brink = !put(sin(ca) * (Sling.EDGE + .3f), 0f, cos(ca) * (Sling.EDGE + .3f)) || sy < h // si vede il bordo vicino dell'isola?
-        if (skyFor != game.level) { skyFor = game.level; sky.shader = LinearGradient(0f, 0f, 0f, h * .62f, l.high, l.low, Shader.TileMode.CLAMP) }
-        c.drawRect(0f, 0f, w, h, sky); far(c, brink)
-        island(c, l, brink)
-        shadows(c)
-
-        val s = game.solid.bodies; order(s)
-        for (i in 0 until s.size) { val b = s[rank[i]]
-            when (b.kind) { Body.Kind.PIP -> if (game.state != Sling.State.AIM) { if (b === game.pip) trail(c); me(c, b.x, b.y, b.z, b.hx, b) }; Body.Kind.FLUFF -> fluff(c, b); Body.Kind.BALLOON -> balloon(c, b); else -> box(c, b) } }
-        game.star?.let { q -> val y = q[1] + sin(clock * 2.4f) * .12f; if (put(q[0], y, q[2])) { val k = focal / sd; f.color = 0x4DFFE79A; c.drawCircle(sx, sy, k * (.62f + sin(clock * 4) * .04f), f); c.save(); c.translate(sx, sy); c.scale(.45f + .55f * abs(cos(clock * 1.6f)), 1f); art.star(c, k * .3f); c.restore() } }
-        for (b in byes) if (put(b.x + sin(b.age * 3 + b.x) * .2f, b.y, b.z)) { val r = focal / sd * Sling.FLUFF * min(1f, (2.2f - b.age) * 2); c.save(); c.translate(sx, sy); c.rotate(sin(b.age * 5) * 9f); art.fluff(c, coats[b.tone % 3], r, 1f, 0f, false); c.restore() }
-        for (q in chips) if (put(q.x, q.y, q.z)) { val k = focal / sd * q.r; val t = 1 - q.age / q.life; if (sx < -k || sx > w + k) continue
-            when (q.kind) {
-                DUST -> { f.color = ((150 * t).toInt() shl 24) or (q.color and 0xFFFFFF); c.drawCircle(sx, sy, k * (1.6f - t * .8f), f) }
-                CORN -> { val g = k * min(1f, t * 4); f.color = 0xFFFFE7A6.toInt(); c.drawCircle(sx, sy + g * .4f, g * .8f, f); f.color = -1; c.drawCircle(sx - g * .6f, sy - g * .1f, g * .7f, f); c.drawCircle(sx + g * .6f, sy - g * .15f, g * .7f, f); c.drawCircle(sx, sy - g * .6f, g * .7f, f) }
-                else -> { val g = k * min(1f, t * 4); f.color = q.color or (255 shl 24); c.save(); c.translate(sx, sy); c.rotate(q.age * 500 * if (q.vx > 0) 1 else -1); c.drawRoundRect(-g, -g * .75f, g, g * .75f, g * .35f, g * .35f, f); c.restore() }
-            } }
-        for (q in rings) if (put(q[0], q[1], q[2])) { val t = q[3] / .5f; val k = focal / sd; if (t < .22f && q[4] > 2) { f.color = ((200 * (1 - t / .22f)).toInt() shl 24) or 0xFFF6DD; c.drawCircle(sx, sy, k * q[4] * .5f, f) }; art.line.color = ((230 * (1 - t)).toInt() shl 24) or 0xFFFFFF; art.line.strokeWidth = k * .1f * q[4] * (1 - t); c.drawCircle(sx, sy, k * q[4] * (.25f + .75f * sqrt(t)), art.line) }
-        if (game.state == Sling.State.AIM || game.state == Sling.State.WALK || game.state == Sling.State.FLY && game.time < .5f) sling(c)
-        if (!game.endless && done && phase == Phase.PLAY) result(c)
-        if (phase == Phase.READY && isAttachedToWindow) postInvalidateOnAnimation()
+        val w = width.toFloat(); val h = height.toFloat(); val l = look; val f = art.fill
+        if (skyFor != game.level) { skyFor = game.level; sky.shader = LinearGradient(0f, 0f, 0f, ground, l.high, l.low, Shader.TileMode.CLAMP) }
+        c.drawRect(0f, 0f, w, h, sky); scenery(c, w, l)
+        for (q in game.fans) wind(c, q)
+        // Terra e prato, con il bordo a festoni.
+        f.color = l.earth; c.drawRect(0f, ground, w, h, f); f.color = 0x14000000; for (i in 0..14) c.drawCircle(w * ((i * 37 + 9) % 100) / 100f, ground + s * (.55f + i % 3 * .22f), s * .09f, f)
+        f.color = l.grass; c.drawRect(0f, ground - s * .06f, w, ground + s * .2f, f); var gx = 0f; while (gx < w + s) { c.drawCircle(gx, ground + s * .2f, s * .24f, f); gx += s * .44f }; f.color = 0x40FFFFFF; c.drawRect(0f, ground - s * .06f, w, ground, f)
+        f.color = 0x1E1B1030; for (b in game.flat.bodies) if (b.kind != Body.Kind.ISLE && b.y < 5f) { val k = 1 - b.y / 6f; c.drawOval(X(b.x) - b.hx * s * k, ground - s * .02f, X(b.x) + b.hx * s * k, ground + s * .12f, f) }
+        if (game.state == Sling.State.AIM && !held) for (i in 0 until last.size / 2) { f.color = 0x4DFFFFFF; c.drawCircle(X(last[i * 2]), Y(last[i * 2 + 1]), s * .05f, f) }
+        sling(c, false)
+        for (q in wake) { val t = 1 - q[2] / .4f; f.color = ((130 * t).toInt() shl 24) or if (game.spent) tint(game.power) and 0xFFFFFF else 0xFFFFFF; c.drawCircle(X(q[0]), Y(q[1]), s * .3f * t, f) }
+        for (b in game.flat.bodies) b.rope?.let { r -> art.line.color = 0xB3FFFFFF.toInt(); art.line.strokeWidth = s * .05f; for (k in -1..1 step 2) c.drawLine(X(b.x + k * b.hx * .8f), Y(b.y + b.hy), X(r.x), Y(r.y - r.hy), art.line) }
+        for (b in game.flat.bodies) if (b.kind != Body.Kind.PIP && b.kind != Body.Kind.FOE) block(c, b)
+        for (b in game.flat.bodies) if (b.kind == Body.Kind.FOE) foe(c, b)
+        game.star?.let { q -> val x = X(q[0]); val y = Y(q[1] + sin(clock * 2.4f) * .12f); f.color = 0x40FFE07A; c.drawCircle(x, y, s * (.75f + sin(clock * 4f) * .06f), f); c.save(); c.translate(x, y); c.rotate(sin(clock * 1.7f) * 12f); art.star(c, s * .4f); c.restore() }
+        for (b in game.flying) if (b in game.flat.bodies) me(c, X(b.x), Y(b.y), b.hx * s, -Math.toDegrees(b.a.toDouble()).toFloat(), b)
+        sling(c, true)
+        for (b in byes) { val k = min(1f, (2.6f - b.age) * 2); val r = b.body.hx * s * k; val x = X(b.x) + sin(b.age * 3 + b.x) * s * .2f; val y = Y(b.y); art.line.color = 0x99FFFFFF.toInt(); art.line.strokeWidth = s * .03f; c.drawLine(x, y - r, x, y - r * 2f, art.line); art.heart(c, x, y - r * 2.5f, r * .62f, H(0xFF6F96)); c.save(); c.translate(x, y); c.rotate(sin(b.age * 5) * 8f); troupe.draw(c, b.body.who!!, r, 1f, 0f, clock, b.body.tone, false); c.restore() }
+        for (q in rings) { val t = q[2] / .45f; art.line.color = ((200 * (1 - t)).toInt() shl 24) or 0xFFFFFF; art.line.strokeWidth = s * .22f * (1 - t); c.drawCircle(X(q[0]), Y(q[1]), s * q[3] * (.2f + .8f * t), art.line) }
+        // Il velo sta sotto ai tasti di fine castello.
+        if (!game.endless && done) c.drawColor(((205 * min(1f, shown * 4)).toInt() shl 24) or 0xFFFFFF)
+        // Quando esce in alto, una freccia dice dov'è.
+        val p = game.pip; if (game.state == Sling.State.FLY && Y(p.y) < -s * .4f) { val x = X(p.x); f.color = -1; shape.rewind(); shape.moveTo(x, context.dp(6f)); shape.lineTo(x - context.dp(9f), context.dp(20f)); shape.lineTo(x + context.dp(9f), context.dp(20f)); shape.close(); c.drawPath(shape, f) }
     }
-    /** Nuvole e fiori si disegnano una volta sola: poi si copiano, ed è molto più leggero. */
-    private val puff by lazy { Bitmap.createBitmap(248, 124, Bitmap.Config.ARGB_8888).also { art.cloud(Canvas(it), 124f, 76f, 120f, -1) } }
-    private var bud: Bitmap? = null; private var budFor = 0
-    private fun bud(l: Look) = bud?.takeIf { budFor == l.bloom } ?: Bitmap.createBitmap(72, 48, Bitmap.Config.ARGB_8888).also { val c = Canvas(it); val f = art.fill; val k = 19f; f.color = l.bloom; for (j in 0..4) { val b = j * 1.257f; c.drawCircle(36 + cos(b) * k, 24 + sin(b) * k * .55f, k * .64f, f) }; f.color = 0xFFFFC233.toInt(); c.drawCircle(36f, 24f, k * .6f, f); bud = it; budFor = l.bloom }
-    private val stamp = Paint(Paint.FILTER_BITMAP_FLAG); private val area = android.graphics.RectF()
-    private fun cloud(c: Canvas, s: Float, alpha: Int) { val w = s * 1.0333f; if (sx + w < 0 || sx - w > width || sy - s * .63f > height || sy + s * .4f < 0) return; stamp.alpha = alpha; area.set(sx - w, sy - s * .6333f, sx + w, sy + s * .4f); c.drawBitmap(puff, null, area, stamp) }
 
-    /** Nuvole e isolette lontane: girano con la vista e fanno sentire lo spazio. */
-    private fun far(c: Canvas, brink: Boolean) {
-        val rnd = Random(3); val f = art.fill; val w = width.toFloat()
-        f.color = 0x99FFF6D8.toInt(); if (put(ex - 60f, ey + 26f, ez - 90f)) { c.drawCircle(sx, sy, w * .13f, f); f.color = 0x40FFF6D8; c.drawCircle(sx, sy, w * .19f, f) }
-        for (i in 0 until 22) {
-            val a = i * .2856f + rnd.nextFloat() * .2f + clock * .004f; val e = -.02f + rnd.nextFloat() * .5f; val s = .7f + rnd.nextFloat() * .8f; if (!put(ex + sin(a) * 60f, ey + e * 60f, ez + cos(a) * 60f)) continue
-            cloud(c, focal * .11f * s, 0xA6)
+    /** Quanto è solido un capo all'inizio, per la barra. */
+    private val full = java.util.IdentityHashMap<Body, Float>()
+    private fun scenery(c: Canvas, w: Float, l: Look) {
+        val f = art.fill; val k = looks.indexOf(l)
+        f.color = 0x59FFFFFF; c.drawCircle(w * .8f, ground * .27f, s * 1.5f, f); f.color = if (k == 3) H(0xFFF6D6) else H(0xFFE68A); c.drawCircle(w * .8f, ground * .27f, s * 1.05f, f); if (k == 3) art.stars(c, w, ground * .6f, 34, 0xB3FFFFFF.toInt())
+        for (i in 0..4) { val r = s * (1.1f + i % 3 * .4f); art.cloud(c, (i * .27f * w + clock * s * (.1f + i % 3 * .06f)) % (w + 3 * r) - r, ground * (.12f + (i * 3 % 5) * .1f), r, 0x99FFFFFF.toInt()) }
+        f.color = l.far; for (i in 0..3) { val r = s * (4.6f + i % 2 * 1.6f); c.drawCircle(w * (i * .33f + .03f), ground + r * .58f, r, f) }
+        when (k) {
+            1 -> for (i in 0..2) { val x = w * (.2f + i * .33f); val r = s * 1.05f; val y = ground - s * 1.6f; f.color = H(0xE07FA5); shape.rewind(); shape.moveTo(x - r, y); shape.lineTo(x + r, y); shape.lineTo(x + r * .7f, ground); shape.lineTo(x - r * .7f, ground); shape.close(); c.drawPath(shape, f); f.color = H(0xFFF1F5); for (q in -1..1) c.drawCircle(x + q * r * .62f, y - r * .1f, r * .5f, f); c.drawCircle(x, y - r * .62f, r * .52f, f); f.color = H(0xE83E58); c.drawCircle(x, y - r * 1.2f, r * .17f, f) }
+            2 -> { val x = w * .4f; val y = ground - s * 4f; val r = s * 2.7f; art.line.color = 0x99FFFFFF.toInt(); art.line.strokeWidth = s * .1f; c.drawLine(x, y, x - r * .6f, ground, art.line); c.drawLine(x, y, x + r * .6f, ground, art.line); c.drawCircle(x, y, r, art.line); for (i in 0..7) { val a = i * PI.toFloat() / 4 + clock * .15f; val qx = x + cos(a) * r; val qy = y + sin(a) * r; art.line.color = 0x80FFFFFF.toInt(); c.drawLine(x, y, qx, qy, art.line); f.color = cushions[i % 5]; c.drawArc(qx - s * .42f, qy - s * .3f, qx + s * .42f, qy + s * .54f, 0f, 180f, true, f) }
+                for (i in 0..12) { val bx = w * i / 12f; val t = (bx / w * 3) % 1f; f.color = cushions[i % 5]; val by = s * (.2f + 1.5f * t * (1 - t)); shape.rewind(); shape.moveTo(bx - s * .24f, by); shape.lineTo(bx + s * .24f, by); shape.lineTo(bx, by + s * .5f); shape.close(); c.drawPath(shape, f) } }
         }
-        for (i in 0 until 5) {
-            val a = .5f + i * 1.256f; if (!put(sin(a) * 34f, -3f + i % 3 * 1.6f + sin(clock * .5f + i) * .25f, cos(a) * 34f)) continue; val k = focal / sd * (1.6f + i % 2); if (sx + k < 0 || sx - k > w) continue
-            shape.rewind(); shape.moveTo(sx - k, sy); shape.quadTo(sx - k * .5f, sy + k * .8f, sx, sy + k * 1.25f); shape.quadTo(sx + k * .5f, sy + k * .7f, sx + k, sy); shape.close(); f.color = mix(0xFFD9A98A.toInt(), look.low, .45f); c.drawPath(shape, f)
-            f.color = mix(look.dark, look.low, .4f); c.drawOval(sx - k, sy - k * .2f, sx + k, sy + k * .24f, f); for (j in 0..2) c.drawCircle(sx + (j - 1) * k * .42f, sy - k * (.22f + j % 2 * .14f), k * .24f, f)
+        f.color = l.near; for (i in 0..4) { val r = s * (3.2f + i % 2 * .9f); c.drawCircle(w * (i * .26f - .02f), ground + r * .72f, r, f) }
+        if (k == 0) for (i in 0..8) { val x = w * (.05f + i * .117f); val y = ground - s * (.2f + i % 3 * .1f); art.line.color = H(0x58B56C); art.line.strokeWidth = s * .05f; c.drawLine(x, y, x, ground, art.line); f.color = if (i % 2 == 0) -1 else H(0xFFB3CB); for (q in 0..4) c.drawCircle(x + cos(q * 1.257f) * s * .1f, y + sin(q * 1.257f) * s * .1f, s * .075f, f); f.color = H(0xFFC233); c.drawCircle(x, y, s * .07f, f) }
+    }
+    private fun wind(c: Canvas, q: Sling.Fan) {
+        val f = art.fill; for (i in 0..6) { val t = (clock * .8f + i * .29f) % 1f; val x = X(q.x + (i % 3 - 1) * q.half * .62f); val y = Y(t * q.top); art.line.color = ((170 * (1 - abs(t * 2 - 1))).toInt() shl 24) or 0xFFFFFF; art.line.strokeWidth = s * .08f; c.drawLine(x, y, x, y - s * .7f, art.line) }
+        val x = X(q.x); val r = q.half * s; f.color = H(0x5A6FB8); box.set(x - r, ground - s * .22f, x + r, ground + s * .1f); c.drawRoundRect(box, s * .12f, s * .12f, f); f.color = H(0xDDE7FF); val k = abs(cos(clock * 14f)); c.drawOval(x - r * .8f * k, ground - s * .36f, x + r * .8f * k, ground - s * .2f, f)
+    }
+
+    private fun shade(k: Int, by: Float): Int { fun ch(q: Int): Int { return ((k shr q and 255) * by).toInt().coerceIn(0, 255) shl q }; return (k and 0xFF000000.toInt()) or ch(16) or ch(8) or ch(0) }
+    private fun slab(c: Canvas, hx: Float, hy: Float, r: Float, k: Int) { val f = art.fill; f.color = shade(k, .82f); box.set(-hx, -hy, hx, hy); c.drawRoundRect(box, r, r, f); f.color = k; box.set(-hx, -hy, hx, hy - min(hy * .28f, s * .1f)); c.drawRoundRect(box, r, r, f); f.color = 0x4DFFFFFF; box.set(-hx + r * .5f, -hy + s * .04f, hx - r * .5f, -hy + s * .1f); c.drawRoundRect(box, s * .03f, s * .03f, f) }
+    private fun block(c: Canvas, b: Body) {
+        val f = art.fill; val hx = b.hx * s; val hy = b.hy * s; val k = hue(b); c.save(); c.translate(X(b.x), Y(b.y)); if (b.kind != Body.Kind.BALLOON) c.rotate(-Math.toDegrees(b.a.toDouble()).toFloat())
+        when (b.kind) {
+            Body.Kind.CUSHION -> { slab(c, hx, hy, min(hx, hy) * .45f, k); if (hx < hy * 1.6f) { f.color = shade(k, .78f); c.drawCircle(0f, 0f, s * .07f, f); art.line.color = shade(k, .86f); art.line.strokeWidth = s * .035f; for (a in -1..1 step 2) for (q in -1..1 step 2) c.drawLine(a * s * .1f, q * s * .1f, a * hx * .55f, q * hy * .55f, art.line) } else { f.color = shade(k, .86f); var x = -hx + s * .4f; while (x < hx - s * .2f) { c.drawCircle(x, 0f, s * .05f, f); x += s * .5f } } }
+            Body.Kind.BISCUIT -> { slab(c, hx, hy, s * .1f, k); f.color = H(0xA86F3C); val long = max(hx, hy); var q = -long + s * .28f; while (q <= long - s * .2f) { if (hx >= hy) c.drawCircle(q, 0f, s * .045f, f) else c.drawCircle(0f, q, s * .045f, f); q += s * .3f } }
+            Body.Kind.CANDY -> { f.color = 0xD9FFE3EF.toInt(); box.set(-hx, -hy, hx, hy); c.drawRoundRect(box, s * .1f, s * .1f, f); c.save(); c.clipRect(-hx, -hy, hx, hy); art.line.color = H(0xFF7FA6); art.line.strokeWidth = s * .13f; var q = -hx - hy; while (q < hx + hy) { c.drawLine(q, hy, q + 2 * hy, -hy, art.line); q += s * .38f }; c.restore(); f.color = 0x80FFFFFF.toInt(); box.set(-hx + s * .05f, -hy + s * .04f, -hx + s * .11f, hy - s * .04f); c.drawRoundRect(box, s * .03f, s * .03f, f) }
+            Body.Kind.CHOCO -> { slab(c, hx, hy, s * .08f, k); val n = max(1, (hx / s / .34f).toInt()); val m = max(1, (hy / s / .34f).toInt()); f.color = H(0x8F5B42); for (i in 0 until n) for (j in 0 until m) { val x = -hx + (i + .5f) * 2 * hx / n; val y = -hy + (j + .5f) * 2 * hy / m; box.set(x - hx / n * .72f, y - hy / m * .7f, x + hx / n * .72f, y + hy / m * .6f); c.drawRoundRect(box, s * .05f, s * .05f, f) } }
+            Body.Kind.JELLY -> { val q = if (b.hit < .8f) sin(b.hit * 30f) * .1f * (1 - b.hit / .8f) else sin(clock * 3f + b.x) * .012f; c.scale(1 + q, 1 - q); f.color = (k and 0xFFFFFF) or 0xCC000000.toInt(); box.set(-hx, -hy, hx, hy); c.drawRoundRect(box, hx * .42f, hx * .42f, f); f.color = 0x59FFFFFF; box.set(-hx * .7f, -hy * .74f, -hx * .1f, -hy * .5f); c.drawRoundRect(box, hy * .12f, hy * .12f, f); c.drawCircle(hx * .3f, hy * .2f, hx * .12f, f) }
+            Body.Kind.CORN -> { f.color = H(0xFFF6DA); for (i in -1..1) c.drawCircle(i * hx * .55f, -hy * .92f, hx * .36f, f); c.drawCircle(-hx * .25f, -hy * 1.16f, hx * .3f, f); f.color = -1; box.set(-hx, -hy * .8f, hx, hy); c.drawRoundRect(box, s * .06f, s * .06f, f); f.color = H(0xF0506A); for (i in -1..1) c.drawRect(i * hx * .66f - hx * .16f, -hy * .8f, i * hx * .66f + hx * .16f, hy, f); art.star(c, hx * .34f) }
+            Body.Kind.PAD -> { f.color = H(0x5A4A8A); c.drawRect(-hx * .82f, 0f, -hx * .66f, hy * 1.2f, f); c.drawRect(hx * .66f, 0f, hx * .82f, hy * 1.2f, f); val q = if (b.hit < .3f) sin(b.hit / .3f * 3.14f) * s * .12f else 0f; art.line.color = H(0xFF7FA6); art.line.strokeWidth = s * .16f; shape.rewind(); shape.moveTo(-hx * .94f, -hy * .6f); shape.quadTo(0f, -hy * .6f + q * 2, hx * .94f, -hy * .6f); c.drawPath(shape, art.line) }
+            Body.Kind.MILL -> { slab(c, hx, hy, hy, H(0x9A6BF0)); for (i in -1..1 step 2) { f.color = H(0xFFC233); c.drawCircle(i * hx * .86f, 0f, s * .13f, f) }; f.color = -1; c.drawCircle(0f, 0f, s * .2f, f); f.color = H(0xFF7FA6); c.drawCircle(0f, 0f, s * .11f, f) }
+            Body.Kind.ISLE -> { shape.rewind(); shape.moveTo(-hx, -hy * .4f); shape.quadTo(-hx * .7f, hy * 2.6f, 0f, hy * 2.9f); shape.quadTo(hx * .7f, hy * 2.6f, hx, -hy * .4f); shape.close(); f.color = H(0xC79AE0); c.drawPath(shape, f); f.color = H(0x8FD9A8); box.set(-hx * 1.02f, -hy, hx * 1.02f, hy * .2f); c.drawRoundRect(box, hy * .6f, hy * .6f, f); f.color = 0x4DFFFFFF; box.set(-hx * .9f, -hy * .86f, hx * .9f, -hy * .6f); c.drawRoundRect(box, hy * .1f, hy * .1f, f) }
+            Body.Kind.BALLOON -> { c.translate(0f, sin(clock * 2f + b.x) * s * .05f); f.color = k; c.drawOval(-hx * .92f, -hy * 1.06f, hx * .92f, hy, f); shape.rewind(); shape.moveTo(0f, hy * .9f); shape.lineTo(-hx * .16f, hy * 1.2f); shape.lineTo(hx * .16f, hy * 1.2f); shape.close(); c.drawPath(shape, f); f.color = 0x73FFFFFF; c.drawOval(-hx * .5f, -hy * .72f, -hx * .16f, -hy * .2f, f) }
+            else -> {}
         }
-        // Mare di nuvole sotto l'isola
-        for (i in 0 until 16) { val a = i * .3927f; val r = 17f + i % 3 * 5f; if ((brink || cos(a - ca) < 0) && put(sin(a) * r, -7f, cos(a) * r)) cloud(c, focal / sd * 3.4f, 0xB3) }
-    }
-
-    private fun island(c: Canvas, l: Look, brink: Boolean) {
-        val f = art.fill; val r = Sling.EDGE + .3f
-        // Terra: una scodella a gradoni, dal basso verso l'alto.
-        if (brink) for (i in 5 downTo 1) { val t = i / 5f; disc(0f, -.45f - t * t * 5f, 0f, r * sqrt(1 - t * t * .9f), wave = .018f); shape.rewind(); trace(shape, 40); f.color = mix(0xFFDDA27C.toInt(), 0xFF9A6A6E.toInt(), t); c.drawPath(shape, f) }
-        disc(0f, -.42f, 0f, r + .02f, wave = .018f); shape.rewind(); trace(shape, 40); f.color = mix(l.dark, 0xFF2F6B5A.toInt(), .28f); c.drawPath(shape, f)
-        disc(0f, 0f, 0f, r, wave = .018f); shape.rewind(); trace(shape, 40); f.color = l.dark; c.drawPath(shape, f)
-        for ((q, t) in RINGS) { disc(0f, 0f, 0f, q, wave = .02f); shape.rewind(); trace(shape, 40); f.color = mix(l.dark, l.grass, t); c.drawPath(shape, f) }
-        val rnd = Random(9); val bud = bud(l); stamp.alpha = 255
-        for (i in 0 until 46) {
-            val a = rnd.nextFloat() * 6.283f; val q = 2.5f + sqrt(rnd.nextFloat()) * 6.6f; val x = sin(a) * q; val z = cos(a) * q; if (!put(x, .04f, z)) continue; val k = focal / sd * .075f
-            if (sx < -k * 3 || sx > width + k * 3 || sy > height + k * 3) continue
-            if (i % 2 == 0) { area.set(sx - k * 1.9f, sy - k * 1.27f, sx + k * 1.9f, sy + k * 1.27f); c.drawBitmap(bud, null, area, stamp) }
-            else { art.line.color = mix(l.dark, 0xFF2F8B6A.toInt(), .35f); art.line.strokeWidth = k * .5f; for (j in -1..1) c.drawLine(sx + j * k * .7f, sy, sx + j * k * 1.5f, sy - k * (1.9f - abs(j) * .5f), art.line) }
-        }
-    }
-
-    /** Ombre a terra, unite in un solo disegno così dove si toccano non diventano più scure. */
-    private fun shadows(c: Canvas) {
-        dark.rewind(); dark.fillType = Path.FillType.WINDING
-        for (b in game.solid.bodies) {
-            if (b.y < -.2f || hypot(b.x, b.z) > Sling.EDGE - .2f || b === game.pip && game.state == Sling.State.AIM) continue
-            if (b.kind.ball) { disc(b.x + b.y * SX, .01f, b.z + b.y * SZ, b.hx * .95f, 14); trace(dark, 14); continue }
-            var n = 0; for (i in 0 until 8) { corner(b, i, 1f); hull[n * 2] = q3[0] + max(0f, q3[1]) * SX; hull[n * 2 + 1] = q3[2] + max(0f, q3[1]) * SZ; n++ }
-            wrap(n)
-        }
-        if (held || game.state == Sling.State.AIM) { val o = pulled(); disc(o[0] + o[1] * SX, .01f, o[2] + o[1] * SZ, .46f, 14); trace(dark, 14) }
-        art.fill.color = 0x38204A5A; c.drawPath(dark, art.fill)
-    }
-    private val hull = FloatArray(32); private val q3 = FloatArray(3); private val idx = IntArray(20)
-    private fun corner(b: Body, i: Int, k: Float) { val p = if (i and 1 == 0) b.hx * k else -b.hx * k; val q = if (i and 2 == 0) b.hy * k else -b.hy * k; val r = if (i and 4 == 0) b.hz * k else -b.hz * k; val m = b.m; q3[0] = b.x + m[0] * p + m[1] * q + m[2] * r; q3[1] = b.y + m[3] * p + m[4] * q + m[5] * r; q3[2] = b.z + m[6] * p + m[7] * q + m[8] * r }
-    /** Involucro convesso dei punti in [hull], sempre nello stesso verso, aggiunto alle ombre. */
-    private fun wrap(n: Int) {
-        val k = convex(hull, n)
-        for (i in 0 until k) { flat[i * 3] = hull[idx[i] * 2]; flat[i * 3 + 1] = .01f; flat[i * 3 + 2] = hull[idx[i] * 2 + 1] }; trace(dark, k)
-    }
-
-    private val sorted = IntArray(12)
-    private fun turn(h: FloatArray, a: Int, b: Int, c: Int) = (h[b * 2] - h[a * 2]) * (h[c * 2 + 1] - h[a * 2 + 1]) - (h[b * 2 + 1] - h[a * 2 + 1]) * (h[c * 2] - h[a * 2])
-    private fun convex(h: FloatArray, n: Int): Int {
-        for (i in 0 until n) { var j = i; while (j > 0 && (h[sorted[j - 1] * 2] > h[i * 2] || h[sorted[j - 1] * 2] == h[i * 2] && h[sorted[j - 1] * 2 + 1] > h[i * 2 + 1])) { sorted[j] = sorted[j - 1]; j-- }; sorted[j] = i }
-        var k = 0; for (i in 0 until n) { val p = sorted[i]; while (k >= 2 && turn(h, idx[k - 2], idx[k - 1], p) <= 1e-6f) k--; idx[k++] = p }; val t = k + 1
-        for (i in n - 2 downTo 0) { val p = sorted[i]; while (k >= t && turn(h, idx[k - 2], idx[k - 1], p) <= 1e-6f) k--; idx[k++] = p }; return k - 1
-    }
-
-    // ---- Chi sta davanti a chi ----
-
-    private var rank = IntArray(0); private var over = Array(0) { BooleanArray(0) }; private var under = IntArray(0); private var dist = FloatArray(0); private var spot = FloatArray(0)
-    /** Dal più lontano al più vicino. Fra due solidi decide il piano che li separa: chi sta dalla parte della cinepresa va disegnato dopo. */
-    private fun order(s: List<Body>) {
-        val n = s.size; if (rank.size < n) { rank = IntArray(n + 8); under = IntArray(n + 8); dist = FloatArray(n + 8); over = Array(n + 8) { BooleanArray(n + 8) }; spot = FloatArray(n * 3 + 24) }
-        for (i in 0 until n) { val b = s[i]; dist[i] = (b.x - ex) * fw[0] + (b.y - ey) * fw[1] + (b.z - ez) * fw[2]; under[i] = 0; if (put(b.x, b.y, b.z)) { spot[i * 3] = sx; spot[i * 3 + 1] = sy; spot[i * 3 + 2] = b.reach * focal / max(.3f, sd - b.reach) * 1.05f } else spot[i * 3 + 2] = 1e6f }
-        for (i in 0 until n) for (j in i + 1 until n) {
-            // Se sullo schermo non si toccano, l'ordine non conta.
-            val dx = spot[i * 3] - spot[j * 3]; val dy = spot[i * 3 + 1] - spot[j * 3 + 1]; val q = spot[i * 3 + 2] + spot[j * 3 + 2]; if (dx * dx + dy * dy > q * q) { over[i][j] = false; over[j][i] = false; continue }
-            val f = front(s[i], s[j]); val k = if (f == 0) dist[i] < dist[j] else f > 0; over[i][j] = k; over[j][i] = !k; if (k) under[i]++ else under[j]++ }
-        // under: quanti vanno disegnati prima. In caso di giro vizioso si prende il più lontano.
-        for (k in 0 until n) { var best = -1; for (i in 0 until n) if (under[i] >= 0 && (best < 0 || under[i] < under[best] || under[i] == under[best] && dist[i] > dist[best])) best = i
-            rank[k] = best; under[best] = -1; for (i in 0 until n) if (under[i] > 0 && over[i][best]) under[i]-- }
-    }
-    /** 1 se [a] sta davanti a [b], -1 se sta dietro, 0 se il piano non basta a dirlo. */
-    private fun front(a: Body, b: Body): Int {
-        var best = -.06f; var out = 0
-        for (t in 0..1) { val p = if (t == 0) a else b; val q = if (t == 0) b else a; if (p.kind.ball) continue; val m = p.m; val n = q.m
-            for (i in 0..2) { val d = (q.x - p.x) * m[i] + (q.y - p.y) * m[3 + i] + (q.z - p.z) * m[6 + i]
-                val r = if (q.kind.ball) q.hx else q.hx * abs(m[i] * n[0] + m[3 + i] * n[3] + m[6 + i] * n[6]) + q.hy * abs(m[i] * n[1] + m[3 + i] * n[4] + m[6 + i] * n[7]) + q.hz * abs(m[i] * n[2] + m[3 + i] * n[5] + m[6 + i] * n[8])
-                val gap = abs(d) - p.half(i) - r; if (gap <= best) continue
-                val g = if (d < 0) -1f else 1f; val eye = ((ex - p.x) * m[i] + (ey - p.y) * m[3 + i] + (ez - p.z) * m[6 + i]) * g - p.half(i) - gap / 2
-                best = gap; out = if (eye > 0 == (t == 0)) -1 else 1 } }
-        return out
-    }
-
-    // ---- Oggetti ----
-
-    private val pts = FloatArray(8); private val holes = FloatArray(72)
-    private fun box(c: Canvas, b: Body) {
-        val m = b.m; val q = b.sq; val give = when (b.kind) { Body.Kind.CUSHION -> 1f; Body.Kind.JELLY -> 1.15f; Body.Kind.PAD -> .8f; else -> .16f }; val hx = b.hx * (1 + give * (q[0] - (q[1] + q[2]) * .45f)); val hy = b.hy * (1 + give * (q[1] - (q[0] + q[2]) * .45f)); val hz = b.hz * (1 + give * (q[2] - (q[0] + q[1]) * .45f)); val hs = floatArrayOf(hx, hy, hz)
-        if (b.kind == Body.Kind.WOOD && b.wy == 0f) pole(c, b)
-        if (!put(b.x, b.y, b.z)) return; if (sd < 1.2f) return; val k = focal / sd; val soft = b.kind == Body.Kind.CUSHION; val jelly = b.kind == Body.Kind.JELLY
-        val bevel = min(hx, min(hy, hz)) * if (soft) .42f else if (jelly) .34f else .3f; val base = if (soft) cushions[b.tone] else if (jelly) jellies[b.tone] else when (b.kind) { Body.Kind.CORN -> if (b.fuse >= 0 && (b.fuse * 24).toInt() % 2 == 0) 0xFFFFE04A.toInt() else 0xFFFFF6E6.toInt(); Body.Kind.PAD -> 0xFF5B8DF5.toInt(); Body.Kind.WOOD -> 0xFFB9774A.toInt(); Body.Kind.RAFT -> 0xFFDCE8FF.toInt(); else -> 0xFFE9B677.toInt() }
-        val f = art.fill; val line = art.line; var n = 0; val big = b.reach * k; if (sx + big < 0 || sx - big > width || sy + big < 0 || sy - big > height) return
-        for (i in 0..2) {
-            val x = ex - b.x; val y = ey - b.y; val z = ez - b.z; val d = x * m[i] + y * m[3 + i] + z * m[6 + i]; if (abs(d) <= hs[i]) continue
-            val g = if (d < 0) -1f else 1f; face(b, hs, i, g, hs[i] - bevel, bevel); if (!ok) return
-            for (j in 0..7) rimPts[n * 8 + j] = pts[j]; seen[n * 2] = i; seen[n * 2 + 1] = g.toInt(); n++
-        }
-        if (n == 0) return
-        // Sagoma morbida, leggermente più scura: fa da bordo e da spessore.
-        val rim = mix(base, 0xFF6A3A6E.toInt(), .2f); val see = if (jelly) 0xCC else 0xFF
-        f.color = rim and 0xFFFFFF or (see shl 24); puffy(c, rimPts, hullOf(n * 4), bevel * k)
-        for (q in 0 until n) {
-            val i = seen[q * 2]; val g = seen[q * 2 + 1].toFloat(); val lit = max(0f, (m[i] * LX + m[3 + i] * LY + m[6 + i] * LZ) * g)
-            val tone = if (lit > .5f) mix(base, -1, (lit - .5f) * .7f) else mix(mix(base, 0xFF7A4A9A.toInt(), .26f), base, lit * 2f)
-            face(b, hs, i, g, hs[i], bevel * 1.15f); if (!ok) continue
-            f.color = if (jelly) tone and 0xFFFFFF or (0x99 shl 24) else tone; for (j in 0..3) idx[j] = j; puffy(c, pts, 4, bevel * .65f * k)
-            if (min(hx, min(hy, hz)) * k > 5f || b.kind == Body.Kind.PAD) detail(c, b, hs, i, g, k, tone, soft, jelly)
-        }
-    }
-    private val rimPts = FloatArray(24)
-    /** Involucro convesso dei primi [n] punti di [rimPts]: gli indici, in ordine, in [idx]. */
-    private fun hullOf(n: Int): Int = convex(rimPts, n)
-    /** Poligono convesso gonfiato di [r], con gli angoli tondi: un solo riempimento, senza contorni, che per la scheda grafica costa pochissimo. */
-    private fun puffy(c: Canvas, p: FloatArray, n: Int, r: Float) {
-        if (n < 3) return; var area = 0f; for (i in 0 until n) { val a = idx[i] * 2; val b = idx[(i + 1) % n] * 2; area += p[a] * p[b + 1] - p[b] * p[a + 1] }; val o = if (area > 0) r else -r; shape.rewind(); var pnx = 0f; var pny = 0f
-        for (i in -1..n) {
-            val a = idx[(i + n) % n] * 2; val b = idx[(i + 1) % n] * 2; val dx = p[b] - p[a]; val dy = p[b + 1] - p[a + 1]; val l = hypot(dx, dy); val nx = if (l < .01f) pnx else dy / l * o; val ny = if (l < .01f) pny else -dx / l * o
-            if (i >= 0) { val x = p[a]; val y = p[a + 1]; if (i == 0) shape.moveTo(x + nx, y + ny) else {
-                val bx = pnx + nx; val by = pny + ny; val q = 2 * r * r / max(bx * bx + by * by, r * r * .7f); shape.lineTo(x + pnx, y + pny); shape.quadTo(x + bx * q, y + by * q, x + nx, y + ny) } }
-            pnx = nx; pny = ny
-        }
-        shape.close(); c.drawPath(shape, art.fill)
-    }
-    private val seen = IntArray(6); private var ok = false
-    /** I quattro angoli di una faccia, ristretti di [cut]. */
-    private fun face(b: Body, hs: FloatArray, i: Int, g: Float, h: Float, cut: Float) {
-        val u = (i + 1) % 3; val v = (i + 2) % 3; ok = true
-        for (j in 0..3) { on(b, i, h * g, u, (hs[u] - cut) * if (j == 0 || j == 3) 1 else -1, v, (hs[v] - cut) * if (j < 2) 1 else -1); if (!ok) return; pts[j * 2] = sx; pts[j * 2 + 1] = sy }
-    }
-    private fun on(b: Body, i: Int, h: Float, u: Int, p: Float, v: Int, q: Float) { val m = b.m; if (!put(b.x + m[i] * h + m[u] * p + m[v] * q, b.y + m[3 + i] * h + m[3 + u] * p + m[3 + v] * q, b.z + m[6 + i] * h + m[6 + u] * p + m[6 + v] * q)) ok = false }
-    /** Bottone e pieghe sui cuscini, buchi sui biscotti, riflessi sulle gelatine. */
-    private fun detail(c: Canvas, b: Body, hs: FloatArray, i: Int, g: Float, k: Float, tone: Int, soft: Boolean, jelly: Boolean) {
-        val u = (i + 1) % 3; val v = (i + 2) % 3; val hu = hs[u]; val hv = hs[v]; val h = hs[i] * g; val line = art.line; val f = art.fill; val small = min(hu, hv)
-        if (soft) {
-            line.color = mix(tone, 0xFF5A2A6A.toInt(), .2f); line.strokeWidth = k * .035f; val reach = small * .42f
-            on(b, i, h, u, 0f, v, 0f); val x = sx; val y = sy; for (j in 0..3) { on(b, i, h, u, reach * if (j < 2) 1 else -1, v, reach * if (j % 2 == 0) 1 else -1); c.drawLine(x, y, sx, sy, line) }
-            f.color = mix(tone, -1, .45f); c.drawCircle(x, y, k * min(.075f, small * .3f), f)
-        } else if (jelly) {
-            line.color = 0x99FFFFFF.toInt(); line.strokeWidth = k * .07f; on(b, i, h, u, hu * .55f, v, hv * .6f); val x = sx; val y = sy; on(b, i, h, u, hu * .55f, v, hv * .05f); c.drawLine(x, y, sx, sy, line); on(b, i, h, u, hu * .55f, v, -hv * .25f); c.drawPoint(sx, sy, line)
-        } else if (b.kind == Body.Kind.CORN) {
-            if (i == 1) { if (g > 0) { val rnd = Random(b.tone); repeat(9) { on(b, i, h + .04f, u, (rnd.nextFloat() * 2 - 1) * hu * .66f, v, (rnd.nextFloat() * 2 - 1) * hv * .66f); f.color = if (it % 3 == 0) 0xFFFFD75E.toInt() else 0xFFFFF7DF.toInt(); c.drawCircle(sx, sy, k * .13f, f) } } }
-            else { f.color = mix(0xFFF0405A.toInt(), tone, .12f); val across = if (i == 0) v else u; val hw = hs[across]; for (q in -1..1) { ok = true; shape.rewind(); for (n in 0..3) { val a = (q * .58f + if (n == 0 || n == 3) -.15f else .15f) * hw; val e = hs[1] * if (n < 2) .86f else -.86f; on(b, i, h, across, a, 1, e); if (n == 0) shape.moveTo(sx, sy) else shape.lineTo(sx, sy) }; shape.close(); if (ok) c.drawPath(shape, f) } }
-        } else if (b.kind == Body.Kind.PAD) {
-            if (i == 1 && g > 0) for (e in 0..1) { shape.rewind(); for (n in 0..15) { val a = n * .41888f; on(b, i, h, u, cos(a) * hu * (.72f - e * .36f), v, sin(a) * hv * (.72f - e * .36f)); if (n == 0) shape.moveTo(sx, sy) else shape.lineTo(sx, sy) }; shape.close(); line.color = -1; line.strokeWidth = k * .07f; c.drawPath(shape, line) }
-        } else if (b.kind == Body.Kind.WOOD || b.kind == Body.Kind.RAFT) {
-            line.color = mix(tone, if (b.kind == Body.Kind.WOOD) 0xFF5A2E1C.toInt() else 0xFF6B8AD6.toInt(), .35f); line.strokeWidth = k * .03f; val far = if (hu > hv) u else v; val near = if (far == u) v else u; for (q in -1..1) { on(b, i, h, far, hs[far] * (q * .55f - .2f), near, hs[near] * q * .3f); val x = sx; val y = sy; on(b, i, h, far, hs[far] * (q * .55f + .2f), near, hs[near] * q * .3f); c.drawLine(x, y, sx, sy, line) }
-        } else {
-            f.color = mix(tone, 0xFF8A4A2A.toInt(), .45f); val nu = max(1, (hu / .28f).toInt()); val nv = max(1, (hv / .28f).toInt())
-            var n = 0; for (p in 0 until min(nu, 6)) for (q in 0 until min(nv, 6)) { on(b, i, h, u, hu * ((p + .5f) / min(nu, 6) * 2 - 1) * .84f, v, hv * ((q + .5f) / min(nv, 6) * 2 - 1) * .84f); holes[n++] = sx; holes[n++] = sy }
-            line.color = f.color; line.strokeWidth = k * .068f; c.drawPoints(holes, 0, n, line)
-        }
-    }
-    private fun pole(c: Canvas, b: Body) { if (!put(b.x, 0f, b.z)) return; val x = sx; val y = sy; if (!put(b.x, b.y, b.z)) return; art.line.color = 0xFF8A5638.toInt(); art.line.strokeWidth = focal / sd * .2f; c.drawLine(x, y, sx, sy, art.line); art.fill.color = 0xFFFFCB57.toInt(); c.drawCircle(sx, sy, focal / sd * .22f, art.fill) }
-    private fun balloon(c: Canvas, b: Body) {
-        if (!put(b.x, b.y, b.z)) return; val k = focal / sd; val x = sx; val y = sy; val r = b.hx * k; val f = art.fill; val l = art.line; val base = jellies[b.tone]
-        l.color = 0xB3FFFFFF.toInt(); l.strokeWidth = k * .025f; for (q in game.solid.bodies) if (q.tie === b) for (i in 0..3) { val u = q.hx * if (i and 1 == 0) .85f else -.85f; val v = q.hz * if (i and 2 == 0) .85f else -.85f; ok = true; on(q, 1, q.hy, 0, u, 2, v); if (ok) c.drawLine(x, y + r * 1.1f, sx, sy, l) }
-        c.save(); c.translate(x, y); c.rotate(sin(clock * 1.7f + b.x) * 4f); f.color = mix(base, 0xFF6A3A6E.toInt(), .2f); shape.rewind(); shape.moveTo(0f, r * .95f); shape.lineTo(-r * .16f, r * 1.2f); shape.lineTo(r * .16f, r * 1.2f); shape.close(); c.drawPath(shape, f); f.color = base; c.drawOval(-r * .94f, -r * 1.06f, r * .94f, r * 1.04f, f); f.color = 0x59FFFFFF; c.drawOval(-r * .62f, -r * .78f, -r * .08f, -r * .12f, f); c.restore()
-    }
-    /** Di quanto una palla è ruotata, vista dalla cinepresa. */
-    private fun roll(b: Body): Float { val m = b.m; return Math.toDegrees(atan2(m[1] * rt[0] + m[4] * rt[1] + m[7] * rt[2], m[1] * up[0] + m[4] * up[1] + m[7] * up[2]).toDouble()).toFloat() }
-
-    private fun fluff(c: Canvas, b: Body) {
-        if (!put(b.x, b.y, b.z)) return; val r = focal / sd * b.hx; val near = game.state == Sling.State.FLY && hypot(b.x - game.pip.x, b.z - game.pip.z) < 3f
-        c.save(); c.translate(sx, sy); c.rotate(roll(b) + if (near && !game.solid.awake) sin(clock * 40f) * 3f else 0f); val s = 1 + sin(clock * 3f + b.x * 4) * .025f; c.scale(2 - s, s)
-        art.fluff(c, coats[b.tone % 3], r, 0f, 0f, (clock + b.x * 3 + b.z) % 3.1f > 2.95f)
-        if (b.armor > 0) { val f = art.fill; f.color = 0xFFB9743F.toInt(); c.drawArc(-r * 1.12f, -r * 1.2f, r * 1.12f, r * .75f, 180f, 180f, true, f); f.color = 0xFFDDA064.toInt(); c.drawRoundRect(-r * 1.2f, -r * .42f, r * 1.2f, -r * .16f, r * .13f, r * .13f, f); c.drawCircle(0f, -r * 1.18f, r * .16f, f); f.color = 0x40FFFFFF; c.drawOval(-r * .7f, -r * 1.02f, -r * .15f, -r * .6f, f) }
+        // Le crepe avvisano che sta per cedere.
+        if (b.kind.hard > 3f && b.hp < b.kind.hard * .55f) { art.line.color = shade(k, .55f); art.line.strokeWidth = s * .04f; shape.rewind(); shape.moveTo(-hx * .5f, -hy); shape.lineTo(-hx * .1f, -hy * .2f); shape.lineTo(hx * .15f, hy * .1f); shape.lineTo(-hx * .05f, hy * .6f); shape.moveTo(hx * .15f, hy * .1f); shape.lineTo(hx * .6f, -hy * .3f); c.drawPath(shape, art.line) }
         c.restore()
     }
-    private fun me(c: Canvas, x: Float, y: Float, z: Float, r: Float, b: Body?) {
-        if (!put(x, y, z)) return; val k = focal / sd * r / (pip.width * .35f)
-        c.save(); c.translate(sx, sy); if (b != null) c.rotate(if (game.state == Sling.State.FLY) roll(b) else 0f); val q = (b?.sq?.minOrNull() ?: 0f).coerceAtLeast(-.3f); c.scale(k * (1 - q * .7f), k * (1 + q)); c.translate(-pip.width / 2f, -pip.height / 2f); pip.draw(c); c.restore()
+    private fun foe(c: Canvas, b: Body) {
+        val r = b.hx * s; c.save(); c.translate(X(b.x), Y(b.y)); c.rotate(-Math.toDegrees(b.a.toDouble()).toFloat()); val q = if (b.hit < .25f) (1 - b.hit / .25f) * .22f else 0f; c.scale(1 + q, 1 - q)
+        val see = if (game.state == Sling.State.FLY) ((game.pip.x - b.x) * .3f).coerceIn(-1f, 1f) else -.7f; troupe.draw(c, b.who!!, r, 0f, see, clock + b.x, b.tone, b.shell > 0 || b.who != Cast.SNAIL)
+        // Chi non è una lumaca il guscio se lo mette in testa.
+        if (b.shell > 0 && b.who != Cast.SNAIL) { art.fill.color = H(0x7CA8FF); c.drawArc(-r * .95f, -r * 1.25f, r * .95f, r * .5f, 180f, 180f, true, art.fill); art.fill.color = H(0x5F86DE); box.set(-r * 1.08f, -r * .48f, r * 1.08f, -r * .28f); c.drawRoundRect(box, r * .1f, r * .1f, art.fill) }
+        if (b.boss) { c.save(); c.translate(0f, -r * 1.18f); art.crown(c, r * .36f); c.restore() }
+        c.restore()
+        if (b.boss) { val x = X(b.x); val y = Y(b.y) - r * 1.75f; val w = r * .8f; art.fill.color = 0x40000000; box.set(x - w, y - s * .08f, x + w, y + s * .08f); c.drawRoundRect(box, s * .08f, s * .08f, art.fill); art.fill.color = H(0xFF4F86); box.right = x - w + 2 * w * (1 - b.hp / full.getOrPut(b) { b.hp }).coerceIn(.04f, 1f); c.drawRoundRect(box, s * .08f, s * .08f, art.fill) }
     }
-    /** Scia di sbuffi dietro a Pip in volo. */
-    private fun trail(c: Canvas) { for (q in wake) if (put(q[0], q[1], q[2])) { val t = 1 - q[3] / .45f; art.fill.color = ((120 * t).toInt() shl 24) or if (game.spent) hue(game.power) and 0xFFFFFF else 0xFFFFFF; c.drawCircle(sx, sy, focal / sd * (if (game.spent) .42f else .3f) * t, art.fill) } }
+    private fun me(c: Canvas, x: Float, y: Float, r: Float, turn: Float, b: Body?) { val k = r / (pip.width * .35f); c.save(); c.translate(x, y); c.rotate(turn); val v = b?.speed ?: 0f; if (v > 12f && b!!.age < 1.2f) c.scale(1.06f, .95f); c.scale(k, k); c.translate(-pip.width / 2f, -pip.height / 2f); pip.draw(c); c.restore() }
 
-    // ---- Fionda ----
-
-    private val held3 = FloatArray(3)
-    /** Dove sta Pip mentre si tira indietro l'elastico. */
-    private fun pulled(): FloatArray { val a = game.angle - yaw * if (held) 1f else 0f; val k = if (held) pull * 1.25f else 0f; held3[0] = game.spotX + sin(a) * k; held3[1] = Sling.SEAT - k * .38f; held3[2] = game.spotZ + cos(a) * k; return held3 }
-    private fun sling(c: Canvas) {
-        val band = hue(if (game.state == Sling.State.FLY) game.power else game.queue.firstOrNull() ?: game.power)
-        val a = game.angle; val x = game.spotX - sin(a) * .1f; val z = game.spotZ - cos(a) * .1f; val rx = cos(a); val rz = -sin(a); val line = art.line; val aim = game.state == Sling.State.AIM; val o = pulled(); val f = art.fill
-        // Traccia: palline in aria e la loro ombra a terra, che fa capire la profondità.
-        if (aim && dots > 0) {
-            val show = if (stage in 1..Castles.WORLD || game.endless && game.level < 4) dots else max(6, (dots * .72f).toInt())
-            for (i in 0 until min(show, dots) step 1) { val px = trail[i * 3]; val py = trail[i * 3 + 1]; val pz = trail[i * 3 + 2]; val fade = 1 - .6f * i / dots
-                if (py > 0 && hypot(px, pz) < Sling.EDGE && put(px, .02f, pz)) { f.color = 0x33204A5A; val k = focal / sd; c.drawOval(sx - k * .1f, sy - k * .045f, sx + k * .1f, sy + k * .045f, f) }
-                if (put(px, py, pz)) { f.color = ((255 * fade).toInt() shl 24) or 0xFFFFFF; c.drawCircle(sx, sy, focal / sd * .1f, f) } }
-            if (show == dots) { val i = dots - 1; if (put(trail[i * 3], trail[i * 3 + 1], trail[i * 3 + 2])) { line.color = 0xF2FFFFFF.toInt(); line.strokeWidth = focal / sd * .07f; c.drawCircle(sx, sy, focal / sd * (.42f + sin(clock * 8) * .04f), line) } }
+    /** La fionda in due tempi: il braccio dietro prima di Pip, quello davanti dopo. */
+    private fun sling(c: Canvas, front: Boolean) {
+        val l = art.line; val x = X(Sling.SX); val y = Y(Sling.SY); val aim = game.state == Sling.State.AIM && game.queue.isNotEmpty(); val k = if (held) pull * 1.55f * s else 0f; val qx = x - cos(angle) * k; val qy = y + sin(angle) * k
+        val snap = if (recoil < .35f) sin(recoil * 60f) * (1 - recoil / .35f) * s * .3f else 0f; val band = tint(game.queue.firstOrNull() ?: game.power); val r = Sling.PIP * s * if (game.giant) 1.55f else 1f
+        val fx = x + if (front) -s * .34f else s * .34f; val top = y - s * .1f
+        if (!front) {
+            if (dots > 0) { val n = if (game.sight) dots else min(dots, 15); for (i in 0 until n) { art.fill.color = ((255 * (1 - .6f * i / n)).toInt() shl 24) or 0xFFFFFF; c.drawCircle(X(trail[i * 2]), Y(trail[i * 2 + 1]), s * .085f, art.fill) }; if (game.sight) { l.color = 0xF2FFFFFF.toInt(); l.strokeWidth = s * .07f; c.drawCircle(X(trail[dots * 2 - 2]), Y(trail[dots * 2 - 1]), s * (.46f + sin(clock * 8) * .04f), l) } }
+            // I tiri che aspettano stanno in fila a terra e saltellano.
+            for (i in min(3, game.queue.size - 1) downTo 1) { val hop = abs(sin(clock * 2.6f + i * 1.3f)) * s * .12f; me(c, X(Sling.SX - .55f - i * .82f), ground - s * .34f - hop, s * .3f, 0f, null); art.fill.color = tint(game.queue[i]); c.drawCircle(X(Sling.SX - .55f - i * .82f), ground - s * .8f - hop, s * .1f, art.fill) }
+            l.color = H(0x8C5A3A); l.strokeWidth = s * .26f; c.drawLine(x, ground, x, Y(1.25f), l); c.drawLine(x, Y(1.25f), fx, top, l)
         }
-        fun post(s: Int) { if (!put(x, .3f, z)) return; val x0 = sx; val y0 = sy; if (!put(x + rx * s * .7f, .5f, z + rz * s * .7f)) return; val x1 = sx; val y1 = sy; if (!put(x + rx * s * .8f, 1.42f, z + rz * s * .8f)) return; val k = focal / sd
-            shape.rewind(); shape.moveTo(x0, y0); shape.quadTo(x1, y1, sx, sy); line.color = 0xFF9A5F3C.toInt(); line.strokeWidth = k * .2f; c.drawPath(shape, line); line.color = 0xFFC98A5C.toInt(); line.strokeWidth = k * .1f; c.drawPath(shape, line); f.color = band; c.drawCircle(sx, sy, k * .15f, f) }
-        fun strap(s: Int, from: Float) { if (!put(x + rx * s * .8f, 1.36f, z + rz * s * .8f)) return; val x0 = sx; val y0 = sy; if (!put(o[0] + rx * s * .42f, o[1] - .05f, o[2] + rz * s * .42f)) return; line.color = band; line.strokeWidth = focal / sd * from; c.drawLine(x0, y0, sx, sy, line) }
-        if (put(x, -.02f, z)) { val x0 = sx; val y0 = sy; if (put(x, .34f, z)) { val k = focal / sd; line.color = 0xFF9A5F3C.toInt(); line.strokeWidth = k * .26f; c.drawLine(x0, y0, sx, sy, line); line.color = 0xFFC98A5C.toInt(); line.strokeWidth = k * .14f; c.drawLine(x0, y0, sx, sy, line) } }
-        post(-1); post(1)
-        if (aim) { val shaky = if (held && pull > .85f) sin(clock * 60f) * .012f else 0f; strap(-1, .1f); strap(1, .1f); me(c, o[0] + rx * shaky, o[1], o[2] + rz * shaky, Sling.SIZE, null)
-            if (held && pull > .02f && put(o[0], o[1] - .12f, o[2])) { val k = focal / sd; line.color = band; line.strokeWidth = k * .11f; c.drawArc(sx - k * .5f, sy - k * .1f, sx + k * .5f, sy + k * .42f, 8f, 164f, false, line) } }
-        else if (game.state == Sling.State.FLY) { if (put(x - rx * .8f, 1.36f, z - rz * .8f)) { val x0 = sx; val y0 = sy; if (put(x + rx * .8f, 1.36f, z + rz * .8f)) { line.color = band; line.strokeWidth = focal / sd * .09f; val q = sin(game.time * 50f) * (1 - game.time * 2) * focal / sd * .3f; shape.rewind(); shape.moveTo(x0, y0); shape.quadTo((x0 + sx) / 2, (y0 + sy) / 2 + q, sx, sy); c.drawPath(shape, line) } } }
-        else me(c, game.pip.x, game.pip.y, game.pip.z, Sling.SIZE, null)
+        l.color = band; l.strokeWidth = s * (.17f - pull * .05f); if (aim && !(front && !held && false)) c.drawLine(fx, top, qx - cos(angle) * r * .7f, qy + sin(angle) * r * .7f, l) else c.drawLine(fx, top, x + snap, y + s * .1f, l)
+        if (!front) { if (aim) me(c, qx, qy + if (held) 0f else sin(clock * 2.2f) * s * .02f, r, if (held) -Math.toDegrees(angle.toDouble()).toFloat() * .5f else 0f, null) }
+        else { l.color = H(0xA66C45); l.strokeWidth = s * .26f; c.drawLine(x, Y(1.25f), fx, top, l); l.color = H(0xF2E3CF); l.strokeWidth = s * .1f; c.drawLine(fx - s * .1f, top + s * .16f, fx + s * .12f, top + s * .16f, l) }
     }
 
-    // ---- Scritte ----
+    // ---- Scritte e tasti ----
 
-    private fun hue(p: Power) = when (p) { Power.PUFF -> 0xFFFF6F91.toInt(); Power.TRIO -> 0xFF8468F0.toInt(); Power.DASH -> 0xFFFF8A2B.toInt(); Power.SLAM -> 0xFF2FA4DC.toInt() }
-    /** Simbolo di un potere: palla che cresce, tre palline, freccia in avanti, freccia in giù. */
+    private fun tint(p: Power) = when (p) { Power.PUFF -> H(0xFF7FA6); Power.TRIO -> H(0x43C98A); Power.DASH -> H(0xFFB02E); Power.SLAM -> H(0x7C7BFF); Power.BOOM -> H(0xFF5A3C); Power.SPRING -> H(0x35B7E0) }
     private fun badge(c: Canvas, p: Power, x: Float, y: Float, r: Float) {
-        val f = art.fill; val l = art.line; f.color = -1; c.drawCircle(x, y, r * 1.14f, f); f.color = hue(p); c.drawCircle(x, y, r, f); f.color = -1; l.color = -1; l.strokeWidth = r * .2f
+        val l = art.line; art.fill.color = -1; c.drawCircle(x, y, r * 1.12f, art.fill); art.fill.color = tint(p); c.drawCircle(x, y, r, art.fill); l.color = -1; l.strokeWidth = r * .2f; art.fill.color = -1
         when (p) {
-            Power.PUFF -> { c.drawCircle(x, y, r * .26f, f); l.strokeWidth = r * .14f; c.drawCircle(x, y, r * .58f, l) }
-            Power.TRIO -> { c.drawCircle(x, y - r * .36f, r * .26f, f); c.drawCircle(x - r * .4f, y + r * .3f, r * .26f, f); c.drawCircle(x + r * .4f, y + r * .3f, r * .26f, f) }
-            Power.DASH -> for (i in 0..1) { val q = x - r * .3f + i * r * .42f; c.drawLine(q - r * .14f, y - r * .38f, q + r * .2f, y, l); c.drawLine(q + r * .2f, y, q - r * .14f, y + r * .38f, l) }
-            Power.SLAM -> { c.drawLine(x, y - r * .5f, x, y + r * .28f, l); c.drawLine(x - r * .34f, y - r * .04f, x, y + r * .32f, l); c.drawLine(x + r * .34f, y - r * .04f, x, y + r * .32f, l); c.drawLine(x - r * .42f, y + r * .58f, x + r * .42f, y + r * .58f, l) }
+            Power.PUFF -> { c.drawCircle(x, y, r * .5f, l); c.drawCircle(x, y, r * .16f, art.fill) }
+            Power.TRIO -> for (i in 0..2) { val a = i * 2.094f - 1.571f; c.drawCircle(x + cos(a) * r * .4f, y + sin(a) * r * .4f, r * .22f, art.fill) }
+            Power.DASH -> for (i in 0..1) { val q = x + (i - .75f) * r * .5f; c.drawLine(q, y - r * .4f, q + r * .4f, y, l); c.drawLine(q + r * .4f, y, q, y + r * .4f, l) }
+            Power.SLAM -> { c.drawLine(x, y - r * .5f, x, y + r * .4f, l); c.drawLine(x - r * .36f, y + r * .06f, x, y + r * .44f, l); c.drawLine(x + r * .36f, y + r * .06f, x, y + r * .44f, l) }
+            Power.BOOM -> for (i in 0..7) { val a = i * .785f; c.drawLine(x + cos(a) * r * .28f, y + sin(a) * r * .28f, x + cos(a) * r * .62f, y + sin(a) * r * .62f, l) }
+            Power.SPRING -> { shape.rewind(); shape.moveTo(x - r * .4f, y + r * .5f); for (i in 0..3) shape.lineTo(x + if (i % 2 == 0) r * .4f else -r * .4f, y + r * (.26f - i * .26f)); c.drawPath(shape, l) }
+        }
+    }
+    private fun boosts(c: Canvas) {
+        for (b in Boost.entries) {
+            val x = boostX(b.ordinal); val y = boostY; val n = book.stock(b); val on = b == Boost.SIGHT && game.sight || b == Boost.GIANT && game.giant; val r = context.dp(20f); val f = art.fill; val l = art.line; f.color = if (on) ACCENT else if (n > 0) 0xE6FFFFFF.toInt() else 0x66FFFFFF; c.drawCircle(x, y, r, f)
+            val ink = if (n > 0 || on) text else 0x663A2350; l.color = ink; l.strokeWidth = r * .13f; f.color = ink
+            when (b) {
+                Boost.SIGHT -> { c.drawCircle(x, y, r * .4f, l); for (i in 0..3) { val a = i * 1.571f; c.drawLine(x + cos(a) * r * .28f, y + sin(a) * r * .28f, x + cos(a) * r * .62f, y + sin(a) * r * .62f, l) } }
+                Boost.GIANT -> { c.drawCircle(x, y + r * .1f, r * .38f, l); for (i in -1..1 step 2) c.drawCircle(x + i * r * .32f, y - r * .3f, r * .14f, l) }
+                Boost.QUAKE -> { shape.rewind(); shape.moveTo(x - r * .62f, y); shape.lineTo(x - r * .3f, y); shape.lineTo(x - r * .12f, y - r * .42f); shape.lineTo(x + r * .14f, y + r * .42f); shape.lineTo(x + r * .32f, y); shape.lineTo(x + r * .62f, y); c.drawPath(shape, l) }
+            }
+            if (!on) { f.color = if (n > 0) ACCENT else 0x99FFFFFF.toInt(); c.drawCircle(x + r * .74f, y + r * .7f, r * .4f, f); type.color = 0xFF1B1310.toInt(); type.textSize = r * .56f; c.drawText("$n", x + r * .74f, y + r * .9f, type) }
         }
     }
 
     override fun hud(c: Canvas) {
-        if (phase != Phase.PLAY || done && !game.endless) return; val w = width.toFloat(); val f = art.fill; val y = safeTop + context.dp(34f); val ready = game.state == Sling.State.AIM || game.state == Sling.State.WALK
+        if (!game.endless && done) result(c)
+        if (phase != Phase.PLAY || done && !game.endless) return; val w = width.toFloat(); val f = art.fill; val y = safeTop + context.dp(34f); val ready = game.state == Sling.State.AIM
         // I tiri che restano, col loro potere: il primo, più grande, è quello sulla fionda.
-        var x = context.dp(30f); game.queue.take(4).forEachIndexed { i, p -> val r = context.dp(if (i == 0 && ready) 15f + sin(clock * 4) * .6f else 9.5f); badge(c, p, x, y, r); x += context.dp(if (i == 0 && ready) 31f else 24f) }
-        type.color = text; if (game.queue.size > 4) { type.textSize = context.dp(15f); c.drawText("+${game.queue.size - 4}", x + context.dp(2f), y + context.dp(5f), type) }
-        val left = game.fluffs; val q = min(context.dp(10f), w * .8f / max(1, left.size) / 2.5f); left.forEachIndexed { i, b -> c.save(); c.translate(w / 2 + (i - (left.size - 1) / 2f) * q * 2.5f, safeTop + context.dp(68f)); art.fluff(c, coats[b.tone % 3], q, 0f, 0f, false); c.restore() }
-        if (intro < 2.2f) { type.textSize = context.dp(26f); type.alpha = (255 * min(1f, (2.2f - intro) * 2)).toInt(); c.drawText(tr(if (game.hard) R.string.sling_hard else R.string.sling_castle, if (game.endless) game.level else game.castle), w / 2, safeTop + context.dp(118f), type); type.alpha = 255 }
-        if (game.state == Sling.State.CLEAR) { type.textSize = context.dp(26f); c.drawText(tr(R.string.sling_clear), w / 2, safeTop + context.dp(118f), type) }
-        val aim = game.state == Sling.State.AIM && !held && !looking && game.time > .8f && intro > 1.5f; val p = if (game.state == Sling.State.FLY) game.power else game.queue.firstOrNull() ?: Power.PUFF; val new = known shr p.ordinal and 1 == 0
+        game.queue.take(5).forEachIndexed { i, p -> badge(c, p, slotX(i), y, context.dp(if (i == 0 && ready) 15f + sin(clock * 4) * .6f else 10f)) }; type.color = text; if (game.queue.size > 5) { type.textSize = context.dp(15f); c.drawText("+${game.queue.size - 5}", slotX(5), y + context.dp(5f), type) }
+        if (ready && !game.hard) boosts(c)
+        if (intro < 2.2f) { type.textSize = context.dp(24f); type.alpha = (255 * min(1f, (2.2f - intro) * 2)).toInt(); c.drawText(tr(if (game.hard) R.string.sling_hard else R.string.sling_castle, if (game.endless) game.level else game.castle), w / 2, safeTop + context.dp(84f), type); type.alpha = 255 }
+        val aim = ready && !held && game.time > .6f && intro > 1.2f; val p = if (game.state == Sling.State.FLY) game.power else game.queue.firstOrNull() ?: Power.PUFF; val new = known shr p.ordinal and 1 == 0
         val tip = when {
             game.state == Sling.State.FLY && new && !game.spent -> R.string.sling_now
             aim && stage == 1 && game.used == 0 -> R.string.sling_learn_1
-            aim && new -> when (p) { Power.PUFF -> R.string.sling_puff; Power.TRIO -> R.string.sling_trio; Power.DASH -> R.string.sling_dash; Power.SLAM -> R.string.sling_slam }
-            aim && stage == 2 -> R.string.sling_learn_3; aim && stage == 4 -> R.string.sling_look; aim && (stage == 8 || stage == 9) && game.used == 0 -> R.string.sling_order; else -> 0 }
-        if (tip != 0) { type.textSize = context.dp(16f); val s = tr(tip); val half = type.measureText(s) / 2 + context.dp(16f); val by = height - safeBottom - context.dp(46f); f.color = 0xE6FFFFFF.toInt(); c.drawRoundRect(w / 2 - half, by - context.dp(24f), w / 2 + half, by + context.dp(14f), context.dp(19f), context.dp(19f), f); c.drawText(s, w / 2, by + context.dp(1f), type) }
+            aim && new -> intArrayOf(R.string.sling_puff, R.string.sling_trio, R.string.sling_dash, R.string.sling_slam, R.string.sling_boom, R.string.sling_spring)[p.ordinal]
+            aim && game.used == 0 -> when (stage) { 2 -> R.string.sling_joy; 3 -> R.string.sling_order; 4 -> R.string.sling_boosts; 8 -> R.string.sling_snail; 13 -> R.string.sling_corn; 19 -> R.string.sling_ghost; else -> 0 }
+            else -> 0 }
+        if (tip != 0) { type.textSize = context.dp(16f); val q = tr(tip); val half = type.measureText(q) / 2 + context.dp(16f); val by = height - safeBottom - context.dp(16f); f.color = 0xF2FFFFFF.toInt(); c.drawRoundRect(w / 2 - half, by - context.dp(24f), w / 2 + half, by + context.dp(12f), context.dp(18f), context.dp(18f), f); type.color = text; c.drawText(q, w / 2, by, type) }
     }
     /** Fine del castello: titolo, stelle che saltano fuori una alla volta e, sotto, i tasti veri. */
     private fun result(c: Canvas) {
-        val w = width.toFloat(); val win = game.state == Sling.State.WON; c.drawColor(((195 * min(1f, shown * 4)).toInt() shl 24) or 0xFFFFFF); type.color = text; type.textSize = context.dp(30f); c.drawText(tr(if (win) R.string.sling_clear else R.string.sling_lost), w / 2, height * .34f, type)
-        if (win && game.hard) { val t = ((shown - .2f) / .4f).coerceIn(0f, 1f); val k = context.dp(44f) * t * (1 + (1 - t) * 1.4f); c.save(); c.translate(w / 2, height * .44f); art.crown(c, k); c.restore() }
-        else if (win) for (i in 0..2) { val t = ((shown - .2f - i * .22f) / .3f).coerceIn(0f, 1f); val k = context.dp(if (i == 1) 34f else 27f) * if (t < 1) t * (1 + (1 - t) * 1.6f) else 1f; val x = w / 2 + (i - 1) * context.dp(76f); val y = height * .445f + if (i == 1) -context.dp(8f) else 0f
-            art.fill.color = 0x333A2350; c.drawCircle(x, y, context.dp(9f), art.fill); if (i < game.stars && k > 0) { c.save(); c.translate(x, y); c.rotate((i - 1) * 9f); art.star(c, k); c.restore() } }
-        type.color = text; type.textSize = context.dp(16f); val par = Castles.plan(game.castle).par
-        c.drawText(if (!win) tr(R.string.sling_left, game.fluffs.size) else if (game.hard) tr(R.string.sling_crown) else if (game.stars == 3) tr(R.string.sling_perfect) else resources.getQuantityString(R.plurals.sling_par, par, par), w / 2, height * if (win) .53f else .4f, type)
+        val w = width.toFloat(); val h = height.toFloat(); val win = game.state == Sling.State.WON; type.color = text; type.textSize = context.dp(28f); c.drawText(tr(if (win) R.string.sling_clear else R.string.sling_lost), w / 2, h * .28f, type)
+        if (win && game.hard) { val t = ((shown - .2f) / .4f).coerceIn(0f, 1f); c.save(); c.translate(w / 2, h * .42f); art.crown(c, context.dp(36f) * t * (1 + (1 - t) * 1.4f)); c.restore() }
+        else if (win) for (i in 0..2) { val t = ((shown - .2f - i * .22f) / .3f).coerceIn(0f, 1f); val k = context.dp(if (i == 1) 32f else 26f) * if (t < 1) t * (1 + (1 - t) * 1.6f) else 1f; val x = w / 2 + (i - 1) * context.dp(72f); val y = h * .42f; art.fill.color = 0x333A2350; c.drawCircle(x, y, context.dp(8f), art.fill); if (i < game.stars && k > 0) { c.save(); c.translate(x, y); c.rotate((i - 1) * 9f); art.star(c, k); c.restore() } }
+        type.color = text; type.textSize = context.dp(16f); val par = game.par
+        c.drawText(if (!win) tr(R.string.sling_left, game.foes.size) else if (game.hard) tr(R.string.sling_crown) else prize?.let { tr(R.string.sling_prize, tr(it.title)) } ?: if (game.stars == 3) tr(R.string.sling_perfect) else resources.getQuantityString(R.plurals.sling_par, par, par), w / 2, h * if (win) .59f else .42f, type)
     }
-    override fun titleY() = safeTop + context.dp(124f)
+    override fun titleY() = safeTop + context.dp(118f)
     override fun words(over: Boolean, record: Boolean) =
         if (over) listOf(if (record) tr(R.string.new_best) else tr(R.string.game_over), if (record) tr(R.string.sling_reached, game.level) else tr(R.string.sling_best, game.level, best), tr(R.string.tap_again))
-        else listOf(tr(R.string.sling_endless), tr(R.string.sling_1), tr(R.string.sling_2), tr(R.string.sling_3), if (best > 0) tr(R.string.best, best) else "", tr(R.string.tap_play))
+        else listOf(tr(R.string.sling_endless), tr(R.string.sling_1), tr(R.string.sling_2), if (best > 0) tr(R.string.best, best) else "", tr(R.string.tap_play)).filter { it.isNotEmpty() }
 
-    private companion object {
-        const val DUST = 0; const val CRUMB = 1; const val CORN = 2
-        const val NEAR = .35f; const val MIN = .12f; const val LX = -.42f; const val LY = .82f; const val LZ = .39f; const val SX = .42f; const val SZ = -.36f
-        val RINGS = listOf(9.9f to .45f, 8.2f to .8f, 6.2f to .62f, 4.2f to 1f)
-    }
+    private companion object { const val MIN = .1f; fun H(k: Int) = k or 0xFF000000.toInt() }
 }
 
 /** Le stelle prese, castello per castello. */
 class SlingBook(c: Context) {
     private val prefs = c.getSharedPreferences("pip", Context.MODE_PRIVATE)
-    private fun all() = (prefs.getString("slingStars", null) ?: "").padEnd(Castles.COUNT, '0')
+    private fun all() = (prefs.getString("castleStars", null) ?: "").padEnd(Castles.COUNT, '0')
     fun stars(level: Int) = all()[level - 1].digitToIntOrNull()?.coerceIn(0, 3) ?: 0
     val total get() = (1..Castles.COUNT).sumOf { stars(it) }
     /** Si può saltare un castello, non due: così nessuno resta bloccato. */
     fun open(level: Int) = level <= 2 || stars(level) > 0 || stars(level - 1) > 0 || stars(level - 2) > 0
     /** Sfide vinte: una cifra per castello, come le stelle. La sfida si apre con le tre stelle. */
-    private fun crowns() = (prefs.getString("slingCrownStars", null) ?: "").padEnd(Castles.COUNT, '0')
+    private fun crowns() = (prefs.getString("castleCrownStars", null) ?: "").padEnd(Castles.COUNT, '0')
     fun crowned(level: Int) = crowns()[level - 1] != '0'
     val crownTotal get() = crowns().count { it != '0' }
-    fun crown(level: Int) = prefs.edit().putString("slingCrownStars", crowns().replaceRange(level - 1, level, "1")).apply()
-    fun earn(level: Int, n: Int) { if (n > stars(level)) prefs.edit().putString("slingStars", all().replaceRange(level - 1, level, "$n")).apply() }
+    fun crown(level: Int) = prefs.edit().putString("castleCrownStars", crowns().replaceRange(level - 1, level, "1")).apply()
+    /** Potenziamenti in tasca: due per tipo all'inizio, poi uno per ogni castello finito la prima volta con tre stelle. */
+    fun stock(b: Boost) = prefs.getInt("boost" + b.name, 2)
+    fun spend(b: Boost) = prefs.edit().putInt("boost" + b.name, maxOf(0, stock(b) - 1)).apply()
+    /** Segna le stelle; restituisce il potenziamento vinto, se c'è. */
+    fun earn(level: Int, n: Int): Boost? {
+        val prize = if (n == 3 && stars(level) < 3) Boost.entries[level % 3] else null; if (prize != null) prefs.edit().putInt("boost" + prize.name, minOf(9, stock(prize) + 1)).apply()
+        if (n > stars(level)) prefs.edit().putString("castleStars", all().replaceRange(level - 1, level, "$n")).apply(); return prize
+    }
 }
 
 /** La mappa: quattro mondi, i castelli con le loro stelle e la modalità infinita. */

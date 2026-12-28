@@ -59,6 +59,7 @@ class CatchView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.CATCH.key, qui
             Catch.Event.KNOCK -> { for (i in game.load.size until pile.size) burst(px, (top - i * Catch.LAYER) * w, 5, 0xFFF0405A.toInt(), push = .7f); shake(.5f, .12f); pop(tr(R.string.c_knock), px, high, p.accentText); chime?.nope(); buzz(HapticFeedbackConstants.REJECT) }
             Catch.Event.MAGNET -> { pop(tr(R.string.magnet), px, high); chime?.yum(); buzz(HapticFeedbackConstants.CONFIRM) }
             Catch.Event.MILK -> { pop(tr(R.string.milk), px, high); chime?.yum(); buzz(HapticFeedbackConstants.CONFIRM) }
+            Catch.Event.CRY -> { pip.react(PipView.Mood.WORRIED, 3f); pop(tr(R.string.c_cry), px, high); repeat(2) { burst(px + (it * 2 - 1) * w * .05f, py + w * .05f, 6, 0xFF5AA9F5.toInt(), push = .4f) }; chime?.nope(); buzz(HapticFeedbackConstants.REJECT) }
             Catch.Event.COOL -> { pop(tr(R.string.cool), px, py); burst(px, py + w * .06f, 8, -1); chime?.pop(); buzz(HapticFeedbackConstants.CLOCK_TICK) }
             Catch.Event.CLOSE -> { pop(tr(R.string.phew), px, high); chime?.pop(); reach(4, game.closes) }
             Catch.Event.QUOTA -> { shake(.4f); pop(tr(R.string.c_quota_ok), w / 2, height * .34f); burst(w / 2, height * .34f, 20, 0xFFFF4F86.toInt(), Bit.HEART, .9f, .016f, .3f); chime?.win(); buzz(HapticFeedbackConstants.LONG_PRESS) }
@@ -116,6 +117,7 @@ class CatchView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.CATCH.key, qui
             c.save(); c.translate(bx + sway + w * (if (i % 2 == 0) .02f else -.022f), floor); art.berry(c, w * .013f); c.restore() }
         if (glow > .02f) { f.color = ((60 * glow).toInt() shl 24) or 0xFF4F86; c.drawRect(0f, 0f, w, h, f) }
         if (abs(blow) > .02f && phase == Phase.PLAY) { art.line.strokeWidth = w * .004f; for (i in 0..7) { val t = (clock * .5f + i * .37f) % 1f; val y = h * (.18f + i * .075f); val dir = if (blow > 0) 1 else -1; val x = if (dir > 0) t * 1.3f - .2f else 1.1f - t * 1.3f; art.line.color = ((110 * abs(blow) / .16f * (1 - abs(t * 2 - 1))).toInt() shl 24) or if (p.dark) 0xFFFFFF else 0x7A8CA8; c.drawLine(x * w, y, (x + dir * .13f) * w, y, art.line) } }
+        if (storm && phase == Phase.PLAY) { c.save(); c.translate(w * (.5f + .36f * sin(clock * .5f)), safeTop + w * .42f); troupe.draw(c, Cast.CLOUD, w * .1f, 0f, 0f, clock); c.restore() }
         if (phase != Phase.READY) basket(c, game.nest * w, h - safeBottom - w * .03f, w * .105f)
 
         f.color = 0x22000000; val near = 1f - if (hop < .3f) sin(hop / .3f * 3.14f) * .25f else 0f; val x = game.x
@@ -129,7 +131,8 @@ class CatchView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.CATCH.key, qui
             c.rotate(i.spin * 25f + sin(i.y * 5f) * 8f); draw(c, i.kind, r); c.restore()
         }
     }
-    private fun draw(c: Canvas, k: Catch.Kind, r: Float) = when (k) { Catch.Kind.BERRY -> art.berry(c, r); Catch.Kind.STAR -> art.star(c, r * (1 + sin(clock * 8f) * .07f)); Catch.Kind.CHILI -> art.chili(c, r); Catch.Kind.MAGNET -> art.magnet(c, r); Catch.Kind.MILK -> art.milk(c, r) }
+    private val troupe = Troupe(art)
+    private fun draw(c: Canvas, k: Catch.Kind, r: Float) = when (k) { Catch.Kind.BERRY -> art.berry(c, r); Catch.Kind.STAR -> art.star(c, r * (1 + sin(clock * 8f) * .07f)); Catch.Kind.CHILI -> art.chili(c, r); Catch.Kind.ONION -> troupe.draw(c, Cast.ONION, r * 1.05f, 0f, 0f, clock); Catch.Kind.MAGNET -> art.magnet(c, r); Catch.Kind.MILK -> art.milk(c, r) }
 
     /** Il cesto: si illumina quando c'è abbastanza frutta da consegnare. */
     private fun basket(c: Canvas, x: Float, y: Float, r: Float) {

@@ -24,7 +24,7 @@ class PuffView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.PUFF.key, quit)
     /** Ogni cinque ondate cambia il cielo. */
     private val skies = if (p.dark) listOf(intArrayOf(0xFF17163A.toInt(), 0xFF3B2B63.toInt(), 0xFF6B3F77.toInt()), intArrayOf(0xFF0C2233.toInt(), 0xFF1F4A5C.toInt(), 0xFF3F7A72.toInt()), intArrayOf(0xFF2B1022.toInt(), 0xFF6A2743.toInt(), 0xFFA8543F.toInt()), intArrayOf(0xFF0A0A1E.toInt(), 0xFF1D1F4F.toInt(), 0xFF46408A.toInt()))
         else listOf(intArrayOf(0xFFBFD9FF.toInt(), 0xFFE3D6FF.toInt(), 0xFFFFDCE3.toInt()), intArrayOf(0xFFB5EEE6.toInt(), 0xFFD5F2D8.toInt(), 0xFFFFF3C4.toInt()), intArrayOf(0xFFFFC7B0.toInt(), 0xFFFFD9C7.toInt(), 0xFFFFE9B8.toInt()), intArrayOf(0xFFC9C2FF.toInt(), 0xFFDDC9FF.toInt(), 0xFFBFE3FF.toInt()))
-    private var coats = emptyList<Bitmap>()
+    private var coats = emptyList<Bitmap>(); private val troupe = Troupe(art)
     override val text = if (p.dark) 0xFFF4F1FF.toInt() else 0xFF3A2F5C.toInt()
     override val score get() = game.score
     override val lives get() = game.lives
@@ -34,7 +34,8 @@ class PuffView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.PUFF.key, quit)
     override fun arrange(w: Int, h: Int) {
         seat((w * .24f).toInt())
         skyFor = -1
-        if (coats.isEmpty() || coats[3].width != (w * .2f * 2.6f).toInt().coerceIn(8, 700)) coats = List(4) { Art.coat(it, w * if (it == 3) .2f else .115f) }
+        if (coats.isEmpty() || coats[0].width != (w * .115f * 2.6f).toInt().coerceIn(8, 700)) coats = List(3) { Art.coat(it, w * .115f) }
+        troupe.coats = coats
         place()
     }
     private fun place() { pip.translationX = x * width - pip.width / 2f; pip.translationY = (tall() - .2f) * width - pip.height / 2f }
@@ -93,7 +94,7 @@ class PuffView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.PUFF.key, quit)
 
         if (hugAge < .7f) { val t = hugAge / .7f; art.line.color = ((200 * (1 - t)).toInt() shl 24) or 0xFF7FA6; art.line.strokeWidth = w * .09f * (1 - t); c.drawCircle(x * w, game.line * w, w * 1.9f * t, art.line) }
         // I gemelli si riconoscono: hanno già due piccoli che fanno capolino.
-        if (coats.isNotEmpty()) for (f in game.foes) if (f.twins && f.happy < 0) for (s in -1..1 step 2) { val r = f.size * w * .5f; c.save(); c.translate(f.x * w + s * f.size * w * .82f, f.y * w + f.size * w * .5f); art.fluff(c, coats[(f.color + 1) % 3], r, 0f, 0f, false); c.restore() }
+        if (coats.isNotEmpty()) for (f in game.foes) if (f.twins && f.happy < 0) for (s in -1..1 step 2) { val r = f.size * w * .5f; c.save(); c.translate(f.x * w + s * f.size * w * .82f, f.y * w + f.size * w * .5f); troupe.draw(c, Cast.SOCK, r, 0f, 0f, f.age, (f.color + 1) % 3); c.restore() }
         for (s in game.hearts) { c.save(); c.translate(s.x * w, s.y * w); c.rotate(s.vx * 40f); art.heart(c, 0f, 0f, w * .021f, 0xFFFF4F86.toInt()); c.restore() }
         if (coats.isNotEmpty()) for (f in game.foes) {
             val r = f.size * w; val gone = f.happy >= 0
@@ -101,10 +102,9 @@ class PuffView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.PUFF.key, quit)
             val kick = if (f.hit < .14f) 1f + (.14f - f.hit) * 1.1f else 1f
             val k = if (gone) (1f + f.happy * .25f) * min(1f, (1.3f - f.happy) * 3f) else 1f
             c.scale(k * kick, k / kick); c.rotate(sin(f.age * 2f) * 5f)
-            if (f.boss && !gone) crown(c, r, true)
             if (f.aim > 0) c.translate(sin(f.age * 70f) * r * .09f, 0f)
-            art.fluff(c, coats[f.color], r, if (gone) 1f else 0f, ((x - f.x) * 2f).coerceIn(-1f, 1f), (f.age + f.home * 7) % 3.4f > 3.26f)
-            if (!gone) if (f.boss) crown(c, r, false) else wear(c, f, r)
+            troupe.draw(c, who(f), r, if (gone) 1f else 0f, ((x - f.x) * 2f).coerceIn(-1f, 1f), f.age + f.home * 7, f.color)
+            if (!gone) if (f.boss) { c.save(); c.translate(0f, -r * 1.12f); art.crown(c, r * .34f); c.restore() } else wear(c, f, r)
             c.restore()
             if (f.aim > 0) { type.color = ACCENT; type.textSize = r * 1.1f; c.drawText("!", f.x * w, f.y * w - r * 1.5f, type) }
             if (gone) for (i in 0..2) art.heart(c, f.x * w + (i - 1) * r * .8f + sin(f.happy * 7 + i) * r * .15f, f.y * w - r * (1f + f.happy * 1.1f), r * .2f, ((255 * (1 - f.happy / 1.3f)).toInt().coerceIn(0, 255) shl 24) or 0xFF4F86)
@@ -118,24 +118,23 @@ class PuffView(ctx: Context, quit: () -> Unit) : Stage(ctx, Game.PUFF.key, quit)
         for (g in game.gifts) { c.save(); c.translate(g.x * w, g.y * w); gift(c, g.kind, w * .052f); c.restore() }
     }
 
-    /** Il cappello dice come si comporta: a punta si tuffa, con l'antenna prende la mira, con l'ombrello si ripara. */
+    /** Ognuno si comporta a modo suo: il fantasmino si tuffa, la cipolla prende la mira, la lumaca si ripara, i calzini vanno in coppia, il budino è grosso e lento. */
+    private fun who(f: Puff.Foe) = when (f.kind) {
+        Puff.Kind.PLAIN -> if (f.size < .058f) Cast.SOCK else if (f.color == 1) Cast.SHROOM else Cast.FLUFF
+        Puff.Kind.DIVER -> Cast.GHOST
+        Puff.Kind.AIMER -> Cast.ONION
+        Puff.Kind.COVER -> Cast.SNAIL
+        Puff.Kind.TWINS -> Cast.SOCK
+        Puff.Kind.BIG -> Cast.PUDDING
+        Puff.Kind.BOSS -> when (game.wave / 5 % 3) { 1 -> Cast.CLOUD; 2 -> Cast.CLOCK; else -> Cast.CACTUS }
+    }
+    /** L'ombrello di chi si ripara. */
     private fun wear(c: Canvas, f: Puff.Foe, r: Float) {
         val q = art.fill
         when (f.kind) {
-            Puff.Kind.DIVER -> { q.color = 0xFFFF7440.toInt(); shape.rewind(); shape.moveTo(-r * .42f, -r * .78f); shape.lineTo(r * .42f, -r * .78f); shape.lineTo(0f, -r * 1.55f); shape.close(); c.drawPath(shape, q); q.color = 0xFFFFE07A.toInt(); c.drawCircle(0f, -r * 1.55f, r * .15f, q) }
-            Puff.Kind.AIMER -> { art.line.color = 0xFF5B5470.toInt(); art.line.strokeWidth = r * .09f; c.drawLine(0f, -r * .8f, 0f, -r * 1.35f, art.line); c.save(); c.translate(0f, -r * 1.45f); art.drop(c, r * .24f); c.restore() }
             Puff.Kind.COVER -> { val k = if (f.shut) 1f else .3f; val y = r * 1.12f; art.line.color = 0xFF8A5A3A.toInt(); art.line.strokeWidth = r * .09f; c.drawLine(r * .5f, r * .1f, r * .5f * k, y + r * .3f, art.line)
                 q.color = 0xFFEF5777.toInt(); c.drawArc(-r * 1.35f * k, y - r * .55f, r * 1.35f * k, y + r * .55f, 0f, 180f, true, q); q.color = 0x59FFFFFF; c.drawArc(-r * .5f * k, y - r * .55f, r * .5f * k, y + r * .55f, 0f, 180f, true, q) }
             else -> {}
-        }
-    }
-    /** Ogni capo ha il suo segno: [behind] è la parte che sta dietro. */
-    private fun crown(c: Canvas, r: Float, behind: Boolean) {
-        val q = art.fill
-        when (game.wave / 5 % 3) {
-            1 -> if (!behind) for (i in -1..1) art.cloud(c, i * r * .62f, -r * (.92f + if (i == 0) .16f else 0f), r * .42f, -1)
-            2 -> if (behind) { c.save(); c.rotate(clock * 60f); for (i in 0..7) { c.rotate(45f); q.color = if (i % 2 == 0) 0xFFFFC233.toInt() else 0xFFFF7FA6.toInt(); c.drawOval(-r * .24f, -r * 1.5f, r * .24f, -r * .7f, q) }; c.restore() }
-            else -> if (behind) { q.color = 0xFFEF5777.toInt(); for (i in -1..1) c.drawCircle(i * r * .28f, -r * (1.02f + if (i == 0) .12f else 0f), r * .24f, q) } else { q.color = 0xFFFFB648.toInt(); shape.rewind(); shape.moveTo(-r * .16f, r * .16f); shape.lineTo(r * .16f, r * .16f); shape.lineTo(0f, r * .42f); shape.close(); c.drawPath(shape, q) }
         }
     }
     private fun icon(c: Canvas, k: Puff.Perk, r: Float) {

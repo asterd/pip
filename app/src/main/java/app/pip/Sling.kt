@@ -1,200 +1,168 @@
 package app.pip
 
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlin.random.Random
 
+/** Il potere di ogni Pip, che si usa toccando mentre è in volo. */
+enum class Power { PUFF, TRIO, DASH, SLAM, BOOM, SPRING }
+/** Potenziamenti da usare prima di un tiro: se ne guadagnano prendendo tre stelle. */
+enum class Boost(val title: Int) { SIGHT(R.string.b_sight), GIANT(R.string.b_giant), QUAKE(R.string.b_quake) }
+
 /**
- * Regole di "Lancia Pip". Pip vola con la fionda contro un castello per liberare i batuffoli imbronciati.
- * Il tiro dopo parte dal lato in cui è atterrato: così si gira attorno al castello e si sceglie da dove colpirlo.
- * [stage] è il castello da giocare; con 0 si va avanti all'infinito finché ci sono tiri.
- * Oltre [HARD] è la sfida dello stesso castello: ruotato, con i tiri in ordine inverso e metà dei batuffoli col guscio.
+ * Regole di "Lancia Pip": fionda a sinistra, costruzione a destra, da far cadere con pochi tiri.
+ * Chi fa pace è così contento che contagia i vicini: capire da chi cominciare vale quanto la mira.
+ * [stage] è il castello; con 0 si va avanti senza fine, oltre [HARD] è la sfida dello stesso castello.
  */
 class Sling(val stage: Int, private val rnd: Random = Random.Default) {
-    enum class Event { HIT, BOUNCE, POWER, FREE, SHELL, STAR, SPLASH, BREAK, BOOM, POP, CLEAR, BUILD, OVER }
-    enum class State { AIM, FLY, WALK, CLEAR, WON, OVER }
-    /** Qualcosa da mostrare: dove, quanto forte, di che oggetto. */
-    class Note(val what: Event, val x: Float, val y: Float, val z: Float, val force: Float = 0f, val body: Body? = null)
+    enum class Event { HIT, BOUNCE, POWER, FREE, JOY, SHELL, BREAK, CRACK, BOOM, POP, STAR, CLEAR, BUILD, OVER }
+    enum class State { AIM, FLY, CLEAR, WON, OVER }
+    class Note(val what: Event, val x: Float, val y: Float, val force: Float = 0f, val body: Body? = null)
+    /** Colonna d'aria che spinge in alto. */
+    class Fan(val x: Float, val half: Float, val top: Float)
 
-    var state = State.AIM; private set
-    var level = 0; private set
-    var score = 0; private set
-    /** Poteri dei tiri rimasti: il primo è quello pronto sulla fionda. */
+    val flat = Flat()
     val queue = ArrayList<Power>()
-    var used = 0; private set
-    var streak = 0; private set
-    var time = 0f; private set
-    /** Potere del tiro in volo, e se è già stato usato. */
+    val fans = ArrayList<Fan>()
+    var pip = body(); private set
+    /** I Pip in volo: uno, o tre con il potere del trio. */
+    val flying = ArrayList<Body>()
+    var state = State.AIM; private set
     var power = Power.PUFF; private set
     var spent = false; private set
+    var level = 1; private set
+    var score = 0; private set
+    var used = 0; private set
     var stars = 0; private set
+    var streak = 0; private set
+    var time = 0f; private set
+    var star: FloatArray? = null; private set
+    /** Potenziamenti attivi sul prossimo tiro. */
+    var sight = false; private set
+    var giant = false; private set
+    private val notes = ArrayList<Note>(); private var plan = Castles.plan(1); private var jumps = 0; private var calm = 0f
+
     val endless get() = stage == 0
     val hard get() = stage > HARD
-    /** Il castello vero, senza il segno della sfida. */
     val castle get() = if (hard) stage - HARD else stage
-    /** Si può cambiare l'ordine dei tiri finché non si è lanciato: [i] passa davanti. */
+    val foes get() = flat.bodies.filter { it.kind == Body.Kind.FOE }
+    val par get() = plan.par
+    init { build() }
+
+    private fun body(r: Float = PIP) = Body(Body.Kind.PIP, SX, SY, r, r, true, 0)
+    private fun build() {
+        val k = if (endless) (if (level <= 6) level else 1 + rnd.nextInt(Castles.COUNT)) else castle; plan = Castles.plan(k); flat.bodies.clear(); fans.clear(); flat.awake = false
+        plan.make(Castles(flat.bodies, fans)); star = plan.star?.copyOf(); val shots = plan.powers.map { Power.entries["PTDSBM".indexOf(it)] }
+        if (endless) repeat(if (level == 1) 4 else 2) { if (queue.size < MAX) queue += if (it == 0) shots[0] else Power.entries[rnd.nextInt(min(6, 1 + level))] }
+        else { queue.clear(); queue += if (hard) shots.take(min(shots.size - 1, plan.par + 1)) else shots }
+        if (hard || endless && level > 6) foes.forEachIndexed { i, b -> if (i % 2 == 0 && !b.boss) b.shell = 1 }
+    }
+
+    /** Un tiro in fila passa avanti, finché si sta mirando. */
     fun swap(i: Int): Boolean { if (state != State.AIM || i !in 1 until queue.size) return false; queue.add(0, queue.removeAt(i)); return true }
-    val solid = Solid(EDGE, ::hit, ::settleBreaks); val pip = Body(Body.Kind.PIP, 0f, SEAT, 0f, SIZE)
-    var angle = 0f; private set
-    var far = 8f; private set
-    val spotX get() = sin(angle) * far
-    val spotZ get() = cos(angle) * far
-    var star: FloatArray? = null; private set
-    val fluffs get() = solid.bodies.filter { it.kind == Body.Kind.FLUFF }
-    var plan = Castles.plan(1); private set
-    private val notes = ArrayList<Note>(); private val told = ArrayList<Note>(); private val broken = ArrayList<Body>(); private val popped = ArrayList<Body>(); private var still = 0f; private val from = FloatArray(3); private var slamming = false; private var lastBump = 0f
-
-    private fun next() {
-        level++; solid.bodies.clear(); solid.freeze(); angle = 0f; far = 8f; used = 0; star = null
-        val k = if (endless) (if (level <= 4) level * 2 else 1 + rnd.nextInt(Castles.COUNT)) else castle; plan = Castles.plan(k)
-        val spin = if (endless && level > 4) rnd.nextInt(4) * PI.toFloat() / 2 else if (hard) PI.toFloat() / 2 else 0f; plan.make(Castles(solid.bodies, spin)); if (hard) fluffs.forEachIndexed { i, b -> if (i % 2 == 0) b.armor = 1 }; star = plan.star?.let { floatArrayOf(it[0] * cos(spin) + it[2] * sin(spin), it[1], -it[0] * sin(spin) + it[2] * cos(spin)) }
-        if (endless) repeat(if (level == 1) 5 else 3) { if (queue.size < MAX) queue += Power.entries[if (level < 3) rnd.nextInt(2) else rnd.nextInt(4)] } else { queue.clear(); (if (hard) plan.powers.reversed() else plan.powers).forEach { queue += when (it) { 'P' -> Power.PUFF; 'T' -> Power.TRIO; 'D' -> Power.DASH; else -> Power.SLAM } } }
-        solid.bodies += pip; seat(); state = State.AIM; time = 0f
-    }
-    private fun seat() { pip.hx = SIZE; pip.weigh(); pip.rest(); pip.x = spotX; pip.y = SEAT; pip.z = spotZ; spent = false; slamming = false; pip.sq.fill(0f) }
-    private fun note(e: Event, b: Body, force: Float = 0f) { notes += Note(e, b.x, b.y, b.z, force, b) }
-
-    /** Direzione e velocità di un tiro: [yaw] rispetto al centro, positivo verso destra; [pull] da 0 a 1. */
-    private fun aim(yaw: Float, pull: Float, v: FloatArray) {
-        val s = 6f + 12.5f * pull.coerceIn(0f, 1f); val a = angle - yaw; val flat = s * cos(PITCH); v[0] = -sin(a) * flat; v[1] = s * sin(PITCH); v[2] = -cos(a) * flat
-    }
-    /** Traccia del tiro: terne x, y, z ogni ventesimo di secondo, fino al primo ostacolo. Restituisce quanti punti. */
-    fun path(yaw: Float, pull: Float, out: FloatArray): Int {
-        val v = FloatArray(3); aim(yaw, pull, v); var x = spotX; var y = SEAT; var z = spotZ; var n = 0; val h = 1 / 240f
-        while (n * 3 + 2 < out.size) {
-            repeat(12) { v[1] -= Solid.GRAVITY * h; x += v[0] * h; y += v[1] * h; z += v[2] * h }
-            out[n * 3] = x; out[n * 3 + 1] = y; out[n * 3 + 2] = z; n++
-            if (y < SIZE && hypot(x, z) < EDGE || y < -4) break
-            if (solid.bodies.any { it !== pip && near(it, x, y, z) < SIZE }) break
-        }
-        return n
-    }
-    private fun near(b: Body, x: Float, y: Float, z: Float): Float {
-        val dx = x - b.x; val dy = y - b.y; val dz = z - b.z; if (b.kind.ball) return sqrt(dx * dx + dy * dy + dz * dz) - b.hx
-        var s = 0f; for (i in 0..2) { val d = dx * b.m[i] + dy * b.m[3 + i] + dz * b.m[6 + i]; val o = max(0f, abs(d) - b.half(i)); s += o * o }; return sqrt(s)
-    }
-
-    fun launch(yaw: Float, pull: Float) {
-        if (state != State.AIM || queue.isEmpty()) return
-        val v = FloatArray(3); aim(yaw, pull, v); pip.vx = v[0]; pip.vy = v[1]; pip.vz = v[2]; pip.wx = v[2] * .4f; pip.wz = -v[0] * .4f
-        power = queue.removeAt(0); used++; streak = 0; still = 0f; time = 0f; state = State.FLY
-    }
-
-    /** Il tocco in volo: ogni tiro ha il suo potere, da usare una volta sola. */
-    fun act(): Boolean {
-        if (state != State.FLY || spent || pip.y < -1) return false
-        spent = true; note(Event.POWER, pip); val flat = hypot(pip.vx, pip.vz).coerceAtLeast(.5f)
-        when (power) {
-            Power.PUFF -> { pip.vy = max(pip.vy, 0f) + 4.5f; blast(pip.x, pip.y, pip.z, BLAST, 8f, pip) }
-            Power.TRIO -> for (k in -1..1 step 2) { val a = k * .24f; val b = Body(Body.Kind.PIP, pip.x + pip.vz / flat * k * .75f, pip.y, pip.z - pip.vx / flat * k * .75f, SMALL); b.vx = pip.vx * cos(a) + pip.vz * sin(a); b.vz = pip.vz * cos(a) - pip.vx * sin(a); b.vy = pip.vy + .5f; b.wx = pip.wx; b.wz = pip.wz; solid.bodies += b }
-            // Dritto verso il castello, appena in discesa: buca i biscotti.
-            Power.DASH -> { pip.vx = pip.vx / flat * 23f; pip.vz = pip.vz / flat * 23f; pip.vy = -2.2f - max(0f, pip.y - 2.5f) * 1.4f }
-            Power.SLAM -> { pip.vx *= .12f; pip.vz *= .12f; pip.vy = -21f; slamming = true }
+    fun boost(b: Boost): Boolean {
+        if (state != State.AIM || hard || queue.isEmpty()) return false
+        when (b) {
+            Boost.SIGHT -> { if (sight) return false; sight = true }
+            Boost.GIANT -> { if (giant) return false; giant = true }
+            Boost.QUAKE -> { flat.wake(); for (q in flat.bodies) if (q.im > 0 && !q.held) { q.vx += (rnd.nextFloat() - .5f) * 5f; q.vy += 1.5f + rnd.nextFloat() * 3f; q.w += (rnd.nextFloat() - .5f) * 4f }; for (q in foes) hurt(q, 1.1f, null); time = 0f; state = State.FLY; spent = true; power = Power.PUFF; notes += Note(Event.BOOM, 15f, 0f, 2f) }
         }
         return true
     }
 
-    private fun blast(x: Float, y: Float, z: Float, r: Float, push: Float, but: Body?) {
-        solid.awake = true
-        for (b in solid.bodies.toList()) if (b !== but) {
-            val dx = b.x - x; val dy = b.y - y; val dz = b.z - z; val d = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(.3f); val reach = r + min(.6f, b.reach * .4f); if (d > reach) continue
-            val q = 1 - d / reach; if (!b.held) { val k = push * q * min(1.5f, sqrt(b.im)) / d; b.vx += dx * k; b.vy += dy * k + push * q * .35f; b.vz += dz * k; b.wx += dz * k * .5f; b.wz -= dx * k * .5f }; b.dent(dx / d, dy / d, dz / d, 9f * q)
-            when (b.kind) { Body.Kind.FLUFF -> if (q > .32f) free(b, 9f); Body.Kind.CORN -> if (q > .1f) light(b); Body.Kind.BALLOON -> pop(b); Body.Kind.BISCUIT -> if (q > .45f) crack(b); else -> {} }
+    /** Lancia con angolo [a] (radianti) e forza [k] da 0 a 1. */
+    fun launch(a: Float, k: Float) {
+        if (state != State.AIM || queue.isEmpty()) return
+        power = queue.removeAt(0); used++; streak = 0; time = 0f; calm = 0f; spent = false; jumps = 0; state = State.FLY
+        pip = body(if (giant) PIP * 1.55f else PIP); val v = speed(k); pip.vx = cos(a) * v; pip.vy = sin(a) * v; pip.w = -3f; if (power == Power.SPRING) pip.bounce = .78f
+        giant = false; sight = false; flying.clear(); flying += pip; flat.bodies += pip; flat.wake()
+    }
+    private fun speed(k: Float) = 6f + 12.5f * k.coerceIn(0f, 1f)
+    /** La traiettoria prevista, a coppie x, y; si ferma dove Pip toccherebbe qualcosa. */
+    fun path(a: Float, k: Float, out: FloatArray, dt: Float = .05f): Int {
+        var x = SX; var y = SY; val v = speed(k); val vx = cos(a) * v; var vy = sin(a) * v; var n = 0; val r = if (giant) PIP * 1.55f else PIP
+        while (n < out.size / 2) { repeat(4) { val h = dt / 4; vy -= Flat.G * h; x += vx * h; y += vy * h; for (f in fans) if (y < f.top && kotlin.math.abs(x - f.x) < f.half) vy += LIFT * h; if (y < r || touches(x, y, r)) { out[n * 2] = x; out[n * 2 + 1] = y; return n + 1 } }; out[n * 2] = x; out[n * 2 + 1] = y; n++ }
+        return n
+    }
+    private fun touches(x: Float, y: Float, r: Float) = flat.bodies.any { b -> val dx = x - b.x; val dy = y - b.y; if (b.round) hypot(dx, dy) < r + b.hx else { val c = cos(b.a); val s = sin(b.a); val lx = kotlin.math.abs(c * dx + s * dy) - b.hx; val ly = kotlin.math.abs(-s * dx + c * dy) - b.hy; hypot(maxOf(0f, lx), maxOf(0f, ly)) < r } }
+
+    /** Usa il potere del Pip in volo. */
+    fun act(): Boolean {
+        if (state != State.FLY || spent || pip !in flat.bodies) return false
+        val p = pip; flat.wake(); var force = 1f
+        when (power) {
+            Power.PUFF -> { p.hx *= 1.9f; p.hy = p.hx; p.weigh(.62f); push(p.x, p.y, 2.5f, 6f, 1f, p) }
+            Power.TRIO -> for (s in intArrayOf(-1, 1)) { val a = s * .2f; val q = body(p.hx * .86f); q.x = p.x; q.y = p.y + s * p.hx * 1.9f; q.vx = p.vx * cos(a) - p.vy * sin(a); q.vy = p.vx * sin(a) + p.vy * cos(a); flying += q; flat.bodies += q }
+            Power.DASH -> { val v = p.speed.coerceAtLeast(1f); val go = maxOf(23f, v * 1.8f); p.vx *= go / v; p.vy *= go / v; p.weigh(1.25f) }
+            Power.SLAM -> { p.vx *= .08f; p.vy = -25f; p.weigh(1.7f) }
+            Power.BOOM -> { force = 2f; blast(p.x, p.y, 3.1f, 13f, 9f, p) }
+            Power.SPRING -> { p.vy = maxOf(p.vy, 0f) * .3f + 8.5f; p.vx = p.vx.coerceAtLeast(5f) + 2f; if (++jumps < 2) { notes += Note(Event.POWER, p.x, p.y, force); return true } }
+        }
+        spent = true; notes += Note(Event.POWER, p.x, p.y, force); return true
+    }
+
+    /** Spinge via da un punto; l'effetto cala con la distanza. */
+    private fun push(x: Float, y: Float, r: Float, v: Float, harm: Float, but: Body? = null) {
+        for (b in flat.bodies.toList()) { if (b === but || b.im == 0f) continue; val dx = b.x - x; val dy = b.y - y; val d = hypot(dx, dy); val k = 1 - (d - b.reach * .6f).coerceAtLeast(0f) / r; if (k <= 0) continue
+            if (!b.held) { val g = v * k / (1f + b.mass * .35f); b.vx += dx / d.coerceAtLeast(.2f) * g; b.vy += dy / d.coerceAtLeast(.2f) * g + g * .35f; b.w += (rnd.nextFloat() - .5f) * g }; if (b.kind != Body.Kind.PIP) hurt(b, harm * k, null) }
+        flat.wake()
+    }
+    private fun blast(x: Float, y: Float, r: Float, v: Float, harm: Float, but: Body?) { notes += Note(Event.BOOM, x, y, harm / 4); push(x, y, r, v, harm, but) }
+
+    /** Toglie [k] di resistenza; a zero si rompe, scoppia o fa pace. */
+    private fun hurt(b: Body, k: Float, by: Body?) {
+        if (b.kind.hard == 0f || b.hp <= 0 || b !in flat.bodies || k <= 0) return
+        if (b.shell > 0) { if (k > 1f) { b.shell = 0; b.hit = 0f; notes += Note(Event.SHELL, b.x, b.y, k, b) }; return }
+        val was = b.hp; b.hp -= k; b.hit = 0f
+        if (b.hp > 0) { if (b.kind == Body.Kind.FOE || was > b.kind.hard * .55f && b.hp <= b.kind.hard * .55f) notes += Note(Event.CRACK, b.x, b.y, k, b); return }
+        when (b.kind) {
+            Body.Kind.FOE -> free(b)
+            Body.Kind.CORN -> { flat.remove(b); score += 50; blast(b.x, b.y, 2.7f, 11f, 7f, null) }
+            Body.Kind.BALLOON -> { flat.remove(b); score += 50; notes += Note(Event.POP, b.x, b.y, k, b); for (q in flat.bodies) if (q.rope === b) { q.rope = null; q.held = false }; flat.wake() }
+            else -> { flat.remove(b); score += if (b.kind == Body.Kind.CHOCO) 80 else 30; notes += Note(Event.BREAK, b.x, b.y, k, b) }
         }
     }
-    private fun light(b: Body) { if (b.fuse < 0) b.fuse = .16f }
-    private fun crack(b: Body) { if (b !in broken && (!b.crumb || max(b.hx, max(b.hy, b.hz)) > .3f)) broken += b }
-    private fun pop(b: Body) { if (b !in popped) popped += b }
-    private fun free(f: Body, v: Float) { if (f in freed) return; if (f.armor > 0 && v < 14f) { if (f.fuse <= 0) { f.armor--; f.fuse = .25f; note(Event.SHELL, f) } } else if (f.fuse <= 0) freed += f }
-    private val freed = ArrayList<Body>()
-
-    private fun hit(a: Body, b: Body, v: Float, x: Float, y: Float, z: Float): Boolean {
-        var through = false; val ap = a.kind == Body.Kind.PIP; val bp = b.kind == Body.Kind.PIP
-        for (k in 0..1) { val f = if (k == 0) a else b; val o = if (k == 0) b else a; val p = o.kind == Body.Kind.PIP
-            when (f.kind) {
-                Body.Kind.FLUFF -> if (v > 4.4f || p) { val bare = f.armor == 0 && f.fuse <= 0; free(f, v); if (p && bare) { o.vx *= .93f; o.vz *= .93f; through = true } }
-                Body.Kind.BALLOON -> { pop(f); if (p) through = true }
-                Body.Kind.CORN -> if (v > if (p) 4f else 6.5f) light(f)
-                // Il biscotto si spezza e Pip prosegue, un po' più lento.
-                Body.Kind.BISCUIT -> if (v > if (p) (if (f.crumb) 9f else 7f) else 9f) { crack(f); if (p) { val s = if (power == Power.DASH && spent) .93f else .72f; o.vx *= s; o.vy *= s; o.vz *= s; through = true } }
-                else -> {}
-            } }
-        if ((ap || bp) && v > 2f && time - lastBump !in 0f.. .06f) { lastBump = time; notes += Note(if (a.kind == Body.Kind.GROUND) Event.BOUNCE else Event.HIT, x, y, z, v, if (ap) b else a) }
-        if (slamming && (a === pip || b === pip) && v > 6f) { slamming = false; notes += Note(Event.BOOM, x, y, z, 1f, pip); shock = floatArrayOf(x, y, z) }
-        return through
+    private fun free(b: Body) {
+        flat.remove(b); streak++; val gain = (if (b.boss) 1000 else 200) * streak; score += gain; notes += Note(Event.FREE, b.x, b.y, gain.toFloat(), b)
+        if (b.who == Cast.CLOCK) push(b.x, b.y, 2.8f, 9f, 3f)
+        // La gioia è contagiosa: chi sta vicino si addolcisce un po'.
+        for (q in foes) if (q.hp > 0 && hypot(q.x - b.x, q.y - b.y) < JOY + b.hx) { notes += Note(Event.JOY, q.x, q.y, 0f, b); if (q.shell == 0) hurt(q, 1.1f, null) }
     }
-    private var shock: FloatArray? = null
-
-    /** Dopo ogni passetto: ciò che si è rotto diventa pezzi, senza aspettare il fotogramma. */
-    private fun settleBreaks() {
-        shock?.let { shock = null; blast(it[0], it[1], it[2], 3f, 7.5f, pip) }
-        for (b in broken) if (solid.bodies.remove(b)) {
-            note(Event.BREAK, b); score += 5; val axis = if (b.hx >= b.hy && b.hx >= b.hz) 0 else if (b.hy >= b.hz) 1 else 2; val h = b.half(axis); if (h < .26f || solid.bodies.size > 90) continue
-            val n = if (h > 1.1f) 3 else 2; for (i in 0 until n) { val p = b.piece(axis, (i - (n - 1) / 2f) * 2 * h / n, h / n * .97f); p.vx += (rnd.nextFloat() - .5f) * 1.6f; p.vy += rnd.nextFloat() * .8f; p.vz += (rnd.nextFloat() - .5f) * 1.6f; p.wx += (rnd.nextFloat() - .5f) * 4; p.wz += (rnd.nextFloat() - .5f) * 4; solid.bodies += p }
-        }
-        broken.clear()
-        for (b in popped) if (solid.bodies.remove(b)) { note(Event.POP, b); score += 20; solid.awake = true; for (r in solid.bodies) if (r.tie === b) { r.tie = null; r.held = false } }
-        popped.clear()
-    }
-
-    init { next() }
 
     fun step(dt: Float): List<Note> {
-        notes.removeAll(told); told.clear(); time += dt; for (b in solid.bodies) { b.jiggle(dt); if (b.kind == Body.Kind.FLUFF && b.fuse > 0) b.fuse -= dt }
+        val out = ArrayList<Note>(notes); notes.clear(); time += dt
+        for (b in flat.bodies) { b.age += dt; b.hit += dt; if (b.who == Cast.GHOST) b.y = b.homeY + sin(b.age * 1.7f + b.x) * .22f }
         when (state) {
-            State.FLY, State.CLEAR -> fly(dt)
-            State.AIM, State.WALK -> {
-                if (solid.bodies.any { it.kind == Body.Kind.WOOD }) for (b in solid.bodies) if (b.kind == Body.Kind.WOOD) b.move(dt)
-                if (state == State.WALK) { val k = min(1f, time / WALK); val s = k * k * (3 - 2 * k); pip.x = from[0] + (spotX - from[0]) * s; pip.z = from[2] + (spotZ - from[2]) * s; pip.y = from[1] + (SEAT - from[1]) * s + sin(k * PI.toFloat()) * 1.6f; if (k >= 1) { seat(); state = State.AIM; time = 0f } }
-            }
+            State.WON, State.OVER -> { flat.step(dt); return out }
+            State.CLEAR -> { flat.step(dt); if (time > 2f) if (endless) { level++; flying.clear(); build(); state = State.AIM; time = 0f; out += Note(Event.BUILD, 0f, 0f) } else state = State.WON; return out }
             else -> {}
         }
-        told += notes; return told
+        if (flat.awake) for (f in fans) for (b in flat.bodies) if (b.im > 0 && !b.held && b.y < f.top && kotlin.math.abs(b.x - f.x) < f.half) b.vy += LIFT * dt * min(1.4f, 1f / b.mass.coerceAtLeast(.7f))
+        flat.step(dt)
+        for (h in flat.hits.toList()) land(h)
+        star?.let { s -> flying.firstOrNull { it in flat.bodies && hypot(it.x - s[0], it.y - s[1]) < it.hx + .55f }?.let { star = null; score += 200; if (queue.size < MAX) queue += Power.PUFF; notes += Note(Event.STAR, s[0], s[1]) } }
+        for (b in flat.bodies.toList()) if (b.x !in -6f..34f || b.y < -3f) { if (b.kind == Body.Kind.FOE) free(b) else flat.remove(b) }
+        if (state == State.FLY) settle(dt)
+        out += notes; notes.clear(); return out
     }
 
-    private fun fly(dt: Float) {
-        if (spent && power == Power.PUFF && pip.hx < BIG && state == State.FLY) { pip.hx = min(BIG, pip.hx + dt * 5f); pip.weigh() }
-        for (b in solid.bodies) if (b.y < -9f) { b.y = -9f; b.rest() }
-        solid.step(dt)
-        for (b in solid.bodies.toList()) if (b.kind == Body.Kind.CORN && b.fuse >= 0) { b.fuse -= dt; if (b.fuse < 0 && solid.bodies.remove(b)) { note(Event.BOOM, b, 2f); score += 30; blast(b.x, b.y, b.z, 3.3f, 11f, null) } }
-        star?.let { s -> if (solid.bodies.any { it.kind == Body.Kind.PIP && hypot(hypot(s[0] - it.x, s[1] - it.y), s[2] - it.z) < it.hx + .6f }) { star = null; score += 200; if (queue.size < MAX) queue.add(0, Power.PUFF); notes += Note(Event.STAR, s[0], s[1], s[2]) } }
-        for (b in solid.bodies) {
-            if (b.fallen || b.kind == Body.Kind.PIP || b.held) continue
-            if (b.kind == Body.Kind.FLUFF) { if (b.startY - b.y > .9f) free(b, 20f) } else if (b.startY - b.y > .6f) { b.fallen = true; score += 10 }
-        }
-        for (f in freed) if (solid.bodies.remove(f)) { streak++; score += 100 * streak; note(Event.FREE, f, streak.toFloat()) }
-        freed.clear()
-        if (state == State.CLEAR) { if (time > REST) { if (endless) { next(); notes += Note(Event.BUILD, 0f, 0f, 0f) } else state = State.WON }; return }
-        if (pip.y < -3.5f && still >= 0) { still = -99f; note(Event.SPLASH, pip) }
-        val lying = solid.bodies.all { it.kind != Body.Kind.PIP || it.y < -3.5f || it.speed < .55f }; if (still >= 0) still = if (lying) still + dt else 0f
-        if (solid.bodies.none { it.kind == Body.Kind.FLUFF }) {
-            state = State.CLEAR; time = 0f; score += queue.size * 150
-            stars = if (used <= plan.par) 3 else if (used <= plan.par + 1) 2 else 1; notes += Note(Event.CLEAR, pip.x, pip.y, pip.z); return
-        }
-        if (time > 1f && (still > .3f || still < 0) && solid.calm(.3f) && solid.bodies.none { it.kind == Body.Kind.CORN && it.fuse >= 0 } || time > LIMIT) settle()
+    private fun land(h: Flat.Hit) {
+        val a = h.a; val b = h.b; val mine = a.kind == Body.Kind.PIP || b?.kind == Body.Kind.PIP; val k = h.force
+        if (mine) { val other = if (a.kind == Body.Kind.PIP) b else a; notes += Note(if (other == null) Event.BOUNCE else Event.HIT, h.x, h.y, k, other)
+            // La picchiata fa tremare tutto intorno al punto in cui arriva.
+            val p = if (a.kind == Body.Kind.PIP) a else b!!; if (power == Power.SLAM && spent && p === pip && jumps == 0) { jumps = 1; push(h.x, h.y, 2.6f, 7f, 3.5f, p) } } else if (k > 5f) notes += Note(Event.HIT, h.x, h.y, k * .6f, b ?: a)
+        val boost = if (mine) 1.15f * if (power == Power.DASH && spent) 1.7f else 1f else .8f
+        for (q in listOf(a, b)) if (q != null && q.kind != Body.Kind.PIP) hurt(q, (k * boost - if (q.kind == Body.Kind.FOE) 1.1f else 1.5f).coerceAtMost(if (q.boss) 6f else 99f), if (mine) pip else null)
     }
 
-    private fun settle() {
-        solid.bodies.removeAll { it !== pip && (it.y < -1f || it.kind == Body.Kind.PIP) }; solid.freeze()
-        if (queue.isEmpty()) { state = State.OVER; note(Event.OVER, pip); return }
-        from[0] = pip.x; from[1] = max(pip.y, -2f); from[2] = pip.z; val d = hypot(pip.x, pip.z); val a = if (d < .8f) angle else atan2(pip.x, pip.z); angle = a; far = d.coerceIn(7f, 8.6f)
-        // Un posto libero dai pezzi caduti, il più vicino possibile.
-        search@ for (i in 0..24) for (r in floatArrayOf(far, 7.6f, 8.6f)) {
-            val t = a + (if (i % 2 == 0) i else -i) * .09f; val x = sin(t) * r; val z = cos(t) * r
-            if (solid.bodies.none { it !== pip && near(it, x, SEAT, z) < .8f }) { angle = t; far = r; break@search }
-        }
-        state = State.WALK; time = 0f; pip.rest()
+    private fun settle(dt: Float) {
+        if (foes.isEmpty()) { state = State.CLEAR; time = 0f; score += queue.size * 300; stars = if (used <= plan.par) 3 else if (used == plan.par + 1) 2 else 1; notes += Note(Event.CLEAR, pip.x, pip.y); return }
+        val live = flying.filter { it in flat.bodies }; calm = if (live.all { it.speed < .9f } && !flat.bodies.any { it.im > 0 && !it.held && it.speed > 1.2f }) calm + dt else 0f
+        if (calm < .55f && time < 9f) return
+        for (p in live) { notes += Note(Event.POP, p.x, p.y, 0f, p); flat.remove(p) }; flying.clear(); time = 0f; streak = 0
+        if (queue.isEmpty()) { state = State.OVER; notes += Note(Event.OVER, SX, SY) } else state = State.AIM
     }
-
-    companion object { const val HARD = 100;
-        const val EDGE = 10.4f; const val SIZE = .5f; const val BIG = 1f; const val SMALL = .38f; const val SEAT = 1.15f; const val PITCH = .62f; const val FLUFF = .42f; const val BLAST = 3.1f; const val MAX = 8
-        const val WALK = .8f; const val REST = 2.2f; const val LIMIT = 9f
-    }
+    companion object { const val HARD = 100; const val PIP = .46f; const val SX = 2.7f; const val SY = 2.15f; const val MAX = 7; const val JOY = 1.35f; const val LIFT = 26f }
 }

@@ -10,8 +10,8 @@ import kotlin.random.Random
  * Le misure sono in larghezze di schermo, così vale per ogni telefono.
  */
 class Catch(private val tall: Float, private val rnd: Random = Random.Default, private val pool: List<Perk> = Perk.entries) {
-    enum class Kind { BERRY, STAR, CHILI, MAGNET, MILK }
-    enum class Event { YUM, SHINE, FULL, BANK, KNOCK, OUCH, OVER, MAGNET, MILK, COOL, CLOSE, QUOTA, DAY, MISSED, CHOOSE }
+    enum class Kind { BERRY, STAR, CHILI, ONION, MAGNET, MILK }
+    enum class Event { YUM, CRY, SHINE, FULL, BANK, KNOCK, OUCH, OVER, MAGNET, MILK, COOL, CLOSE, QUOTA, DAY, MISSED, CHOOSE }
     enum class Sky { CLEAR, WIND, STORM }
     /** Potenziamenti fra cui scegliere a fine giornata; i primi sei ci sono sempre, gli altri si sbloccano coi gradi. */
     enum class Perk(val title: Int, val how: Int, val max: Int) {
@@ -40,6 +40,8 @@ class Catch(private val tall: Float, private val rnd: Random = Random.Default, p
     var magnet = 0f; private set
     var milk = 0f; private set
     var feast = 0f; private set
+    /** Con le lacrime agli occhi Pip va a metà velocità. */
+    var cry = 0f; private set
     var choosing = false; private set
     var offers = emptyList<Perk>(); private set
     /** Ultima consegna, e conteggi della partita per le missioni. */
@@ -62,11 +64,11 @@ class Catch(private val tall: Float, private val rnd: Random = Random.Default, p
     val top get() = head - load.size * LAYER
     val wind get() = if (sky == Sky.WIND) sin(time * .9f) * .16f else 0f
     private val reach get() = .13f + .02f * has(Perk.REACH)
-    private val speed get() = (3.2f - (.17f - .045f * has(Perk.LEGS)) * load.size).coerceAtLeast(1.1f)
+    private val speed get() = (3.2f - (.17f - .045f * has(Perk.LEGS)) * load.size).coerceAtLeast(1.1f) * if (cry > 0) .5f else 1f
 
     fun step(dt: Float, aim: Float): List<Event> {
         if (over || choosing) return emptyList()
-        val out = ArrayList<Event>(); time += dt; magnet = maxOf(0f, magnet - dt); milk = maxOf(0f, milk - dt); feast = maxOf(0f, feast - dt); gift -= dt
+        val out = ArrayList<Event>(); time += dt; magnet = maxOf(0f, magnet - dt); milk = maxOf(0f, milk - dt); cry = maxOf(0f, cry - dt); feast = maxOf(0f, feast - dt); gift -= dt
         x += ((aim - x) * minOf(1f, dt * 16f)).coerceIn(-speed * dt, speed * dt)
         if (left > 0) { left -= dt; spawn(dt); if (left <= 0) { cues.clear(); left = 0f; rest = 0f } }
         else if (items.isEmpty()) { rest -= dt; if (rest <= 0) { if (day > 0 && !dusk(out)) return out; if (day == 0) dawn(out) } }
@@ -98,7 +100,7 @@ class Catch(private val tall: Float, private val rnd: Random = Random.Default, p
         val storm = sky == Sky.STORM; val gap = (.56f - day * .022f).coerceAtLeast(.3f); val hot = (.1f + day * .025f).coerceAtMost(.3f) * if (storm) 1.6f else 1f; val shine = (.05f + .05f * has(Perk.STARS)) * if (storm) 2.5f else 1f
         fun good() = if (rnd.nextFloat() < shine) Kind.STAR else Kind.BERRY
         /** Un peperoncino cade di fianco alla fila, mai sopra al suo percorso. */
-        fun beside(x: Float) { if (rnd.nextFloat() < hot * 1.6f) cues += Cue(gap * .5f, Kind.CHILI, if (x > .5f) x - .32f - rnd.nextFloat() * .1f else x + .32f + rnd.nextFloat() * .1f) }
+        fun beside(x: Float) { if (rnd.nextFloat() < hot * 1.6f) cues += Cue(gap * .5f, if (day > 1 && rnd.nextInt(3) == 0) Kind.ONION else Kind.CHILI, if (x > .5f) x - .32f - rnd.nextFloat() * .1f else x + .32f + rnd.nextFloat() * .1f) }
         if (gift <= 0) { gift = 15f + rnd.nextFloat() * 8; cues += Cue(gap, if (rnd.nextBoolean()) Kind.MAGNET else Kind.MILK, .15f + rnd.nextFloat() * .7f) }
         when (rnd.nextInt(if (day < 2) 3 else 5)) {
             0 -> repeat(5) { val at = .1f + rnd.nextFloat() * .8f; cues += Cue(gap, good(), at); beside(at) }
@@ -114,9 +116,11 @@ class Catch(private val tall: Float, private val rnd: Random = Random.Default, p
         val pull = if (magnet > 0) 5f else .55f * has(Perk.MAGNET); val it = items.iterator()
         while (it.hasNext()) {
             val i = it.next(); i.y += i.speed * dt; i.x = (i.x + wind * dt).coerceIn(.05f, .95f)
-            if (pull > 0 && i.kind != Kind.CHILI && i.y > tall * .3f) i.x += (x - i.x) * minOf(1f, dt * pull)
+            if (pull > 0 && i.kind != Kind.CHILI && i.kind != Kind.ONION && i.y > tall * .3f) i.x += (x - i.x) * minOf(1f, dt * pull)
             val gap = abs(i.x - x)
-            if (i.kind == Kind.CHILI) {
+            if (i.kind == Kind.ONION) {
+                if (i.y in top..head + .16f && gap < .1f) { it.remove(); if (milk > 0) { score += 3; out += Event.COOL } else { cry = 3f; out += Event.CRY }; continue }
+            } else if (i.kind == Kind.CHILI) {
                 val onPile = load.isNotEmpty() && i.y in top..head && gap < .07f
                 if (onPile || i.y in head..head + .16f && gap < .105f) {
                     it.remove()
@@ -141,7 +145,7 @@ class Catch(private val tall: Float, private val rnd: Random = Random.Default, p
         val stars = load.count { it == Kind.STAR }; val full = n >= cap; banked = n; worth = ((n + stars * 3) * (1 + n / 3) * combo * (1 + .2f * has(Perk.VALUE))).toInt(); score += worth
         total += n; shiny += stars; tallest = maxOf(tallest, n); load.clear(); side = -side; out += Event.BANK
         combo = if (full) minOf(4, combo + 1) else combo
-        val was = got; got += n + stars; if (was < quota && got >= quota && left > 0) { feast = 4f; rest = .3f; cues.clear(); items.removeAll { it.kind == Kind.CHILI }; out += Event.QUOTA }
+        val was = got; got += n + stars; if (was < quota && got >= quota && left > 0) { feast = 4f; rest = .3f; cues.clear(); items.removeAll { it.kind == Kind.CHILI || it.kind == Kind.ONION }; out += Event.QUOTA }
     }
     companion object { const val LAYER = .05f; const val LEAST = 3 }
 }

@@ -281,24 +281,6 @@ class ScreensTest : Screens() {
         org.junit.Assert.assertTrue(picks > 5)
         assertEquals(Stage.Phase.OVER, g.phase); org.junit.Assert.assertTrue(pr.getInt("bestPuff", 0) > 0); ev(g, 0, 400f); assertEquals(Stage.Phase.OVER, g.phase); shot(g, "n-coccole-fine")
 
-        // La fionda: mappa, mira, volo, poteri, tutti i castelli e le due fini.
-        val book = SlingBook(a); shot(SlingHome(a) {}, "p-mappa0"); assertEquals(0, book.total); org.junit.Assert.assertTrue(book.open(2) && !book.open(3)); for (l in 1..8) book.earn(l, 1 + l % 3); book.earn(1, 1); assertEquals(2, book.stars(1)); org.junit.Assert.assertTrue(book.open(10) && !book.open(11)); shot(SlingHome(a) {}, "p-mappa")
-        val sling = SlingView::class.java.getDeclaredField("game").apply { isAccessible = true }
-        for (l in 1..Castles.COUNT) {
-            val v = SlingView(a, l) {}; shot(v, "p-x"); v.go(); val g = sling.get(v) as Sling; repeat(170) { v.advance(1 / 60f) }; shot(v, "p-castello$l")
-            g.launch(0f, .5f); repeat(26) { v.advance(1 / 60f) }; g.act(); repeat(if (l % 2 == 0) 30 else 48) { v.advance(1 / 60f) }; shot(v, "p-colpo$l")
-        }
-        val o = SlingView(a, 1) {}; shot(o, "p-x"); o.go(); fun world() = sling.get(o) as Sling
-        fun at(t: Int, x: Float, y: Float) = o.onTouchEvent(android.view.MotionEvent.obtain(0, 100, t, x, y, 0))
-        fun run(s: Float) = repeat((s * 60).toInt()) { o.advance(1 / 60f) }
-        run(2.6f); at(0, 411f, 500f); at(2, 200f, 500f); run(.6f); shot(o, "p-guarda"); at(1, 200f, 500f); run(1f); assertEquals("Guardarsi intorno non è un tiro", Sling.State.AIM, world().state)
-        at(0, 411f, 1300f); at(2, 411f, 1320f); at(1, 411f, 1320f); assertEquals("Un tiro appena accennato non parte", Sling.State.AIM, world().state)
-        at(0, 411f, 1300f); at(2, 411f, 1580f); run(.05f); shot(o, "p-mira"); at(1, 411f, 1580f); assertEquals(Sling.State.FLY, world().state); run(.4f); at(0, 400f, 800f); org.junit.Assert.assertTrue(world().spent); run(.15f); shot(o, "p-volo")
-        var tries = 0; while (world().state != Sling.State.OVER && world().state != Sling.State.WON && tries++ < 60) { if (world().state == Sling.State.AIM) world().launch(1.3f, 0f); run(1f) }; assertEquals(Sling.State.OVER, world().state); run(1f); shot(o, "p-perso"); o.pause(); shot(o, "p-pausa"); assertEquals(Stage.Phase.PAUSED, o.phase)
-        o.go(); run(.1f); world().solid.bodies.removeAll { it.kind == Body.Kind.FLUFF }; world().launch(0f, .3f); run(5f); assertEquals(Sling.State.WON, world().state); shot(o, "p-vinto"); assertEquals(3, book.stars(1))
-        // La sfida: si apre con tre stelle, e vinta dà la corona.
-        val hd = SlingView(a, Sling.HARD + 3) {}; shot(hd, "p-x"); hd.go(); repeat(170) { hd.advance(1 / 60f) }; shot(hd, "p-sfida"); val hg = sling.get(hd) as Sling; hg.solid.bodies.removeAll { it.kind == Body.Kind.FLUFF }; hg.launch(0f, .3f); repeat(300) { hd.advance(1 / 60f) }; shot(hd, "p-corona"); org.junit.Assert.assertTrue(book.crowned(3) && !book.crowned(4) && book.crownTotal == 1); for (q in 1..5) book.earn(q, 3); shot(SlingHome(a) {}, "p-mappa2")
-        val e = SlingView(a, 0) {}; shot(e, "p-inizio"); e.onTouchEvent(android.view.MotionEvent.obtain(0, 100, 0, 1f, 900f, 0)); val eg = sling.get(e); tries = 0; while (e.phase == Stage.Phase.PLAY && tries++ < 90) { (sling.get(e) as Sling).launch(1.3f, 0f); repeat(60) { e.advance(1 / 60f) } }; assertEquals("Finiti i tiri si perde", Stage.Phase.OVER, e.phase); org.junit.Assert.assertNotNull(eg); shot(e, "p-fine"); assertEquals(Game.SLING, Game.asked("lancia pip"))
 
         val field = LandView::class.java.getDeclaredField("land").apply { isAccessible = true }
         for (level in 1..4) {
@@ -345,6 +327,44 @@ class ScreensTest : Screens() {
         fun call(n: String) = GameActivity::class.java.getDeclaredMethod(n).apply { isAccessible = true }.invoke(act)
         fun top() = act.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
         GameActivity::class.java.getDeclaredMethod("play", Game::class.java).apply { isAccessible = true }.invoke(act, Game.MUNCH); call("puzzles"); org.junit.Assert.assertTrue(top() is PuzzleHome); call("leave"); org.junit.Assert.assertTrue(top() is MunchHome); call("leave"); org.junit.Assert.assertTrue(top() is GameMenu); call("leave"); org.junit.Assert.assertTrue(act.isFinishing)
+    }
+
+    /** La fionda in orizzontale: mappa, mira, volo, poteri, potenziamenti, tutte le costruzioni e le due fini. */
+    @Test fun fionda() {
+        val a = Robolectric.buildActivity(Activity::class.java).setup().get(); val book = SlingBook(a); shot(SlingHome(a) {}, "p-mappa0"); assertEquals(0, book.total); org.junit.Assert.assertTrue(book.open(2) && !book.open(3)); for (l in 1..8) book.earn(l, 1 + l % 3); book.earn(1, 1); assertEquals(2, book.stars(1)); org.junit.Assert.assertTrue(book.open(10) && !book.open(11)); shot(SlingHome(a) {}, "p-mappa")
+        fun wide(v: View, n: String) { v.measure(View.MeasureSpec.makeMeasureSpec(1782, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(822, View.MeasureSpec.EXACTLY)); v.layout(0, 0, 1782, 822); val b = Bitmap.createBitmap(1782, 822, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File("build/screens/$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val sling = SlingView::class.java.getDeclaredField("game").apply { isAccessible = true }
+        fun of(v: SlingView) = sling.get(v) as Sling
+        for (l in 1..Castles.COUNT) { val v = SlingView(a, l) {}; wide(v, "p-x"); v.go(); repeat(150) { v.advance(1 / 60f) }; wide(v, "p-castello$l"); of(v).launch(.42f, .72f); repeat(48) { v.advance(1 / 60f) }; of(v).act(); repeat(if (l % 2 == 0) 14 else 30) { v.advance(1 / 60f) }; wide(v, "p-colpo$l") }
+        val o = SlingView(a, 1) {}; wide(o, "p-x"); o.go()
+        fun at(k: Int, x: Float, y: Float) = o.onTouchEvent(android.view.MotionEvent.obtain(0, 0, k, x, y, 0))
+        fun run(t: Float) = repeat((t * 60).toInt()) { o.advance(1 / 60f) }
+        run(1f)
+        at(0, 700f, 500f); at(2, 695f, 503f); at(1, 695f, 503f); assertEquals("Un tiro appena accennato non parte", Sling.State.AIM, of(o).state)
+        val was = book.stock(Boost.SIGHT); at(0, 60f, 176f); at(1, 60f, 176f); org.junit.Assert.assertTrue(of(o).sight); assertEquals(was - 1, book.stock(Boost.SIGHT))
+        at(0, 700f, 500f); at(2, 500f, 600f); run(.05f); wide(o, "p-mira"); at(1, 500f, 600f); assertEquals(Sling.State.FLY, of(o).state); run(.4f); at(0, 900f, 400f); org.junit.Assert.assertTrue(of(o).spent); run(.1f); wide(o, "p-volo")
+        var n = 0; while (of(o).state != Sling.State.OVER && n++ < 60) { if (of(o).state == Sling.State.AIM) of(o).launch(1.4f, 0f); run(1f) }; assertEquals(Sling.State.OVER, of(o).state); wide(o, "p-perso"); o.pause(); assertEquals(Stage.Phase.PAUSED, o.phase); wide(o, "p-pausa")
+        o.go(); run(.1f); of(o).flat.bodies.removeAll { it.kind == Body.Kind.FOE }; of(o).launch(.3f, .3f); run(5f); assertEquals(Sling.State.WON, of(o).state); wide(o, "p-vinto"); assertEquals(3, book.stars(1))
+        val hd = SlingView(a, Sling.HARD + 3) {}; wide(hd, "p-x"); hd.go(); repeat(150) { hd.advance(1 / 60f) }; wide(hd, "p-sfida"); of(hd).flat.bodies.removeAll { it.kind == Body.Kind.FOE }; of(hd).launch(.3f, .3f); repeat(300) { hd.advance(1 / 60f) }; wide(hd, "p-corona"); org.junit.Assert.assertTrue(book.crowned(3) && book.crownTotal == 1)
+        val e = SlingView(a, 0) {}; wide(e, "p-inizio"); e.onTouchEvent(android.view.MotionEvent.obtain(0, 100, 0, 1f, 700f, 0)); n = 0; while (e.phase == Stage.Phase.PLAY && n++ < 90) { of(e).launch(1.4f, 0f); repeat(60) { e.advance(1 / 60f) } }; assertEquals("Finiti i tiri si perde", Stage.Phase.OVER, e.phase); repeat(60) { e.advance(1 / 60f) }; wide(e, "p-fine")
+        // Tutto il cast, imbronciato e contento.
+        val b = Bitmap.createBitmap(1700, 760, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFFDDF0FF.toInt()); val t = Troupe(Art()); t.comb(60f); for (w in Cast.entries) for (j in 0..1) { c.save(); c.translate(140f + w.ordinal % 5 * 355f + j * 165f, 180f + w.ordinal / 5 * 360f); t.draw(c, w, 60f, j.toFloat(), 0f, 1f, w.ordinal); c.restore() }; File("build/screens/cast.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Weights: mappa, mira, ogni pezzo, folata, conto alla rovescia, le due fini e la resistenza. */
+    @Test fun weights() {
+        val a = Robolectric.buildActivity(Activity::class.java).setup().get(); val book = WeightsBook(a); org.junit.Assert.assertTrue(book.open(2) && !book.open(3)); for (l in 1..9) book.earn(l, 1 + l % 3); book.earn(2, 1); assertEquals(3, book.stars(2)); shot(WeightsHome(a) {}, "x-mappa")
+        val field = WeightsView::class.java.getDeclaredField("game").apply { isAccessible = true }
+        fun of(v: WeightsView) = field.get(v) as Weights
+        fun run(v: WeightsView, t: Float) = repeat((t * 60).toInt()) { v.advance(1 / 60f) }
+        fun ev(v: View, k: Int, x: Float) = v.onTouchEvent(android.view.MotionEvent.obtain(0, 0, k, x, 1200f, 0))
+        val v = WeightsView(a, 1) {}; shot(v, "x-0"); v.go(); run(v, .5f); ev(v, 0, 300f); ev(v, 2, 240f); run(v, .1f); shot(v, "x-mira"); ev(v, 1, 240f); assertEquals(1, of(v).placed); run(v, .2f); shot(v, "x-cade"); run(v, .8f); ev(v, 0, 580f); ev(v, 1, 580f); run(v, 2f); assertEquals(Weights.State.HOLD, of(v).state); shot(v, "x-conto"); run(v, 3f); assertEquals(Weights.State.WON, of(v).state); org.junit.Assert.assertTrue(book.stars(1) >= 2); shot(v, "x-vinto")
+        v.go(2); run(v, .3f); repeat(4) { ev(v, 0, 790f); ev(v, 1, 790f); run(v, 1f) }; assertEquals(Weights.State.LOST, of(v).state); shot(v, "x-perso"); v.go(); assertEquals(0, of(v).placed); v.pause(); shot(v, "x-pausa")
+        for (l in listOf(9, 18, 20, 24)) { val g = WeightsView(a, l) {}; shot(g, "x-x"); g.go(); run(g, .2f); var n = 0; while (of(g).queue.size > 2 && of(g).state == Weights.State.PLACE && n++ < 40) { val w = of(g); val m = w.current!!.mass; val u = (-17..17).map { it / 20f }.minByOrNull { x -> kotlin.math.abs(w.torque() + m * (x - w.pivot)) + if (w.items.any { kotlin.math.abs(it.u - x) < it.kind.half + w.current!!.half }) .25f else 0f }!!; w.drop(u); run(g, 1f); if (w.blow > 0 || w.warn > 0) shot(g, "x-vento$l") }; shot(g, "x-livello$l") }
+        val e = WeightsView(a, 0) {}; shot(e, "x-resistenza"); e.onTouchEvent(android.view.MotionEvent.obtain(0, 100, 0, 1f, 700f, 0)); run(e, 3f); shot(e, "x-resistenza1"); var n = 0; while (e.phase == Stage.Phase.PLAY && n++ < 200) { of(e).drop(.9f); run(e, 1f) }; assertEquals(Stage.Phase.OVER, e.phase); run(e, 1f); shot(e, "x-fine")
+        assertEquals(Game.WEIGHTS, Game.asked("bilancia")); shot(GameMenu(a) {}, "x-menu")
+        // Fine a tutti i pezzi, in fila.
+        val b = Bitmap.createBitmap(1700, 420, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFFF3EAFF.toInt()); val q = Pieces(Art()); for (k in Weights.Kind.entries) { c.save(); c.translate(110f + k.ordinal * 185f, 360f); q.draw(c, k, 560f, null, 1f); c.restore() }; val chick = Weights.Item(Weights.Kind.EGG, 0f).also { it.hatched = true }; c.save(); c.translate(1600f, 360f); q.draw(c, Weights.Kind.EGG, 560f, chick, 1f); c.restore(); File("build/screens/pezzi.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun LandView.touchFor(jump: Boolean) {

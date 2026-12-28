@@ -145,6 +145,8 @@ class GuardTest {
         val c = Robolectric.buildService(PipService::class.java).create().startCommand(0, 1); val s = c.get(); fun seen() = (s.field("handle") as android.view.View).visibility == android.view.View.VISIBLE
         val g = Robolectric.buildActivity(GameActivity::class.java, Intent().putExtra("game", "PUFF")).setup(); assertFalse(seen()); assertTrue(s.field("handle") != null)
         g.pause().stop(); assertTrue("Uscendo", seen()); g.restart().resume(); assertFalse("Tornando", seen()); g.pause().stop().destroy(); assertTrue("Chiuso", seen())
+        // Un gioco aperto sopra a un altro: il primo si ferma dopo che il secondo è già partito.
+        val one = Robolectric.buildActivity(GameActivity::class.java, Intent().putExtra("game", "PUFF")).setup().pause(); val two = Robolectric.buildActivity(GameActivity::class.java, Intent().putExtra("game", "CATCH")).setup(); one.stop().destroy(); assertFalse("Cambio di gioco", seen()); two.pause().stop().destroy(); assertTrue(seen())
         val m = Robolectric.buildActivity(GameActivity::class.java, Intent().putExtra("game", "SLING")).setup(); assertTrue(seen()); m.pause().stop().destroy(); c.destroy()
     }
 }
