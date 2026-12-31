@@ -495,6 +495,8 @@ object Units {
 
 /** Umore di fondo, secondo l'ora e la batteria. [arg] è un numero o l'id di un altro testo. */
 class Vibe(val mood: PipView.Mood, private val words: Int, private val arg: Int = 0) {
+    /** Un saluto che dice già qualcosa: non si scambia con una battuta. */
+    val fixed get() = words == R.string.hello_hungry || words == R.string.hello_feast || words == R.string.hello_charging
     fun hello(c: android.content.Context) = when (words) { R.string.hello_hungry -> c.tr(words, arg); R.string.hello_feast -> c.tr(words, c.tr(arg)); else -> c.tr(words) }
     companion object {
         fun asleep(hour: Int) = hour >= 23 || hour < 6

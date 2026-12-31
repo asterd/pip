@@ -55,8 +55,8 @@ enum class Every(val title: Int, val gap: Int = 0) {
     }
 }
 
-/** [start] è l'avvio di un timer, o la prima volta di un promemoria che si ripete; [left] è il tempo che resta a un timer in pausa; [series] lega fra loro le volte di una ripetizione. */
-data class Reminder(val id: Int, val at: Long, val text: String, val timer: Boolean, val fired: Boolean = false, val start: Long = 0, val ring: Ring = if (timer) Ring.ALARM else Ring.SOUND, val tone: String = "", val every: Every = Every.ONCE, val left: Long = 0, val series: Int = 0, val phase: Int = 0) {
+/** [start] è l'avvio di un timer, o la prima volta di un promemoria che si ripete; [late] conta i rinvii, [left] è il tempo che resta a un timer in pausa; [series] lega fra loro le volte di una ripetizione. */
+data class Reminder(val id: Int, val at: Long, val text: String, val timer: Boolean, val fired: Boolean = false, val start: Long = 0, val ring: Ring = if (timer) Ring.ALARM else Ring.SOUND, val tone: String = "", val every: Every = Every.ONCE, val left: Long = 0, val series: Int = 0, val phase: Int = 0, val late: Int = 0) {
     val loud get() = ring == Ring.ALARM
     val waiting get() = !fired && left == 0L
     fun local(): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault())
@@ -72,12 +72,12 @@ object Reminders {
     private fun prefs(c: Context) = c.getSharedPreferences("reminders", Context.MODE_PRIVATE)
 
     fun all(c: Context): List<Reminder> = prefs(c).items { it.run {
-        Reminder(getInt("id"), getLong("at"), getString("text"), getBoolean("timer"), getBoolean("fired"), optLong("start"), Ring.of(optString("ring"), optBoolean("loud", getBoolean("timer"))), optString("tone"), Every.entries.firstOrNull { e -> e.name == optString("every") } ?: Every.ONCE, optLong("left"), optInt("series"), optInt("phase")) } }.sortedBy { it.at }
+        Reminder(getInt("id"), getLong("at"), getString("text"), getBoolean("timer"), getBoolean("fired"), optLong("start"), Ring.of(optString("ring"), optBoolean("loud", getBoolean("timer"))), optString("tone"), Every.entries.firstOrNull { e -> e.name == optString("every") } ?: Every.ONCE, optLong("left"), optInt("series"), optInt("phase"), optInt("late")) } }.sortedBy { it.at }
     fun find(c: Context, id: Int) = all(c).firstOrNull { it.id == id }
 
     private fun save(c: Context, l: List<Reminder>) {
         val a = JSONArray()
-        l.forEach { a.put(JSONObject().put("id", it.id).put("at", it.at).put("text", it.text).put("timer", it.timer).put("fired", it.fired).put("start", it.start).put("ring", it.ring.name).put("tone", it.tone).put("every", it.every.name).put("left", it.left).put("series", it.series).put("phase", it.phase)) }
+        l.forEach { a.put(JSONObject().put("id", it.id).put("at", it.at).put("text", it.text).put("timer", it.timer).put("fired", it.fired).put("start", it.start).put("ring", it.ring.name).put("tone", it.tone).put("every", it.every.name).put("left", it.left).put("series", it.series).put("phase", it.phase).put("late", it.late)) }
         // commit: subito dopo il processo potrebbe essere chiuso.
         prefs(c).edit().putString("items", a.toString()).putString("zone", ZoneId.systemDefault().id).commit()
         PipService.timersChanged(); Widget.refresh(c)
@@ -100,9 +100,9 @@ object Reminders {
 
     private fun number(c: Context): Int { val id = prefs(c).getInt("next", 100); prefs(c).edit().putInt("next", id + 1).apply(); return id }
     /** Senza [ring] le sveglie e i timer suonano, gli altri usano l'avviso scelto nelle impostazioni. */
-    fun add(c: Context, at: Long, text: String, timer: Boolean, loud: Boolean = timer, ring: Ring? = null, tone: String = "", every: Every = Every.ONCE): Reminder {
+    fun add(c: Context, at: Long, text: String, timer: Boolean, loud: Boolean = timer, ring: Ring? = null, tone: String = "", every: Every = Every.ONCE, late: Int = 0): Reminder {
         val id = number(c); val how = ring ?: if (loud) Ring.ALARM else Ring.usual(c); val sound = if (ring == null && !loud) Ring.usualTone(c) else tone
-        return Reminder(id, at, text, timer, false, if (timer) System.currentTimeMillis() else at, how, sound, every, series = if (every == Every.ONCE) 0 else id).also { save(c, all(c) + it); schedule(c, it) }
+        return Reminder(id, at, text, timer, false, if (timer) System.currentTimeMillis() else at, how, sound, every, series = if (every == Every.ONCE) 0 else id, late = late).also { save(c, all(c) + it); schedule(c, it) }
     }
     /** Un promemoria che vale adesso: compare subito, e si può posticipare come gli altri. */
     fun now(c: Context, text: String) = fire(c, add(c, System.currentTimeMillis(), text, false).id)
@@ -129,7 +129,7 @@ object Reminders {
     /** Lo ripropone più tardi; con [minutes] a zero, domani alla stessa ora. */
     fun snooze(c: Context, id: Int, minutes: Int = 10) {
         val r = find(c, id) ?: return; remove(c, id); val now = System.currentTimeMillis()
-        add(c, if (minutes > 0) now + minutes * 60_000L else Every.DAY.next(r.local(), LocalDateTime.now()).let { if (it.toLocalDate() == LocalDateTime.now().toLocalDate()) it.plusDays(1) else it }.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), r.text, r.timer && minutes > 0, ring = r.ring, tone = r.tone)
+        add(c, if (minutes > 0) now + minutes * 60_000L else Every.DAY.next(r.local(), LocalDateTime.now()).let { if (it.toLocalDate() == LocalDateTime.now().toLocalDate()) it.plusDays(1) else it }.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), r.text, r.timer && minutes > 0, ring = r.ring, tone = r.tone, late = r.late + 1)
     }
     /** Minuti in più a un timer in corso. */
     fun plus(c: Context, id: Int, minutes: Int = 1) {

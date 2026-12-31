@@ -159,7 +159,7 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
 
     protected fun buzz(kind: Int) = performHapticFeedback(kind)
     protected fun end() {
-        phase = Phase.OVER; calm = 0f; climbed = quests?.close() == true; record = score > best && score > 0; pip.rotation = 0f; pip.alpha = 1f
+        phase = Phase.OVER; calm = 0f; climbed = quests?.close() == true; record = score > best && score > 0; if (record) Wit.cheer(context); pip.rotation = 0f; pip.alpha = 1f
         if (record) { best = score; prefs.edit().putInt(key, best).apply() }
         pip.mood(if (record) PipView.Mood.HAPPY else PipView.Mood.WORRIED); if (record || climbed) { party(); chime?.win() } else chime?.nope(); shift()
     }

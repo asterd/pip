@@ -165,6 +165,8 @@ class SettingsActivity : Activity() {
             render()
         }
 
+        Hints.on(this).let { h -> step(tr(R.string.tips), tr(if (h) R.string.tips_on else R.string.tips_off), false, tr(if (h) R.string.turn_off else R.string.turn_on)) { Hints.setOn(this, !h); render() } }
+
         step(tr(R.string.perm_overlay), tr(R.string.perm_overlay_why), overlay) { go(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)) }
         step(tr(R.string.perm_usage), tr(R.string.perm_usage_why), usage) { go(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         if (!on || free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), free) { battery(pkg) }

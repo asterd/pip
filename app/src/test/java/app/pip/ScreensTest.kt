@@ -156,8 +156,8 @@ class ScreensTest : Screens() {
         val app = RuntimeEnvironment.getApplication(); org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
         val c = Robolectric.buildService(PipService::class.java).create().startCommand(0, 1); val s = c.get()
         fun field(n: String) = PipService::class.java.getDeclaredField(n).apply { isAccessible = true }.get(s)
-        val say = PipService::class.java.getDeclaredMethod("say", String::class.java).apply { isAccessible = true }
-        say.invoke(s, "Ti voglio bene. Fine del messaggio.")
+        val say = PipService::class.java.getDeclaredMethod("say", String::class.java, Boolean::class.java).apply { isAccessible = true }
+        say.invoke(s, "Ti voglio bene. Fine del messaggio.", false)
         val b = field("bubble") as View; val lp = b.layoutParams as android.view.WindowManager.LayoutParams
         org.junit.Assert.assertTrue("Il fumetto sta nello schermo: ${lp.x}", lp.x >= 0 && lp.x + b.measuredWidth <= 822)
         org.robolectric.shadows.ShadowLooper.idleMainLooper(8, java.util.concurrent.TimeUnit.SECONDS); org.junit.Assert.assertNull(field("bubble"))
@@ -249,8 +249,10 @@ class ScreensTest : Screens() {
         fun touch(x: Float) = g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, x, 900f, 0))
         val game = CatchView::class.java.getDeclaredField("game").apply { isAccessible = true }; fun now() = game.get(g) as Catch
         fun phase() = g.phase.toString()
+        // I frutti cadono a caso: finché si prova la giornata, il giocatore finto non può perdere.
+        val lives = Catch::class.java.getDeclaredField("lives").apply { isAccessible = true }
         // Raccoglie, e quando la pila è alta va al cesto; a fine giornata sceglie una carta.
-        fun run(frames: Int, until: () -> Boolean = { false }) { var n = 0; while (n++ < frames && !until() && phase() == "PLAY") { val m = now(); if (n % 8 == 0) touch(822 * (if (m.load.size >= 6) m.nest else m.items.filter { it.kind != Catch.Kind.CHILI && it.y < m.top }.maxByOrNull { it.y }?.x ?: .5f)); g.advance(.016f) } }
+        fun run(frames: Int, until: () -> Boolean = { false }) { var n = 0; while (n++ < frames && !until() && phase() == "PLAY") { val m = now(); lives.setInt(m, 3); if (n % 8 == 0) touch(822 * (if (m.load.size >= 6) m.nest else m.items.filter { it.kind != Catch.Kind.CHILI && it.y < m.top }.maxByOrNull { it.y }?.x ?: .5f)); g.advance(.016f) } }
         touch(411f); run(60); shot(g, "g-giorno"); run(4000) { now().load.size == 5 }; shot(g, "g-partita"); run(4000) { now().banked > 0 }; run(12); shot(g, "g-cesto")
         run(9000) { phase() == "CHOOSE" }; assertEquals("CHOOSE", phase()); repeat(40) { g.advance(.016f) }; shot(g, "g-scelta")
         fun tap(x: Float, y: Float) { for (k in 0..1) g.onTouchEvent(android.view.MotionEvent.obtain(0, 0, k, x, y, 0)) }

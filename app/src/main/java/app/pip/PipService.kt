@@ -256,7 +256,8 @@ class PipService : Service(), PanelHost {
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private var bubble: View? = null
     private val moment = Runnable { stir(); live() }
-    private val hush = Runnable { if (bubble != null) Life.received(this, false); dropBubble() }
+    private var hinting = false
+    private val hush = Runnable { if (bubble != null && !hinting) Life.received(this, false); dropBubble() }
     private fun live(woken: Boolean = false) { main.removeCallbacks(moment); main.postDelayed(moment, Life.pause(woken)) }
 
     private fun stir() {
@@ -264,23 +265,27 @@ class PipService : Service(), PanelHost {
         val v = handle ?: return; val hour = java.time.LocalTime.now().hour
         val power = getSystemService(android.os.PowerManager::class.java)
         val level = getSystemService(android.os.BatteryManager::class.java).getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        if (panel != null || alert != null || !power.isInteractive || power.isPowerSaveMode || level in 0..20 || Vibe.asleep(hour)) return
+        if (panel != null || alert != null || !power.isInteractive) return
         // In un video, al telefono o mentre si scrive, meglio non distrarre.
         if (v.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true || sound.mode != android.media.AudioManager.MODE_NORMAL) return
         if (getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return
         val quiet = getSystemService(NotificationManager::class.java).currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
+        // Un suggerimento può servire proprio con poca batteria; il resto no.
+        if (!quiet) Hints.outside(this)?.let { say(it.text, true); return }
+        if (power.isPowerSaveMode || level in 0..20 || Vibe.asleep(hour)) return
         if (!quiet && Life.due(this, System.currentTimeMillis(), hour)) say(Life.thought(this, System.currentTimeMillis())) else v.stir()
     }
 
     /** Fumetto accanto al mini Pip: sparisce da solo o con un tocco. */
-    private fun say(s: String) {
+    private fun say(s: String, tip: Boolean = false) {
         val v = handle ?: return; val since = android.os.SystemClock.elapsedRealtime()
         dropBubble(); v.stir()
         val p = Palette(this); val r = room()
         val t = label(s, 15f, p.text, true).apply {
             pad(16, 12); maxWidth = minOf(dp(240), r.width() - dp(90)); setLineSpacing(dp(2f), 1f)
             background = round(p.card, dp(20f)).apply { setStroke(dp(1), if (p.dark) 0x33FFFFFF else 0x1A000000) }
-            setOnClickListener { dropBubble(); if (android.os.SystemClock.elapsedRealtime() - since < 3_000) Life.received(this@PipService, true) }
+            // Toccando un suggerimento si apre il pannello, dove lo si può accettare.
+            setOnClickListener { dropBubble(); if (tip) open() else if (android.os.SystemClock.elapsedRealtime() - since < 3_000) Life.received(this@PipService, true) }
         }
         val any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED); t.measure(any, any)
         val lp = LP(LP.WRAP_CONTENT, LP.WRAP_CONTENT, LP.TYPE_APPLICATION_OVERLAY, LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCH_MODAL or LP.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
@@ -288,9 +293,9 @@ class PipService : Service(), PanelHost {
         val left = side > 0 || side == 0 && spot.x + spot.width / 2 > r.centerX()
         lp.x = if (left) spot.x - t.measuredWidth - dp(6) else spot.x + spot.width + dp(6)
         lp.y = (spot.y + spot.height / 2 - t.measuredHeight / 2).coerceIn(r.top, maxOf(r.top, r.bottom - t.measuredHeight))
-        if (!show(t, lp)) return; bubble = t
+        if (!show(t, lp)) return; bubble = t; hinting = tip
         t.alpha = 0f; t.translationX = dp(if (left) 12 else -12).toFloat(); t.animate().alpha(1f).translationX(0f).setDuration(260).start()
-        main.postDelayed(hush, 7000)
+        main.postDelayed(hush, if (tip) 10_000 else 7_000)
     }
     private fun dropBubble() { main.removeCallbacks(hush); bubble?.let { hide(it) }; bubble = null }
 
@@ -299,7 +304,7 @@ class PipService : Service(), PanelHost {
         dropAlert()
         val v = AlertView(this, r) { a ->
             when (a) { Reminders.DONE -> { Bond.gain(this, Bond.Gain.DONE); Reminders.remove(this, id) }; Reminders.NEXT -> Reminders.after(this, id); Reminders.LATER -> Reminders.snooze(this, id, 60); Reminders.TOMORROW -> Reminders.snooze(this, id, 0); Reminders.EDIT -> startActivity(RemindActivity.edit(this, id)); else -> Reminders.snooze(this, id) }
-            dropAlert()
+            dropAlert(); if (a == Reminders.DONE && r.late >= 2) say(Wit.pick(this, R.array.wit_finally))
         }
         val lp = LP(minOf(wm.currentWindowMetrics.bounds.width() - dp(20), dp(480)), LP.WRAP_CONTENT, LP.TYPE_APPLICATION_OVERLAY,
             LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCH_MODAL or LP.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT)

@@ -74,8 +74,11 @@ object Habits {
     fun usedTimer(c: Context, minutes: Int) {
         if (!on(c) || minutes !in 1..600) return
         val o = prefs(c).table("timers"); o.put("$minutes", o.optInt("$minutes") + 1)
-        prefs(c).edit().putString("timers", o.toString()).apply()
+        val log = (timerLog(c) + (minutes to System.currentTimeMillis())).takeLast(60)
+        prefs(c).edit().putString("timers", o.toString()).putString("timerLog", log.joinToString(",") { "${it.first}:${it.second}" }).apply()
     }
+    /** Durata e ora degli ultimi timer: serve a proporre quello solito al momento giusto. */
+    fun timerLog(c: Context): List<Pair<Int, Long>> = prefs(c).getString("timerLog", null).orEmpty().split(',').mapNotNull { s -> val m = s.substringBefore(':').toIntOrNull(); val t = s.substringAfter(':').toLongOrNull(); if (m == null || t == null) null else m to t }
     /** Sei durate: prima quelle che usi davvero (almeno due volte), poi le classiche. In ordine crescente. */
     fun timers(c: Context): List<Int> {
         val o = prefs(c).table("timers")

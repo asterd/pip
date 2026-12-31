@@ -167,7 +167,7 @@
     <string name="rang">Ha suonato per un minuto</string>
     <string name="snooze">Posticipa 10 min</string>
     <string name="peak">Più attività tra le %1$s e le %2$s.</string>
-    <string name="habits_intro">Pip suggerisce le app in base all’ora. I dati restano su questo telefono.</string>
+    <string name="habits_intro">Pip suggerisce app e timer in base all’ora. I dati restano su questo telefono.</string>
     <string name="most_used">Più usate, ultimi 7 giorni</string>
     <string name="few_data">Non ci sono ancora abbastanza dati.</string>
     <string name="need_usage">Attiva l’accesso ai dati di utilizzo nelle impostazioni di Pip.</string>
@@ -354,10 +354,9 @@
         <item>Mi fai il solletico.</item>
     </string-array>
     <string-array name="news">
-        <item>Memoria: di’ «ho messo il passaporto nel cassetto», poi chiedi «dov’è?»</item>
-        <item>Promemoria al momento giusto: «dopo la chiamata», «quando stacco il caricatore»</item>
-        <item>Foglietti a vista sopra le altre app, e Pip nel menu del testo selezionato</item>
-        <item>Pip si fa da parte con video e giochi. Trascinalo in basso per nasconderlo un’ora</item>
+        <item>Suggerimenti su misura: il solito timer, quello che rimandi, quello che è ora di rifare</item>
+        <item>Non ti interessa? Tocca la crocetta. Dopo due volte Pip non lo propone più</item>
+        <item>Pip è più spiritoso, e più confidenza avete più si lascia andare</item>
     </string-array>
     <string-array name="thoughts">
         <item>Ciao! Come va?</item>
@@ -365,7 +364,6 @@
         <item>Ti va una pausa?</item>
         <item>Un abbraccio!</item>
         <item>Se ti annoi, facciamo una partita.</item>
-        <item>Ti voglio bene.</item>
         <item>Raddrizza la schiena!</item>
         <item>Sgranchisciti un po’ le gambe.</item>
         <item>Devi ricordarti qualcosa? Ci penso io.</item>
@@ -374,7 +372,6 @@
         <item>Spero che oggi vada bene.</item>
         <item>Oggi mi fai una carezza?</item>
         <item>Passo solo a salutarti.</item>
-        <item>Mi mancavi.</item>
         <item>Se ti serve qualcosa, toccami.</item>
     </string-array>
     <string-array name="help">
@@ -1143,4 +1140,98 @@
     <string name="sc_remind">Promemoria</string>
     <string name="sc_shop">Spesa</string>
     <string name="shop_ask">spesa</string>
+    <string name="tips">Suggerimenti</string>
+    <string name="tips_on">Uno alla volta, in base a come usi Pip. Tutto resta sul telefono</string>
+    <string name="tips_off">Disattivati</string>
+    <string name="tip_no">Non ora</string>
+    <string name="tip_later">Va bene, non ora.</string>
+    <string name="tip_never">Capito, non te lo propongo più.</string>
+    <string name="tip_charge">Batteria al %1$d%% e sveglia alle %2$s. Mettimi in carica prima di dormire.</string>
+    <string name="tip_charge_yes">Ricordamelo tra 30 minuti</string>
+    <string name="tip_charge_do">Mettere in carica il telefono</string>
+    <string name="tip_stuck">Hai rimandato «%1$s» %2$d volte. Lo spostiamo a domani?</string>
+    <string name="tip_stuck_yes">Domani alle %1$s</string>
+    <string name="tip_timer_yes">Avvia</string>
+    <string name="tip_pace">%1$s: %2$d giorni fa. Di solito passano %3$d giorni.</string>
+    <string name="tip_pace_saturday">Ricordamelo sabato</string>
+    <string name="tip_pace_tomorrow">Ricordamelo domani</string>
+    <string name="tip_pace_ask">%1$s?</string>
+    <string name="tip_shop">È sabato e hai %1$d cose nella lista della spesa.</string>
+    <string name="tip_shop_yes">Apri la lista</string>
+    <plurals name="tip_timer">
+        <item quantity="one">A quest’ora metti spesso un timer da un minuto.</item>
+        <item quantity="many">A quest’ora metti spesso un timer da %1$d minuti.</item>
+        <item quantity="other">A quest’ora metti spesso un timer da %1$d minuti.</item>
+    </plurals>
+    <string-array name="thoughts_friend">
+        <item>Ti voglio bene.</item>
+        <item>Mi mancavi.</item>
+        <item>Sai che giochi bene?</item>
+        <item>Ho contato le stelle. Mi sono perso alla nona.</item>
+        <item>Oggi il bordo dello schermo è comodissimo.</item>
+        <item>Se fossi un biscotto, sarei al burro.</item>
+        <item>Ho sognato di avere le gambe lunghe.</item>
+    </string-array>
+    <string-array name="thoughts_close">
+        <item>Sei la mia persona preferita. Conosco solo te, ma vale lo stesso.</item>
+        <item>Ho detto alla calcolatrice che siamo amici.</item>
+        <item>Il lunedì con te mi pesa meno.</item>
+        <item>Tengo da parte un abbraccio per dopo.</item>
+        <item>Se mi porti in tasca, viaggio gratis.</item>
+        <item>Ti ho disegnato un cuore. È venuto una patata.</item>
+    </string-array>
+    <string-array name="wit_new">
+        <item>Eccomi. Dimmi pure.</item>
+        <item>Pronto! Cosa facciamo?</item>
+        <item>Ciao! Ci penso io.</item>
+        <item>Tutto orecchie.</item>
+        <item>Che bello, una visita.</item>
+    </string-array>
+    <string-array name="wit_friend">
+        <item>Eccoti! Cosa combiniamo?</item>
+        <item>Stavo giusto per annoiarmi.</item>
+        <item>Dimmi tutto.</item>
+        <item>Ti aspettavo, ma con calma.</item>
+        <item>Orecchie dritte. Vai!</item>
+        <item>Che si fa di bello?</item>
+    </string-array>
+    <string-array name="wit_close">
+        <item>Ecco la mia persona preferita!</item>
+        <item>Lo sapevo che eri tu.</item>
+        <item>Ormai ti riconosco dal tocco.</item>
+        <item>Per te lascio pure il pisolino.</item>
+        <item>Di nuovo insieme. Che squadra!</item>
+        <item>Comandi! No, scherzo. Però dimmi.</item>
+    </string-array>
+    <string-array name="wit_night">
+        <item>Zzz… sì, ci sono. Quasi.</item>
+        <item>Anche tu niente sonno?</item>
+        <item>A quest’ora solo cose brevi, eh?</item>
+        <item>Parlo piano, il telefono dorme.</item>
+    </string-array>
+    <string-array name="wit_monday">
+        <item>Lunedì. Uno alla volta, ce la facciamo.</item>
+        <item>Buon lunedì. Hai già fatto il più: alzarti.</item>
+        <item>È lunedì, ma io sono dalla tua.</item>
+    </string-array>
+    <string-array name="wit_friday">
+        <item>È venerdì! Lo senti?</item>
+        <item>Venerdì. Ultimo sforzo e poi divano.</item>
+        <item>Profumo di weekend.</item>
+    </string-array>
+    <string-array name="wit_again">
+        <item>Rieccoci! Mancava qualcosa?</item>
+        <item>Tre volte in tre minuti. Così arrossisco.</item>
+        <item>Se vuoi resto direttamente aperto.</item>
+    </string-array>
+    <string-array name="wit_record">
+        <item>Che record! Mi tremano ancora le orecchie.</item>
+        <item>Nuovo record! E io c’ero.</item>
+        <item>Record! Rivincita?</item>
+    </string-array>
+    <string-array name="wit_finally">
+        <item>Finalmente! Quello ci aveva dato da fare.</item>
+        <item>Fatto! Non ci speravo più.</item>
+        <item>Missione compiuta. Con calma, ma compiuta.</item>
+    </string-array>
 </resources>

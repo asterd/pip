@@ -85,7 +85,10 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private var command: Brain.Command? = null
     private var undoReminder: Reminder? = null
     private val clocks = ArrayList<() -> Unit>()
-    private val says = ctx.label(vibe.hello(ctx), if (ctx.resources.configuration.screenWidthDp < 390) 14f else 16f, Color.WHITE, true)
+    /** Il saluto si sceglie una volta: non cambia mentre si usa il pannello. */
+    private var greeted: Pair<Vibe, String>? = null
+    private fun hello() = (greeted?.takeIf { it.first === vibe } ?: (vibe to Wit.hello(context, vibe)).also { greeted = it }).second
+    private val says = ctx.label(hello(), if (ctx.resources.configuration.screenWidthDp < 390) 14f else 16f, Color.WHITE, true)
     private val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     private val scroll = Roll(ctx, if (chosen == null) p.card else 0)
     /** Ultima riga dei numeri rapidi: il pannello si apre alto abbastanza da mostrarla. Se non ci sta, i numeri salgono in cima. */
@@ -94,7 +97,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private var up = 0f
     private var room = 0; private var low = 0; private var avail = 0
     private val reach = Reach(ctx, p, host::icon, { mark("reachKnown"); open(it) }) { on ->
-        if (on) { pip.mood(PipView.Mood.READING); if (!context.getSharedPreferences("pip", Context.MODE_PRIVATE).getBoolean("reachKnown", false)) says.text = tr(R.string.reach_up) } else { pip.mood(vibe.mood); says.text = note ?: vibe.hello(context) }
+        if (on) { pip.mood(PipView.Mood.READING); if (!context.getSharedPreferences("pip", Context.MODE_PRIVATE).getBoolean("reachKnown", false)) says.text = tr(R.string.reach_up) } else { pip.mood(vibe.mood); says.text = note ?: hello() }
         scroll.alpha = if (on) 0f else 1f; crumb.visibility = if (on) VISIBLE else GONE; lead(); letters.invalidate(); deck.requestLayout()
     }
     /** Sopra alle app di una lettera: il modo esplicito di tornare alla schermata iniziale. */
@@ -560,6 +563,36 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         list.addView(reply(icon(d.icon), null, d.head, d.sub, b, d.act), LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
     }
 
+    // ---- Suggerimento ----
+
+    private var tip: Tip? = null; private var tipped = false
+    /** Una scheda sola, e solo se in cima non c'è già altro. */
+    private fun tipRow() {
+        if (!tipped) { tipped = true; tip = Hints.best(context) }
+        val t = tip ?: return; if (done != null || copied != null || hearing) return
+        list.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; background = round(p.field, context.dp(18f)); pad(10, 6)
+            addView(LinearLayout(context).apply {
+                addView(ImageView(context).apply { setImageResource(t.kind.icon); imageTintList = ColorStateList.valueOf(p.accentText); scaleType = ImageView.ScaleType.CENTER }, LinearLayout.LayoutParams(context.dp(40), context.dp(48)))
+                addView(context.label(t.text, 16f, p.text).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = context.dp(48); maxLines = 4; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(context.dp(2f), 1f); pad(0, 6) }, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = context.dp(14) })
+                addView(ImageView(context).apply { setImageResource(R.drawable.ic_close); imageTintList = ColorStateList.valueOf(p.muted); scaleType = ImageView.ScaleType.CENTER; contentDescription = tr(R.string.tip_no); background = tappable(p.ripple, context.dp(24f))
+                    setOnClickListener { tip = null; say(tr(if (Hints.refuse(context, t)) R.string.tip_never else R.string.tip_later)); render() } }, LinearLayout.LayoutParams(context.dp(48), context.dp(48)))
+            })
+            addView(context.label(t.yes, 16f, p.accentText, true).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = context.dp(48); pad(12, 0); background = tappable(p.ripple, context.dp(16f)); setOnClickListener { take(t) } }, LinearLayout.LayoutParams(wrap, wrap).apply { marginStart = context.dp(42) })
+        }, LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
+    }
+    private fun take(t: Tip) {
+        Hints.accept(context, t); tip = null; val now = LocalDateTime.now(); fun ms(d: LocalDateTime) = d.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        fun set(r: Reminder, undo: () -> Unit) { done = Done(R.drawable.ic_bell, tr(R.string.reminder_set), r.text + " · " + r.line(context), R.string.undo, r.id.toLong(), undo); finished() }
+        when (t.kind) {
+            Hints.Kind.TIMER -> remind(Brain.answer("timer ${t.n} min", now) as? Answer.Remind ?: return)
+            Hints.Kind.SHOP -> showShop(true)
+            Hints.Kind.PACE -> Recall.known.firstOrNull { it.id == t.n }?.let { f -> val r = Reminders.add(context, ms(Hints.day(now)), tr(R.string.tip_pace_ask, f.text), false); set(r) { Reminders.remove(context, r.id) } }
+            Hints.Kind.CHARGE -> Reminders.add(context, System.currentTimeMillis() + 30 * 60_000, tr(R.string.tip_charge_do), false).let { r -> set(r) { Reminders.remove(context, r.id) } }
+            Hints.Kind.STUCK -> Reminders.find(context, t.n.toInt())?.let { was -> val at = ms(now.toLocalDate().plusDays(1).atTime(9, 0)); val r = was.copy(at = at, start = at, fired = false, late = 0); Reminders.update(context, r); PipService.dismissAlert(r.id); set(r) { Reminders.update(context, was) } }
+        }
+    }
+
     /** Si lancia una volta quando la frase è completa, poi a ogni tocco. */
     private fun luck(a: Answer.Do, q: String): View {
         val fresh = toss == null || tossed != q
@@ -838,7 +871,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             memory && q.isEmpty() && !hearing && voiceAsk == null -> memoryRows()
             editing != null -> { pip.mood(PipView.Mood.READING); says.text = tr(R.string.edit_note); notes() }
             voiceAsk != null && q.isEmpty() -> voiceRows(voiceAsk!!)
-            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) { doneRow(); copiedRow() }; if (tight) rapid(); waiting(); reminders(); shopping(); pins(); recents(); if (!tight) rapid(); if (home) asks(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
+            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: hello(); if (home) { doneRow(); copiedRow(); tipRow() }; if (tight) rapid(); waiting(); reminders(); shopping(); pins(); recents(); if (!tight) rapid(); if (home) asks(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
             else -> {
                 val found = if (command != null) emptyList() else Contacts.search(q, people); val a = answer; val game = Game.known(q); val wall = Scene.asked(q)
                 val (inNotes, inReminders) = if (command == null && (a == null || a is Answer.Remind && !a.asked)) kept(q) else emptyList<Note>() to emptyList(); val need = if (a == null && command == null) Brain.prompt(q) else null; val ideas = if (a == null && command == null && need == null) ideas(q) else emptyList()
@@ -977,7 +1010,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             addView(ImageView(context).apply {
                 setImageResource(R.drawable.ic_close); imageTintList = ColorStateList.valueOf(p.muted); scaleType = ImageView.ScaleType.CENTER
                 contentDescription = tr(R.string.cancel_timer); background = tappable(p.ripple, context.dp(24f))
-                setOnClickListener { Reminders.remove(context, r.id); undoReminder = r; render() }
+                setOnClickListener { Reminders.remove(context, r.id); undoReminder = r; if (r.fired && r.late >= 2) { say(Wit.pick(context, R.array.wit_finally)); pip.react(PipView.Mood.HAPPY) }; render() }
             }, LinearLayout.LayoutParams(context.dp(48), context.dp(48)))
         })
         addView(bar, LinearLayout.LayoutParams(match, context.dp(5)).apply { topMargin = context.dp(10); marginEnd = context.dp(10) })
@@ -1164,6 +1197,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     fun enter() {
         if (vibe.mood != PipView.Mood.SLEEPY) pip.wave() else pip.yawn()
+        Wit.met(context); tip?.let { Hints.seen(context, it) }
         fade(0, 255, 200) { postDelayed({ seen = true }, 300) }
         // Le lettere si spiegano da sole le prime volte, finché non si usano.
         val prefs = context.getSharedPreferences("pip", Context.MODE_PRIVATE); val seen = prefs.getInt("reachSeen", 0)

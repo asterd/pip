@@ -12,7 +12,7 @@ import org.json.JSONObject
  */
 object Backup {
     private const val KIND = "pip-backup"; private const val VERSION = 1; const val LIMIT = 4 shl 20
-    private val local = setOf("on", "voiceService", "tile", "opened", "clipUsed", "nextLove", "thought", "tone", "limited", "reachSeen", "askedPOST_NOTIFICATIONS", "askedREAD_CONTACTS", "askedCALL_PHONE", "askedREAD_CALL_LOG", "x", "y", "side", "copied", "away", "sticky", "stickyX", "stickyY", "loveWait")
+    private val local = setOf("on", "voiceService", "tile", "opened", "clipUsed", "nextLove", "thought", "tone", "limited", "reachSeen", "askedPOST_NOTIFICATIONS", "askedREAD_CONTACTS", "askedCALL_PHONE", "askedREAD_CALL_LOG", "x", "y", "side", "copied", "away", "sticky", "stickyX", "stickyY", "loveWait", "said", "cheer", "opens", "openAt")
     private fun p(c: Context, n: String) = c.getSharedPreferences(n, Context.MODE_PRIVATE)
     class Counts(val notes: Int, val reminders: Int, val quick: Int)
 

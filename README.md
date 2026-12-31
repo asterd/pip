@@ -2,7 +2,7 @@
 
 Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, tieni la lista della spesa, fai calcoli. Include sette giochi.
 
-**[Scarica Pip 0.32](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 1,2 MB · Android 12 o successivo · italiano, inglese e spagnolo
+**[Scarica Pip 0.33](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 1,2 MB · Android 12 o successivo · italiano, inglese e spagnolo
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -50,6 +50,20 @@ La galleria si apre dalle impostazioni o scrivendo `sfondi`. Per togliere uno sf
 Il pannello segue il dito e si può fermare o invertire a metà strada. Con *Rimuovi animazioni* attivo in Android, le animazioni sono disattivate.
 
 Le regole vengono dallo studio di guide aperte sul design delle interfacce: [emilkowalski/skills](https://github.com/emilkowalski/skills), [tactile-design](https://github.com/kosta4a/tactile-design), [genjutsu](https://github.com/AThevon/genjutsu), [impeccable](https://github.com/pbakaus/impeccable), [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) e [anti-slop](https://github.com/miqdadbadjuber/anti-slop). Nessun loro codice è incluso.
+
+### Suggerimenti su misura
+
+Pip propone qualcosa solo quando serve, a partire da quello che gli hai già detto o fatto fare. Tutto resta sul telefono.
+
+- **Il solito timer,** se a quest'ora lo usi spesso.
+- **Quello che continui a rimandare:** dopo tre rinvii propone di spostarlo a domani mattina.
+- **Quello che è ora di rifare,** in base ai ricordi: «Cambiato il filtro: 34 giorni fa. Di solito passano 30 giorni».
+- **La batteria,** se la sera è scarica e la mattina dopo hai una sveglia.
+- **La spesa,** il sabato mattina.
+
+Ne mostra uno alla volta nel pannello, e al massimo uno al giorno sul bordo dello schermo. Con la crocetta sparisce per tre giorni; alla seconda, quel tipo non torna più. Si spengono e si azzerano dalle impostazioni.
+
+Anche le sue frasi cambiano: dipendono dal momento, da un record o da un promemoria finalmente fatto, e da quanto siete amici.
 
 ### Rapido, e mai in mezzo
 
@@ -145,9 +159,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.32:
+SHA-256 di `Pip.apk` 0.33:
 
-    f01343d87fd48bea48a9adb17321a91fe11da06765e607bada4f87ce6714ef59
+    41aaae83c9dae8f4eee91cc58859a57706f6888bcd991c21016a8c031a088f9b
 
 ## Compilare
 
@@ -167,6 +181,7 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Guard` | Tiene acceso il servizio, riavvii, motivo dell'ultima chiusura |
 | `PanelView`, `Panel` | Il pannello e la schermata che lo ospita |
 | `Brain`, `BrainEn`, `BrainEs` | Comprensione delle frasi, in italiano, inglese e spagnolo |
+| `Hints` | Suggerimenti e frasi di Pip |
 | `Recall`, `Cues`, `Presence` | Memoria, promemoria legati a un momento, presenza sullo schermo e foglietto |
 | `Extra`, `Calm`, `Widget` | Spesa, concentrazione e amicizia; respiro; widget per la Home |
 | `Orders` | Comandi per il telefono: volume, musica, messaggi, calendario |
