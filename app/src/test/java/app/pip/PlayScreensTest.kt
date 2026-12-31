@@ -22,7 +22,7 @@ class PlayScreensTest : Screens() {
     /** Quattro momenti di ogni scenetta, uno accanto all'altro. */
     @Test fun scenette() {
         val a = Robolectric.buildActivity(Activity::class.java).setup().get(); val w = 256; val h = 240; val gap = 120
-        val out = Bitmap.createBitmap(4 * (w + gap), PipView.Act.entries.size / 2 * (h + 130), Bitmap.Config.ARGB_8888); val wide = Bitmap.createBitmap(out.width * 2, out.height, Bitmap.Config.ARGB_8888)
+        val out = Bitmap.createBitmap(4 * (w + gap), (PipView.Act.entries.size + 1) / 2 * (h + 130), Bitmap.Config.ARGB_8888); val wide = Bitmap.createBitmap(out.width * 2, out.height, Bitmap.Config.ARGB_8888)
         val c = Canvas(wide).apply { drawColor(0xFF46525A.toInt()) }; val edge = android.graphics.Paint().apply { color = -1 }
         val acting = PipView::class.java.getDeclaredField("act").apply { isAccessible = true }
         for (x in PipView.Act.entries) {
@@ -113,7 +113,7 @@ class PlayScreensTest : Screens() {
     /** Nessuna frase di Pip deve finire tagliata nel fumetto, in nessuna lingua. */
     @Test fun fumetti() {
         val a = Robolectric.buildActivity(Activity::class.java).setup().get(); val says = PanelView::class.java.getDeclaredField("says").apply { isAccessible = true }; val bad = ArrayList<String>()
-        for (l in listOf("it", "en")) {
+        for (l in listOf("it", "en", "es")) {
             val c = android.view.ContextThemeWrapper(a, 0).apply { applyOverrideConfiguration(android.content.res.Configuration(a.resources.configuration).apply { setLocale(java.util.Locale(l)) }) }
             val v = PanelView(c, host(a)).apply { setData(apps, Usage(emptyList(), emptyMap()), true); pip.settle() }; val say = says.get(v) as android.widget.TextView
             val feasts = listOf(R.string.day_eve, R.string.day_xmas, R.string.day_last, R.string.day_new, R.string.day_love, R.string.day_aug, R.string.day_witch, R.string.day_easter).map { c.getString(R.string.hello_feast, c.getString(it)) }
@@ -125,11 +125,14 @@ class PlayScreensTest : Screens() {
     }
     @Test fun testiCompleti() {
         val app = RuntimeEnvironment.getApplication(); fun lang(l: String) = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(l)) })
-        val it = lang("it"); val en = lang("en"); val other = lang("fr"); val holes = Regex("%\\d\\$[ds]"); val same = ArrayList<String>()
+        val it = lang("it"); val en = lang("en"); val es = lang("es"); val other = lang("fr"); val holes = Regex("%\\d\\$[ds]"); val same = ArrayList<String>()
         for (f in R.string::class.java.fields) { val id = f.getInt(null); if (it.resources.getResourcePackageName(id) != app.packageName) continue; val x = it.getString(id); val y = en.getString(id)
-            assertEquals(f.name, holes.findAll(x).map { m -> m.value }.sorted().toList(), holes.findAll(y).map { m -> m.value }.sorted().toList()); assertEquals("Lingua sconosciuta: inglese", y, other.getString(id)); if (x == y) same += "${f.name}=$x" }
+            assertEquals(f.name, holes.findAll(x).map { m -> m.value }.sorted().toList(), holes.findAll(y).map { m -> m.value }.sorted().toList()); assertEquals("es ${f.name}", holes.findAll(x).map { m -> m.value }.sorted().toList(), holes.findAll(es.getString(id)).map { m -> m.value }.sorted().toList()); if (es.getString(id) == y && y.contains(' ')) assertEquals("Non tradotto: ${f.name}", x, y); assertEquals("Lingua sconosciuta: inglese", y, other.getString(id)); if (x == y) same += "${f.name}=$x" }
         println("UGUALI $same")
+        for (f in R.array::class.java.fields) { val id = f.getInt(null); if (it.resources.getResourcePackageName(id) == app.packageName) for (c in listOf(it, es)) assertEquals(f.name, en.resources.getStringArray(id).size, c.resources.getStringArray(id).size) }
+        for (f in R.plurals::class.java.fields) { val id = f.getInt(null); if (it.resources.getResourcePackageName(id) == app.packageName) for (n in listOf(1, 2, 1_000_000)) org.junit.Assert.assertNotEquals(f.name, en.resources.getQuantityString(id, n, n), es.resources.getQuantityString(id, n, n)) }
         for (q in it.resources.getStringArray(R.array.help).map { q -> q.substringBefore('|') }) org.junit.Assert.assertTrue(q, Brain.answer(q, java.time.LocalDateTime.now()) != null || Brain.command(q) != null || Contacts.isCall(q) || Game.known(q))
+        Brain.lang = "es"; try { for (q in es.resources.getStringArray(R.array.help).map { q -> q.substringBefore('|') }) org.junit.Assert.assertTrue(q, Brain.answer(q, java.time.LocalDateTime.now()) != null || Brain.command(q) != null || Contacts.isCall(q) || Game.known(q)) } finally { Brain.lang = "it" }
     }
 
     /** Il servizio vero: aggancio ai bordi, trascinamento e posizione ricordata. */

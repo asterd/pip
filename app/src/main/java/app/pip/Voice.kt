@@ -98,7 +98,7 @@ class Voice(private val act: Activity, private val ui: PanelView) : RecognitionL
         private val spoken = Regex("\\b(alle|le ore|ore) (${hours.sortedByDescending { it.length }.joinToString("|")})(?![\\p{L}])", RegexOption.IGNORE_CASE)
 
         /** Dal parlato allo scritto: "alle nove" → "alle 9", "18 per cento" → "18%". */
-        fun clean(s: String) = if (Brain.english) BrainEn.clean(s) else s.trim().trimEnd('.', '?', '!').replace("ventitré", "ventitre")
+        fun clean(s: String) = if (Brain.english) BrainEn.clean(s) else if (Brain.spanish) BrainEs.clean(s) else s.trim().trimEnd('.', '?', '!').replace("ventitré", "ventitre")
             .replace(Regex("(\\d) ?per ?cento", RegexOption.IGNORE_CASE), "$1%")
             .replace(spoken) { "${it.groupValues[1]} ${hours.indexOf(it.groupValues[2].lowercase())}" }
     }

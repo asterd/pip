@@ -159,7 +159,7 @@ class HabitsActivity : Activity() {
             title(tr(R.string.frequent))
             if (!Habits.canCalls(this)) {
                 text(tr(R.string.calls_why))
-                button(tr(R.string.calls_allow), p.accentText) { requestPermissions(arrayOf(Manifest.permission.READ_CALL_LOG), 3) }
+                button(tr(R.string.calls_allow), p.accentText) { allow(Manifest.permission.READ_CALL_LOG, 3) }
             } else if (calls.isEmpty()) text(tr(R.string.calls_few))
             else calls.forEach { (c, n) -> column.addView(LinearLayout(this).apply {
                 gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(56); background = tappable(p.ripple, dp(16f))

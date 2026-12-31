@@ -4,7 +4,7 @@
     <string name="new_look">New look: %1$s.</string>
     <string name="start_timer">Start timer · %1$s</string>
     <string name="games">Games</string>
-    <string name="four_games">Five games with Pip</string>
+    <string name="four_games">Seven games with Pip</string>
     <string name="what_to_ask">What you can ask</string>
     <string name="about">About Pip</string>
     <string name="close_pip">Close Pip</string>
@@ -355,9 +355,10 @@
         <item>That tickles.</item>
     </string-array>
     <string-array name="news">
-        <item>Edit your reminders: text, day, time, repeat and alert</item>
-        <item>Choose whether they ring, with which sound, buzz or stay silent</item>
-        <item>Pause timers, and snooze alerts for an hour or until tomorrow</item>
+        <item>New game: “Under the Bed”, a first-person dream with endless floors</item>
+        <item>Shopping list, reminders every few hours, focus sessions and breathing</item>
+        <item>Home screen widget, and accessories to unlock with Pip</item>
+        <item>Pip now speaks Spanish</item>
     </string-array>
     <string-array name="thoughts">
         <item>Hi! How’s it going?</item>
@@ -383,6 +384,10 @@
         <item>remind me tomorrow at 9 to call Anna|Reminder</item>
         <item>remind me every Monday at 9 to take the bins out|Repeating reminder</item>
         <item>note: buy milk|Note</item>
+        <item>remind me to drink every 2 hours|Reminders through the day</item>
+        <item>add milk and eggs to the shopping list|Shopping list. To see it: “shopping”</item>
+        <item>focus 25 min|Focus, then a break</item>
+        <item>breathe|Two calm minutes with Pip</item>
         <item>18% of 240|Quick maths</item>
         <item>5 miles in km|Conversions</item>
         <item>days until Easter|Countdown</item>
@@ -401,6 +406,7 @@
         <item>choose between pizza, sushi or pasta|Pip decides for you</item>
         <item>random number from 1 to 100|Any number in a range</item>
         <item>play|Or “cuddles”, “adventure”, “maths”</item>
+        <item>you and pip|Hearts, level and accessories</item>
     </string-array>
     <string name="perm_battery">Unrestricted battery</string>
     <string name="perm_battery_why">Stops Android from closing Pip when idle</string>
@@ -571,6 +577,9 @@
         <item>Reminder|remind me_</item>
         <item>Note|note:_</item>
         <item>Flashlight|flashlight</item>
+        <item>Shopping|shopping</item>
+        <item>Focus|focus 25 min</item>
+        <item>Breathe|breathe</item>
         <item>Coin|flip a coin</item>
         <item>Die|roll a die</item>
         <item>You choose|choose between_</item>
@@ -853,4 +862,229 @@
     <string name="rem_mins">Minutes</string>
     <string name="rem_h">h</string>
     <string name="rem_resume">Resume</string>
+    <string name="g_dream">Under the Bed</string>
+    <string name="g_dream_how">An endless first-person dream</string>
+    <string name="toy_pillow">Pillow</string>
+    <string name="toy_pillow_how">Short range, big shove</string>
+    <string name="toy_bubbles">Bubbles</string>
+    <string name="toy_bubbles_how">Many, light and slightly curious</string>
+    <string name="toy_crumbs">Crumbs</string>
+    <string name="toy_crumbs_how">Five at a time, up close</string>
+    <string name="toy_yarn">Yarn ball</string>
+    <string name="toy_yarn_how">Bounces and goes through everyone</string>
+    <string name="toy_kiss">Big kiss</string>
+    <string name="toy_kiss_how">Slow, but it lands on everyone</string>
+    <string name="toy_horn">Tooter</string>
+    <string name="toy_horn_how">A wave that pushes back</string>
+    <string name="tw_giant">of the giant</string>
+    <string name="tw_giant_how">Bigger and stronger</string>
+    <string name="tw_seek">with a keen nose</string>
+    <string name="tw_seek_how">Goes looking for the grumpy ones</string>
+    <string name="tw_echo">with an echo</string>
+    <string name="tw_echo_how">Every throw triggers another</string>
+    <string name="tw_sticky">with caramel</string>
+    <string name="tw_sticky_how">Slows whoever it hits</string>
+    <string name="tw_granny">from grandma</string>
+    <string name="tw_granny_how">Those who calm down leave more hearts</string>
+    <string name="tw_fizz">with fizz</string>
+    <string name="tw_fizz_how">Throws faster</string>
+    <string name="tw_chain">with gossip</string>
+    <string name="tw_chain_how">Spreads to whoever is nearby</string>
+    <string name="tw_nap">of good night</string>
+    <string name="tw_nap_how">Sometimes puts them to sleep</string>
+    <string name="goal_calm">Grumps left: %1$d</string>
+    <string name="goal_socks">Socks to find: %1$d</string>
+    <string name="goal_clocks">Alarm clocks to stop: %1$d</string>
+    <string name="goal_thief">Catch the sock with the key</string>
+    <string name="goal_boss">Calm the great grump</string>
+    <string name="odd_breath">The walls are breathing</string>
+    <string name="odd_breath_how">They’re asleep. Tread softly.</string>
+    <string name="odd_moon">Slippers on the moon</string>
+    <string name="odd_moon_how">It’s rather slippery here</string>
+    <string name="odd_pudding">Pudding floor</string>
+    <string name="odd_pudding_how">Walking takes some effort</string>
+    <string name="odd_dark">Someone turned off the light</string>
+    <string name="odd_dark_how">Only the night light is left</string>
+    <string name="odd_party">Pyjama party</string>
+    <string name="odd_party_how">Now and then everyone stops to dance</string>
+    <string name="odd_cookies">It’s raining biscuits</string>
+    <string name="odd_cookies_how">A heart turns up now and then</string>
+    <string name="odd_tiny">You are tiny</string>
+    <string name="odd_tiny_how">They’re huge, but slow</string>
+    <string name="dp_heart">Spare heart</string>
+    <string name="dp_heart_how">One more heart, two healed</string>
+    <string name="dp_soft">Soft touch</string>
+    <string name="dp_soft_how">Your throws calm more</string>
+    <string name="dp_quick">Quick paws</string>
+    <string name="dp_quick_how">You throw more often</string>
+    <string name="dp_legs">Grippy socks</string>
+    <string name="dp_legs_how">You walk faster</string>
+    <string name="dp_magnet">Magnet</string>
+    <string name="dp_magnet_how">Hearts and buttons come to you</string>
+    <string name="dp_sleepy">Lullaby</string>
+    <string name="dp_sleepy_how">Whoever you hit may fall asleep</string>
+    <string name="dp_company">Good company</string>
+    <string name="dp_company_how">One more friend by your side</string>
+    <string name="dp_sweet">Sweet memory</string>
+    <string name="dp_sweet_how">You find more hearts</string>
+    <string name="dp_blanket">Blankie</string>
+    <string name="dp_blanket_how">Blocks a hit now and then</string>
+    <string name="dp_hug">Wide arms</string>
+    <string name="dp_hug_how">The big hug charges sooner</string>
+    <string name="dp_twin">Double helping</string>
+    <string name="dp_twin_how">One extra throw each time</string>
+    <string name="ev_toast">A slice of toast stares at you.\n“I am toasted, therefore I am?”</string>
+    <string name="ev_toast_a">“Yes, and crunchy too”</string>
+    <string name="ev_toast_b">Take a polite little bite</string>
+    <string name="ev_duck">A duck in a cape sells things\nthat fell behind the bed.</string>
+    <string name="ev_duck_a">A mystery toy</string>
+    <string name="ev_duck_b">The full cuddle</string>
+    <string name="ev_duck_c">“Just looking”</string>
+    <string name="ev_lamp">A lamp dims its light.\n“Tell me a secret.”</string>
+    <string name="ev_lamp_a">“You first”</string>
+    <string name="ev_lamp_b">Confess about the biscuits</string>
+    <string name="ev_queue">Three pillows queue at the post office.\nYou have number 812.</string>
+    <string name="ev_queue_a">Wait your turn</string>
+    <string name="ev_queue_b">Skip the queue</string>
+    <string name="ev_orphan">An odd sock has been looking for\nits pair for eleven years.</string>
+    <string name="ev_orphan_a">“Come with me”</string>
+    <string name="ev_orphan_b">Give it a lucky button</string>
+    <string name="ev_teapot">The teapot has brewed\nsome cloud tea.</string>
+    <string name="ev_teapot_a">Drink it in one go</string>
+    <string name="ev_teapot_b">Try just a teaspoon</string>
+    <string name="ev_mirror">There’s another Pip in the mirror.\nIt waves a moment too late.</string>
+    <string name="ev_mirror_a">Swap toys</string>
+    <string name="ev_mirror_b">Hug it through the glass</string>
+    <string name="ev_bed">Under this bed\nthere is another bed.</string>
+    <string name="ev_bed_a">Crawl under it</string>
+    <string name="ev_bed_b">Look between the cushions</string>
+    <string name="ef_xp">Experience</string>
+    <string name="ef_heal2">Two hearts</string>
+    <string name="ef_toy">A powerful toy</string>
+    <string name="ef_full">All your hearts</string>
+    <string name="ef_none">Nothing happens</string>
+    <string name="ef_map">The map of this floor</string>
+    <string name="ef_toy_hurt">A powerful toy, but one heart less</string>
+    <string name="ef_friend">A friend</string>
+    <string name="ef_buttons">Buttons</string>
+    <string name="ef_tea">Maybe an extra heart, maybe a tummy ache</string>
+    <string name="ef_swap">A different, better toy</string>
+    <string name="ef_charge">Big hug fully charged</string>
+    <string name="ef_skip">Go down two floors</string>
+    <string name="d_floor">Floor %1$d</string>
+    <string name="d_line1">Move on the left, throw on the right</string>
+    <string name="d_line2">Calm everyone and find the bed to go down</string>
+    <string name="d_start">Tap to fall asleep</string>
+    <string name="d_best">Deepest floor: %1$d</string>
+    <string name="d_over">You woke up</string>
+    <string name="d_record">Deeper than ever: floor %1$d</string>
+    <string name="d_reached">Floor %1$d, your best is %2$d</string>
+    <string name="d_row_calm">Grumps calmed</string>
+    <string name="d_row_level">Level</string>
+    <string name="d_row_boss">Great grumps</string>
+    <string name="d_row_friends">Friends made</string>
+    <string name="d_prize">New starting toy: %1$s</string>
+    <string name="d_back">Back in the dream</string>
+    <string name="d_continue">Continue</string>
+    <string name="d_continue_how">Floor %1$d, level %2$d</string>
+    <string name="d_new">New dream</string>
+    <string name="d_new_how">Start again from the first floor</string>
+    <string name="d_arm">What will you bring?</string>
+    <string name="d_level">Level %1$d: pick one</string>
+    <string name="d_gift">There was a present</string>
+    <string name="d_power">Power %1$d</string>
+    <string name="d_keep">Keep yours, power %1$d</string>
+    <string name="d_poor">Not enough buttons</string>
+    <string name="d_blanket">Blocked!</string>
+    <string name="d_open">The bed is ready</string>
+    <string name="d_friend">%1$s is coming with you</string>
+    <string name="d_left">%1$d to go</string>
+    <string name="d_all">That was the last one</string>
+    <string name="d_stolen">It stole %1$d buttons!</string>
+    <string name="d_down">Head for the bed</string>
+    <string name="d_lv">Lv. %1$d</string>
+    <string name="d_tip1">Whoever you see stays centred</string>
+    <string name="d_tip2">Move sideways to dodge</string>
+    <string name="qd_floor">Reach floor %1$d</string>
+    <string name="qd_calm">Calm %1$d grumps</string>
+    <string name="qd_friend">Friends to make: %1$d</string>
+    <string name="qd_boss">Great grumps to calm: %1$d</string>
+    <string name="qd_hug">Big hugs to give: %1$d</string>
+    <string name="qd_level">Reach level %1$d</string>
+    <string name="qd_buttons">Save up %1$d buttons</string>
+    <string name="d_cost">%1$d buttons</string>
+    <string name="tag_catch">Reflexes</string>
+    <string name="tag_puff">Shooter</string>
+    <string name="tag_land">Platformer</string>
+    <string name="tag_munch">Numbers</string>
+    <string name="tag_sling">Aim and physics</string>
+    <string name="tag_weights">Balance</string>
+    <string name="tag_dream">3D adventure</string>
+    <string name="play_now">Play</string>
+    <string name="fresh">New</string>
+    <string name="stars_of">%1$s of %2$s stars</string>
+    <string name="restore_quick">Quick numbers left out: %1$d. There’s room for %2$d</string>
+    <string name="copy">Copy</string>
+    <string name="share">Share</string>
+    <string name="shop">Shopping list</string>
+    <string name="shop_empty">The list is empty</string>
+    <string name="shop_left">Still to get: %1$d</string>
+    <string name="shop_more">See all (%1$d)</string>
+    <string name="shop_add">Add to the shopping list</string>
+    <string name="shop_remove">Remove from the shopping list</string>
+    <string name="shop_added">Added to the shopping list</string>
+    <string name="shop_removed">Removed from the shopping list</string>
+    <string name="shop_missing">It’s not on the list</string>
+    <string name="shop_taken">got it</string>
+    <string name="shop_all">All done shopping!</string>
+    <string name="shop_new">Add</string>
+    <string name="shop_new_how">Several at once, too: milk, eggs and bread</string>
+    <string name="shop_type">shopping:</string>
+    <string name="shop_clean">Remove what you’ve got</string>
+    <string name="shop_send">Send the list</string>
+    <string name="calm">Breathe with Pip</string>
+    <string name="calm_how">Follow Pip as it breathes in and out</string>
+    <string name="calm_ready">Get comfortable</string>
+    <string name="calm_in">Breathe in</string>
+    <string name="calm_hold">Hold</string>
+    <string name="calm_out">Breathe out</string>
+    <string name="calm_end">All done</string>
+    <string name="calm_end_how">Come back any time</string>
+    <string name="focus">Focus</string>
+    <string name="focus_rest">Break</string>
+    <string name="focus_start">Focus for %1$d min</string>
+    <string name="focus_how">When it’s over, Pip suggests a break</string>
+    <string name="focus_on">Good luck! I’ll let you know</string>
+    <string name="focus_end">Time’s up! Sessions done today: %1$d</string>
+    <string name="focus_rest_end">The break is over</string>
+    <string name="focus_pause">%1$d min break</string>
+    <string name="focus_go">%1$d more min</string>
+    <string name="every_hour">Every hour, 8 AM to 10 PM</string>
+    <string name="every_2h">Every 2 hours, 8 AM to 10 PM</string>
+    <string name="every_3h">Every 3 hours, 8 AM to 10 PM</string>
+    <string name="every_4h">Every 4 hours, 8 AM to 10 PM</string>
+    <string name="bond">You and Pip</string>
+    <string name="bond_level">Level %1$d</string>
+    <string name="bond_line">Level %1$d · Hearts: %2$d</string>
+    <string name="bond_days">Days together: %1$d</string>
+    <string name="bond_next">Hearts to level %2$d: %1$d</string>
+    <string name="bond_top">You can’t get any closer than this</string>
+    <string name="bond_up">You’ve reached level %1$d!</string>
+    <string name="bond_gift">New accessory: %1$s</string>
+    <string name="bond_gifts">Accessories to unlock</string>
+    <string name="bond_how">How to earn hearts</string>
+    <string name="bond_how_text">Open Pip, cuddle it, play, finish your reminders. You never lose hearts, even if you’re away for a while.</string>
+    <string name="out_flower">Daisy</string>
+    <string name="out_bow">Bow</string>
+    <string name="out_sprout">Sprout</string>
+    <string name="out_phones">Headphones</string>
+    <string name="out_chef">Chef</string>
+    <string name="out_crown">Crown</string>
+    <string name="widget">Home screen widget</string>
+    <string name="widget_why">Your next reminder, shopping list and mic at hand</string>
+    <string name="widget_hello">Hi, I’m Pip</string>
+    <string name="widget_tap">Tap to open me</string>
+    <string name="close">Close</string>
+    <string name="calm_again">Again</string>
+    <string name="calm_min">%1$d min</string>
 </resources>

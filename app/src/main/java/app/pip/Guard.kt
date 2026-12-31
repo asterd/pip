@@ -64,6 +64,7 @@ object Guard {
 
     /** Avvisa quando il telefono limita Pip o lo ha tenuto chiuso a lungo: al massimo una volta al giorno. */
     private fun tell(c: Context) {
+        if (!warns(c)) return
         val p = prefs(c); val now = System.currentTimeMillis(); val nm = c.getSystemService(NotificationManager::class.java)
         val exit = exits(c).firstOrNull()?.takeIf { it.timestamp > p.getLong("seen", 0) }
         if (exit != null) p.edit().putLong("seen", exit.timestamp).apply()
@@ -73,7 +74,7 @@ object Guard {
             else -> { if (p.getBoolean("limited", false)) { nm.cancel(NOTICE); p.edit().remove("limited").apply() }; return }
         }
         val key = if (restricted(c)) "toldLimit" else "told"
-        if (!warns(c) || now - p.getLong(key, 0) < DAY || !Reminders.canNotify(c)) return
+        if (now - p.getLong(key, 0) < DAY || !Reminders.canNotify(c)) return
         p.edit().putLong(key, now).putBoolean("limited", restricted(c)).apply()
         nm.createNotificationChannel(NotificationChannel("guard", c.tr(R.string.ch_guard), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         nm.notify(NOTICE, Notification.Builder(c, "guard").setSmallIcon(R.drawable.ic_stat).setContentTitle(c.tr(if (restricted(c)) R.string.limited else R.string.was_closed)).setContentText(text)
@@ -157,11 +158,11 @@ class GuardReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) = Guard.ensure(c)
 }
 
-/** Dopo un riavvio del telefono o un aggiornamento di Pip. */
+/** Dopo un riavvio del telefono, un aggiornamento di Pip o un cambio d'ora o di fuso. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        Reminders.rescheduleAll(c)
+        if (i.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED)) return
+        Reminders.moved(c)
         Guard.ensure(c)
     }
 }

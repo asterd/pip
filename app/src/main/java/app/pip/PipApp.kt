@@ -8,5 +8,5 @@ import android.text.format.DateFormat
 class PipApp : Application() {
     override fun onCreate() { super.onCreate(); Guard.record(this); Scene.spread(this); sync() }
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); sync() }
-    private fun sync() { Brain.english = getString(R.string.lang) == "en"; Brain.h24 = !Brain.english || DateFormat.is24HourFormat(this) }
+    private fun sync() { Brain.lang = getString(R.string.lang); Brain.h24 = !Brain.english || DateFormat.is24HourFormat(this) }
 }

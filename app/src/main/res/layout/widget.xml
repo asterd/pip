@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical"
+    android:background="@drawable/widget_back" android:clipToOutline="true" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="10dp">
+    <ImageView android:id="@+id/w_pip" android:layout_width="56dp" android:layout_height="56dp" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/w_head" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="@string/widget_hello" android:textColor="@color/widget_text" android:textSize="15sp" />
+        <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="@string/widget_tap" android:textColor="@color/widget_muted" android:textSize="13sp" />
+    </LinearLayout>
+    <ImageView android:id="@+id/w_mic" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/dictate" android:scaleType="center" android:src="@drawable/ic_mic" android:tint="@color/widget_accent" />
+    <ImageView android:id="@+id/w_add" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/widget_key" android:contentDescription="@string/rem_new" android:scaleType="center" android:src="@drawable/ic_bell" android:tint="#1B1310" />
+</LinearLayout>

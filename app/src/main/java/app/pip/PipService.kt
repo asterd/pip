@@ -218,7 +218,7 @@ class PipService : Service(), PanelHost {
         val r = Reminders.find(this, id) ?: return
         dropAlert()
         val v = AlertView(this, r) { a ->
-            when (a) { Reminders.DONE -> Reminders.remove(this, id); Reminders.LATER -> Reminders.snooze(this, id, 60); Reminders.TOMORROW -> Reminders.snooze(this, id, 0); Reminders.EDIT -> startActivity(RemindActivity.edit(this, id)); else -> Reminders.snooze(this, id) }
+            when (a) { Reminders.DONE -> { Bond.gain(this, Bond.Gain.DONE); Reminders.remove(this, id) }; Reminders.NEXT -> Reminders.after(this, id); Reminders.LATER -> Reminders.snooze(this, id, 60); Reminders.TOMORROW -> Reminders.snooze(this, id, 0); Reminders.EDIT -> startActivity(RemindActivity.edit(this, id)); else -> Reminders.snooze(this, id) }
             dropAlert()
         }
         val lp = LP(minOf(wm.currentWindowMetrics.bounds.width() - dp(20), dp(480)), LP.WRAP_CONTENT, LP.TYPE_APPLICATION_OVERLAY,

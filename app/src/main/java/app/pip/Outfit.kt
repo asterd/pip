@@ -4,8 +4,10 @@ import android.content.Context
 import java.time.LocalDate
 
 /** Accessori delle feste: si indossano sopra qualunque aspetto. */
-enum class Outfit(val title: Int) {
-    SANTA(R.string.out_santa), PARTY(R.string.out_party), HEARTS(R.string.out_hearts), BUNNY(R.string.out_bunny), SHADES(R.string.out_shades), WITCH(R.string.out_witch);
+enum class Outfit(val title: Int, val level: Int = 1) {
+    SANTA(R.string.out_santa), PARTY(R.string.out_party), HEARTS(R.string.out_hearts), BUNNY(R.string.out_bunny), SHADES(R.string.out_shades), WITCH(R.string.out_witch),
+    // Questi arrivano con l'amicizia.
+    FLOWER(R.string.out_flower, 2), BOW(R.string.out_bow, 3), SPROUT(R.string.out_sprout, 4), PHONES(R.string.out_phones, 6), CHEF(R.string.out_chef, 8), CROWN(R.string.out_crown, 10);
 
     companion object {
         const val AUTO = "AUTO"; const val NONE = "NONE"

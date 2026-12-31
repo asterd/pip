@@ -51,7 +51,7 @@ class SettingsActivity : Activity() {
     private fun render() {
         val overlay = Settings.canDrawOverlays(this)
         val usage = Apps.hasUsageAccess(this)
-        val notif = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val notif = Reminders.canNotify(this)
         val on = overlay && prefs.getBoolean("on", false)
         Guard.ensure(this)
         val pkg = Uri.parse("package:$packageName")
@@ -78,6 +78,7 @@ class SettingsActivity : Activity() {
         if (hit > 0) step(tr(R.string.maker_hit), tr(maker!!.how), false, tr(R.string.open)) { maker(maker, pkg) }
         if (on && !free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), false) { battery(pkg) }
         button(tr(R.string.games), false, 8) { startActivity(Intent(this, GameActivity::class.java)) }
+        step(tr(R.string.bond), tr(R.string.bond_line, Bond.level(this), Bond.hearts(this)), false, tr(R.string.open)) { startActivity(Intent(this, BondActivity::class.java)) }
         column.addView(label(tr(R.string.look), 16f, p.text, true), space(26))
         column.addView(LinearLayout(this).apply {
             Skin.entries.forEach { sk ->
@@ -121,7 +122,7 @@ class SettingsActivity : Activity() {
             isHorizontalScrollBarEnabled = false
             addView(LinearLayout(context).apply {
                 val now = Outfit.choice(context)
-                val all = listOf(Triple(Outfit.AUTO, tr(R.string.automatic), Outfit.of(java.time.LocalDate.now())), Triple(Outfit.NONE, tr(R.string.none), null)) + Outfit.entries.map { Triple(it.name, tr(it.title), it) }
+                val all = listOf(Triple(Outfit.AUTO, tr(R.string.automatic), Outfit.of(java.time.LocalDate.now())), Triple(Outfit.NONE, tr(R.string.none), null)) + Outfit.entries.map { Triple(it.name, if (Bond.open(context, it)) tr(it.title) else tr(R.string.bond_level, it.level), it) }
                 all.forEachIndexed { n, (key, name, o) ->
                     val chosen = key == now
                     addView(LinearLayout(context).apply {
@@ -130,7 +131,10 @@ class SettingsActivity : Activity() {
                         addView(PipView(context, false, outfit = o, still = true), LinearLayout.LayoutParams(dp(74), dp(74)))
                         addView(label(name, 13f, if (chosen) p.text else p.muted, chosen).apply { maxLines = 1; gravity = Gravity.CENTER })
                         isSelected = chosen; contentDescription = tr(R.string.outfit_x, name)
+                        // Quelli ancora da guadagnare si vedono, ma in trasparenza.
+                        val locked = o != null && key == o.name && !Bond.open(context, o); if (locked) getChildAt(0).alpha = .4f
                         setOnClickListener {
+                            if (locked) { startActivity(Intent(context, BondActivity::class.java)); return@setOnClickListener }
                             Outfit.choose(context, key)
                             if (PipService.running) startService(Intent(context, PipService::class.java))
                             shift = this@apply.let { (it.parent.parent as View).scrollX }; render()
@@ -159,7 +163,7 @@ class SettingsActivity : Activity() {
         if (!on || free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), free) { battery(pkg) }
         if (maker != null && hit == 0) step(tr(R.string.maker), tr(maker.how), false, tr(R.string.open)) { maker(maker, pkg) }
         step(tr(R.string.perm_notif), tr(R.string.perm_notif_why), notif) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+            allow(Manifest.permission.POST_NOTIFICATIONS, 1)
         }
         if (on && notif) {
             val hidden = Guard.hidden(this)
@@ -170,12 +174,14 @@ class SettingsActivity : Activity() {
             step(tr(R.string.warn_notif), tr(if (warns) R.string.warn_notif_why else R.string.off_m), false, tr(if (warns) R.string.turn_off else R.string.turn_on)) { Guard.setWarns(this, !warns); render() }
         }
         step(tr(R.string.perm_contacts), tr(R.string.perm_contacts_why), checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
+            allow(Manifest.permission.READ_CONTACTS, 2)
         }
         val chief = getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT)
         step(tr(R.string.assistant), tr(if (chief) R.string.assistant_on else R.string.assistant_why), false, tr(if (chief) R.string.bg_change else R.string.assistant_set)) { assistant() }
         if (chief && Voice.possible(this)) prefs.getBoolean("assistListens", false).let { now -> step(tr(R.string.assist_listens), tr(if (now) R.string.assist_listens_on else R.string.assist_listens_off), false, tr(if (now) R.string.turn_off else R.string.turn_on)) { prefs.edit().putBoolean("assistListens", !now).apply(); render() } }
         if (on) OpenActivity.wanted(this).let { now -> step(tr(R.string.icon_opens), tr(if (now) R.string.icon_panel else R.string.icon_settings), false, tr(R.string.bg_change)) { OpenActivity.want(this, !now); render() } }
+        val widgets = getSystemService(android.appwidget.AppWidgetManager::class.java)
+        if (widgets?.isRequestPinAppWidgetSupported == true) step(tr(R.string.widget), tr(R.string.widget_why), Widget.any(this), tr(R.string.add)) { widgets.requestPinAppWidget(ComponentName(this, Widget::class.java), null, null) }
         if (Build.VERSION.SDK_INT >= 33) step(tr(R.string.tile), tr(R.string.tile_why), prefs.getBoolean("tile", false), tr(R.string.add)) {
             getSystemService(StatusBarManager::class.java).requestAddTileService(ComponentName(this, PipTile::class.java), "Pip",
                 Icon.createWithResource(this, R.drawable.ic_stat), mainExecutor) { r ->
@@ -266,7 +272,7 @@ class SettingsActivity : Activity() {
                 val o = if (b.size > Backup.LIMIT) null else Backup.read(String(b)); if (o == null) { say(tr(R.string.restore_bad)); return }
                 val n = Backup.counts(o)
                 android.app.AlertDialog.Builder(this).setTitle(tr(R.string.restore_ask)).setMessage(tr(R.string.restore_what, n.notes, n.reminders, n.quick))
-                    .setPositiveButton(tr(R.string.restore_go)) { _, _ -> Backup.restore(this, o); if (PipService.running) startService(Intent(this, PipService::class.java)); say(tr(R.string.restore_done)); recreate() }.setNegativeButton(tr(R.string.cancel), null).show()
+                    .setPositiveButton(tr(R.string.restore_go)) { _, _ -> val left = Backup.restore(this, o); if (PipService.running) startService(Intent(this, PipService::class.java)); say(tr(R.string.restore_done) + if (left > 0) "\n" + tr(R.string.restore_quick, left, Quick.MAX) else ""); recreate() }.setNegativeButton(tr(R.string.cancel), null).show()
             }
         } catch (e: Exception) { android.util.Log.w("Pip", "Copia non riuscita", e); say(tr(if (code == SAVE) R.string.backup_failed else R.string.restore_bad)) }
     }

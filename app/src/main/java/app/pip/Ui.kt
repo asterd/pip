@@ -30,6 +30,15 @@ class Palette(ctx: Context, look: Look = Look.PLAIN) {
 }
 
 /** Testo nella lingua in uso. Senza argomenti il testo resta com'è, anche se contiene un "%". */
+/** Chiede un permesso. Dopo due rifiuti Android non mostra più la domanda: allora si apre la pagina dove concederlo. */
+fun android.app.Activity.allow(name: String, code: Int) {
+    val p = getSharedPreferences("pip", Context.MODE_PRIVATE); val key = "asked" + name.substringAfterLast('.')
+    if (p.getBoolean(key, false) && !shouldShowRequestPermissionRationale(name)) {
+        val i = if (name.endsWith("POST_NOTIFICATIONS")) android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName) else android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))
+        try { startActivity(i); return } catch (e: RuntimeException) { android.util.Log.w("Pip", "Schermata assente", e) }
+    }
+    p.edit().putBoolean(key, true).apply(); requestPermissions(arrayOf(name), code)
+}
 fun Context.tr(id: Int, vararg a: Any): String = if (a.isEmpty()) getString(id) else getString(id, *a)
 fun View.tr(id: Int, vararg a: Any): String = context.tr(id, *a)
 

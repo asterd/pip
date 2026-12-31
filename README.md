@@ -1,8 +1,8 @@
 # Pip
 
-Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, fai calcoli. Include sei giochi.
+Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, tieni la lista della spesa, fai calcoli. Include sette giochi.
 
-**[Scarica Pip 0.30](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 0,8 MB · Android 12 o successivo · italiano e inglese
+**[Scarica Pip 0.31](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 1,2 MB · Android 12 o successivo · italiano, inglese e spagnolo
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -14,7 +14,13 @@ Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi a
 - **Lettere:** scorri le lettere in basso, sali sull'app e lascia. Trascina il pannello in su per i comandi rapidi e tutte le app; tieni premuta un'app per fissarla in cima.
 - **Testi copiati o condivisi:** Pip propone di chiamare, scrivere su WhatsApp senza salvare il contatto, aprire la mappa, ricordartelo. Legge gli appunti solo quando tocchi la riga.
 - **Promemoria, timer e sveglie:** scrivi o detta `ricordami domani alle 9 di chiamare Anna` oppure `timer pasta 8`. Anche ripetuti: `ricordami ogni lunedì alle 9 di buttare la plastica`. Tocca un promemoria per cambiare testo, giorno, ora, ripetizione e avviso: può suonare come una sveglia, come una notifica (con la suoneria che vuoi), solo vibrare o restare in silenzio. Gli avvisi si posticipano di 10 minuti, di un'ora o a domani; i timer si mettono in pausa e si modificano. L'avviso dei nuovi promemoria si sceglie nelle impostazioni.
-- **Note** al volo e **numeri rapidi** da chiamare.
+- **Promemoria durante il giorno:** `ricordami di bere ogni 2 ore` avvisa solo dalle 8 alle 22.
+- **Lista della spesa:** `aggiungi latte, uova e pane alla spesa`, poi spunti quello che prendi. La lista si può anche inviare.
+- **Concentrazione:** `concentrati 25 min` avvia il conto alla rovescia, poi Pip propone una pausa e un altro giro.
+- **Respiro:** scrivi `respira` e segui Pip che si gonfia e si sgonfia, per uno, due o cinque minuti.
+- **Tu e Pip:** usandolo guadagni cuori, che non si perdono mai, e sblocchi sei accessori.
+- **Widget:** prossimo promemoria o spesa nella schermata Home, con microfono e nuovo promemoria a un tocco. Si aggiunge dalle impostazioni di Pip.
+- **Note** al volo, che ritrovi anche dalla ricerca, e **numeri rapidi** da chiamare.
 - **Risposte:** `18% di 240`, `5 miglia in km`, `quanti giorni a Pasqua`.
 - **Comandi:** torcia, indicazioni, ricerca sul web, `testa o croce`, `2 dadi`, `numero da 1 a 100`, `scegli tra pizza, sushi o pasta`. I più usati sono pronti da toccare in **Chiedi a Pip**; mentre scrivi, Pip suggerisce gli altri. Il risultato appare sempre in una scheda in cima al pannello.
 - **Telefono, scrivendo o a voce:** `volume al 50%`, `pausa`, `prossima canzone`, `vibrazione`, `scrivi a Anna che arrivo tardi`, `aggiungi al calendario cena venerdì alle 20`. Wi-Fi, Bluetooth, luminosità e modalità aereo si aprono nella schermata giusta, perché Android non permette alle app di cambiarli. Messaggi e chiamate li confermi sempre tu.
@@ -41,10 +47,11 @@ Il pannello segue il dito e si può fermare o invertire a metà strada. Con *Rim
 
 Le regole vengono dallo studio di guide aperte sul design delle interfacce: [emilkowalski/skills](https://github.com/emilkowalski/skills), [tactile-design](https://github.com/kosta4a/tactile-design), [genjutsu](https://github.com/AThevon/genjutsu), [impeccable](https://github.com/pbakaus/impeccable), [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) e [anti-slop](https://github.com/miqdadbadjuber/anti-slop). Nessun loro codice è incluso.
 
-### Sei giochi
+### Sette giochi
 
-![Due castelli di Lancia Pip, un livello di Weights, un capo di Pioggia di coccole, Paese Morbido, Acchiappa le fragole, un rompicapo](docs/giochi.png)
+![Il menu dei giochi, tre piani e una scelta di Sotto il letto, due castelli di Lancia Pip, un livello di Weights, un capo di Pioggia di coccole, Paese Morbido, Acchiappa le fragole, un rompicapo](docs/giochi.png)
 
+- ***Sotto il letto*:** un'avventura in prima persona, a metà fra uno sparatutto e un gioco di ruolo, in cui nessuno si fa male. Scendi in un sogno di cuscini e calmi gli imbronciati lanciando coccole. I piani sono infiniti e diversi ogni volta, con obiettivi, stranezze come il pavimento di budino e un gran broncio ogni cinque. Salendo di livello scegli un talento; per strada trovi 48 giocattoli, amici che ti seguono e incontri strambi. La partita si riprende da dove l'avevi lasciata.
 - ***Lancia Pip*:** si gioca in orizzontale. Con la fionda si buttano giù 24 castelli di cuscini, biscotti e cioccolato, in quattro mondi. Ogni tiro ha un potere da attivare in volo, l'ordine lo scegli tu e ci sono tre aiuti da usare quando serve. Con tre stelle si apre la sfida: tiri contati, gusci e una corona da vincere. C'è anche la modalità senza fine.
 - ***Weights*:** Pip regge una trave e tu ci posi sopra quello che arriva, senza farla inclinare troppo. Il ghiaccio si scioglie, i gomitoli rotolano, i palloncini tirano su, dalle uova nascono pulcini pesanti. 24 livelli e la modalità Resistenza.
 - ***Fame di numeri*:** unisci i batuffoli per fare la somma richiesta. A tempo, senza fretta, nella sfida del giorno, o nei 48 rompicapo in cui non deve avanzare nulla.
@@ -102,7 +109,7 @@ Poi tocca **Attiva Pip**. Senza permessi puoi comunque provarlo con **Prova Pip*
 
 ### Salvare e ripristinare i dati
 
-Nelle impostazioni, **Salva i tuoi dati** crea un file con note, promemoria, numeri rapidi, app fissate, record e impostazioni. Con **Ripristina i dati** lo ricarichi, anche su un altro telefono: ciò che c'è già resta. Il file non è cifrato, quindi conservalo in un posto sicuro. Restano fuori i permessi, le abitudini, i timer in corso e la foto usata come sfondo.
+Nelle impostazioni, **Salva i tuoi dati** crea un file con note, promemoria, spesa, cuori, numeri rapidi, app fissate, record e impostazioni. Con **Ripristina i dati** lo ricarichi, anche su un altro telefono: ciò che c'è già resta. Il file non è cifrato, quindi conservalo in un posto sicuro. Restano fuori i permessi, le abitudini, i timer in corso e la foto usata come sfondo.
 
 ### Aggiornare
 
@@ -125,9 +132,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.30:
+SHA-256 di `Pip.apk` 0.31:
 
-    b5d2adef584034be5df581738ca24c85840fd3cbc2bf4244b8fb98615dcf2549
+    4613e5eecc90e1e2df8feb1161d293afeb31a37461314add0f83b1a807f6bd09
 
 ## Compilare
 
@@ -146,15 +153,17 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `PipService`, `HandleView` | Pip sul bordo dello schermo, fumetti, avvisi |
 | `Guard` | Tiene acceso il servizio, riavvii, motivo dell'ultima chiusura |
 | `PanelView`, `Panel` | Il pannello e la schermata che lo ospita |
-| `Brain`, `BrainEn` | Comprensione delle frasi, in italiano e in inglese |
+| `Brain`, `BrainEn`, `BrainEs` | Comprensione delle frasi, in italiano, inglese e spagnolo |
+| `Extra`, `Calm`, `Widget` | Spesa, concentrazione e amicizia; respiro; widget per la Home |
 | `Orders` | Comandi per il telefono: volume, musica, messaggi, calendario |
 | `Backup` | Salvataggio e ripristino dei dati |
 | `AppSearch` | Ricerca delle app, tollerante agli errori |
 | `RemindActivity` | Creazione e modifica di promemoria e timer |
 | `Reminders`, `Data`, `Quick`, `Habits` | Dati salvati sul telefono |
 | `PipView`, `Skin`, `Outfit`, `Art` | Disegno e animazioni |
-| `Stage`, `Game`, `Quest`, `LevelMap` | Base comune dei giochi, menu, missioni, mappe dei livelli |
-| `Sling*`, `Weights*`, `Munch*`, `Puzzle*`, `Land*`, `Puff*`, `Catch*` | I sei giochi: regole e, in `*View`, disegno |
+| `Stage`, `Game`, `GameMenu`, `Quest`, `LevelMap` | Base comune dei giochi, menu, missioni, mappe dei livelli |
+| `Sling*`, `Weights*`, `Munch*`, `Puzzle*`, `Land*`, `Puff*`, `Catch*` | Sei dei giochi: regole e, in `*View`, disegno |
+| `Dream`, `DreamView`, `Rays` | *Sotto il letto*: regole e piani, schermata, disegno in 3D |
 | `Castles` | I 24 castelli, costruiti a mano |
 | `Reach`, `Clip` | Lettere sotto al pollice; cosa fare di un testo copiato |
 | `Motion` | Molle, risposta al tocco, comparsa delle schermate |

@@ -114,7 +114,7 @@ class QuickActivity : Activity() {
             addView(label(if (direct) tr(R.string.turn_off) else tr(R.string.turn_on), 15f, p.accentText, true))
             setOnClickListener {
                 Quick.setDirect(context, !direct)
-                if (!direct && !Quick.canCall(context)) requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), 1) else show()
+                if (!direct && !Quick.canCall(context)) allow(Manifest.permission.CALL_PHONE, 1) else show()
             }
         }, space(28))
     }

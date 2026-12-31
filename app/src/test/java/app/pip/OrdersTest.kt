@@ -79,4 +79,11 @@ class OrdersTest : Screens() {
         assertEquals(1f, v.get<Float>("up")); assertTrue("Scorre: ${scroll.scrollY}", scroll.scrollY > 200); val s = scroll.scrollY; at -= 40; touch(2, at); assertEquals("Segue il dito", s + 40, scroll.scrollY)
         while (at < y + 200) { at += 40; touch(2, at) }; assertEquals(0, scroll.scrollY); assertTrue("Si abbassa", v.get<Float>("up") < .2f); touch(3, at)
     }
+
+    /** La spesa scritta nel riquadro, dall'inizio alla fine. */
+    @Test fun spesaDalPannello() {
+        val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get(); val v = panel(a); Shop.all(a).forEach { Shop.remove(a, it.text) }
+        v.input.setText("aggiungi latte, uova e pane alla spesa"); shot(v, "x-spesa1"); go(v); assertEquals(listOf("Latte", "Uova", "Pane"), Shop.all(a).map { it.text }); v.pip.settle(); shot(v, "x-spesa2")
+        assertEquals("Non deve diventare una nota", 0, NoteStore(a).all().size)
+    }
 }

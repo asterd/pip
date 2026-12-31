@@ -181,7 +181,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         scenery?.let { clipToPadding = false; addView(it, LayoutParams(match, match)); it.alpha = 0f }
         if (chosen != null) says.setShadowLayer(ctx.dp(6f), 0f, ctx.dp(1f), 0xB3000000.toInt())
         // Finché il pannello sta comparendo, un secondo tocco dato per sicurezza non deve richiuderlo.
-        setOnClickListener { if (seen) close() }
+        setOnClickListener { if (seen) { keep(); close() } }; Torch.watch(ctx)
         contentDescription = tr(R.string.close_pip)
 
         head.apply {
@@ -243,7 +243,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             if (led || rise.running || closing || !Motion.on || !isAttachedToWindow || sheet.alpha < 1f || sheet.bottom != foot) grow.snap(0f) else { val v = grow.velocity; grow.snap(grow.value + d); grow.to(0f, v) }
         }
         addView(sheet, LayoutParams(min(ctx.resources.displayMetrics.widthPixels - ctx.dp(20), ctx.dp(480)), wrap, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
-        render()
+        render(); recall()
     }
 
     // ---- Altezza ----
@@ -264,7 +264,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     private fun place(v: Float) { raise(v); sheet.translationY = if (v < 0f) -v * span else if (v > 1f) (1f - v) * span else 0f }
     private fun release(v: Float) {
         val fast = context.dp(500f); val y = sheet.translationY
-        if (leaving && (y > context.dp(90f) || y > 0 && v > fast)) { close(); return }
+        if (leaving && (y > context.dp(90f) || y > 0 && v > fast)) { keep(); close(); return }
         // Conta dove il gesto stava andando, non solo dove si è fermato.
         settle(if (home && (if (abs(v) > fast) v < 0 else up - Motion.glide(v) / span > .45f)) 1f else 0f, -v / span)
     }
@@ -298,7 +298,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         }, LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
     }
     /** Propone cosa fare con un testo: copiato, condiviso da un'altra app o preso da una nota. */
-    fun offer(t: String) { input.setText(""); note = null; menu = null; help = false; clip = t.take(4000); render(); scroll.scrollTo(0, 0); list.turn(1) }
+    fun offer(t: String) { input.setText(""); note = null; menu = null; help = false; shop = false; clip = t.take(100_000); render(); scroll.scrollTo(0, 0); list.turn(1) }
     private fun clipRows(t: String) {
         pip.mood(PipView.Mood.READING); says.text = tr(R.string.clip_ask); val now = LocalDateTime.now()
         list.addView(context.label(t.trim(), 15f, p.muted).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(context.dp(3f), 1f); setPadding(context.dp(10), 0, context.dp(10), context.dp(12)) })
@@ -313,6 +313,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             }
             list.addView(big(icon, head, sub, i == 0) { act(a) })
         }
+        if (fromNote) { list.addView(big(R.drawable.ic_paste, tr(R.string.copy), null, false) { clip = null; copy(t) }); list.addView(big(R.drawable.ic_link, tr(R.string.share), null, false) { host.start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)); close() }) }
     }
     private fun act(a: Clip.Act) {
         fun go(i: Intent) { host.start(i); close() }; fun view(u: String) = go(Intent(Intent.ACTION_VIEW, Uri.parse(u)))
@@ -384,7 +385,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: Editable?) { undo = null; undoReminder = null; if (!s.isNullOrBlank()) { note = null; done = null; voiceAsk = null; clip = null; menu = null; reach.hide() }; idle(); render() }
+                override fun afterTextChanged(s: Editable?) { undo = null; undoReminder = null; if (!s.isNullOrBlank()) { note = null; done = null; voiceAsk = null; clip = null; menu = null; shop = false; reach.hide() }; idle(); render() }
             })
             setOnEditorActionListener { _, _, e ->
                 if (e == null || e.action == KeyEvent.ACTION_DOWN) submit()
@@ -449,14 +450,17 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     fun setData(apps: List<AppEntry>, usage: Usage, granted: Boolean, people: List<Contact> = emptyList()) {
         // I numeri rapidi si trovano anche senza il permesso Contatti.
-        this.people = (quick + people).distinctBy { Quick.key(it.number) to it.name }; this.apps = apps; this.usage = usage; usageGranted = granted; loaded = true; reach.apps = apps; reach.counts = usage.counts; letters.set(apps)
+        // Rileggere le stesse cose non deve ridisegnare il pannello sotto al dito.
+        if (loaded && usageGranted == granted && this.apps.size == apps.size && this.apps.indices.all { this.apps[it].key == apps[it].key && this.apps[it].label == apps[it].label } && this.usage.recent == usage.recent && this.usage.usual == usage.usual && this.usage.calls.map { it.number } == usage.calls.map { it.number } && known?.size == people.size && people.indices.all { known!![it].name == people[it].name && known!![it].number == people[it].number }) { this.usage = usage; return }
+        known = people; this.people = (quick + people).distinctBy { Quick.key(it.number) to it.name }; this.apps = apps; this.usage = usage; usageGranted = granted; loaded = true; reach.apps = apps; reach.counts = usage.counts; letters.set(apps)
         render()
     }
 
+    private var known: List<Contact>? = null
     private var cuddles = 0
     private fun cuddle() {
         performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-        pip.cuddle(); if (cuddles % 3 == 2) pip.act(PipView.Act.FLIP)
+        pip.cuddle(); useful(Bond.Gain.CUDDLE); if (cuddles % 3 == 2) pip.act(PipView.Act.FLIP)
         say(resources.getStringArray(R.array.cuddles).let { it[cuddles++ % it.size] }); idle()
     }
 
@@ -492,7 +496,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         }
     }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); idle(2_800); post(tick) }
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); removeCallbacks(bored); removeCallbacks(tick) }
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); if (!closing) keep(); removeCallbacks(bored); removeCallbacks(tick) }
 
     private fun settings() { host.start(Intent(context, SettingsActivity::class.java)); close() }
     private fun wallpapers() { host.start(Intent(context, SceneActivity::class.java)); close() }
@@ -503,9 +507,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         // "Tra 10 min" vale da quando si conferma, non da quando si è finito di scrivere.
         val fresh = (Brain.answer(query(), LocalDateTime.now()) as? Answer.Remind)?.takeIf { it.text == r.text } ?: r
         val saved = Reminders.add(context, fresh.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), r.text, r.timer, r.loud, every = r.every)
-        if (r.timer) Habits.usedTimer(context, ((saved.at - System.currentTimeMillis() + 30_000) / 60_000).toInt())
-        val alerts = Reminders.canNotify(context) || PipService.running
-        done = if (r.timer) null else Done(R.drawable.ic_bell, tr(if (r.loud) R.string.alarm_set else R.string.reminder_set), saved.line(context) + " · " + r.text + "\n" + tr(R.string.rem_tap) + if (alerts) "" else "\n" + tr(R.string.alerts_off), R.string.undo, saved.id.toLong(), { Reminders.remove(context, saved.id) }) { edit(saved.id) }
+        useful(); if (r.timer) Habits.usedTimer(context, ((saved.at - System.currentTimeMillis() + 30_000) / 60_000).toInt())
+        val alerts = Reminders.canNotify(context)
+        done = if (r.timer) { if (alerts) null else Done(R.drawable.ic_bell, tr(R.string.timer_started), tr(R.string.alerts_off)) { settings() } } else Done(R.drawable.ic_bell, tr(if (r.loud) R.string.alarm_set else R.string.reminder_set), saved.line(context) + " · " + r.text + "\n" + tr(R.string.rem_tap) + if (alerts) "" else "\n" + tr(R.string.alerts_off), R.string.undo, saved.id.toLong(), { Reminders.remove(context, saved.id) }) { edit(saved.id) }
         input.setText("")
         performHapticFeedback(HapticFeedbackConstants.CONFIRM); pip.react(PipView.Mood.HAPPY)
         say(if (r.timer) tr(R.string.timer_started) else tr(R.string.all_done))
@@ -523,7 +527,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         done = Done(R.drawable.ic_torch, s, null, if (!ok) 0 else if (on) R.string.turn_off else R.string.turn_on) { light(!on) }
         input.setText(""); say(tr(if (ok) R.string.all_done else R.string.not_done)); if (ok) pip.react(PipView.Mood.HAPPY); performHapticFeedback(HapticFeedbackConstants.CONFIRM); scroll.scrollTo(0, 0)
     }
-    private fun noted() { val n = host.notes.all().first(); done = Done(R.drawable.ic_note, tr(R.string.note_saved).removeSuffix("."), n.text, R.string.undo, n.id) { host.notes.remove(n.id) }; note = tr(R.string.all_done) }
+    private fun noted() { useful(); val n = host.notes.all().first(); done = Done(R.drawable.ic_note, tr(R.string.note_saved).removeSuffix("."), n.text, R.string.undo, n.id) { host.notes.remove(n.id) }; note = tr(R.string.all_done) }
 
     // ---- Risposte: sempre qui, sempre con la stessa forma ----
 
@@ -590,6 +594,12 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             .distinct().filter { val n = AppSearch.normalize(it); n != s && (n.startsWith(s) || s.length > 2 && n.contains(" $s")) }.take(3)
     }
 
+    /** Note e promemoria che contengono tutte le parole scritte. */
+    private fun kept(q: String): Pair<List<Note>, List<Reminder>> {
+        val w = AppSearch.words(q); if (w.sumOf { it.length } < 3) return emptyList<Note>() to emptyList()
+        fun hit(t: String) = AppSearch.words(t).let { have -> w.all { x -> have.any { it.startsWith(x) } } }
+        return host.notes.all().asSequence().filter { hit(it.text) }.take(3).toList() to Reminders.all(context).filter { !it.timer && !it.fired && hit(it.text) }.take(3)
+    }
     private fun query() = input.text.toString().trim()
 
     private fun submit() {
@@ -646,6 +656,12 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             Answer.Kind.SETTINGS -> settings()
             Answer.Kind.HABITS -> { host.start(Intent(context, HabitsActivity::class.java)); close() }
             Answer.Kind.QUICK -> configure()
+            Answer.Kind.SHOP -> when (a.arg.firstOrNull()) { null -> showShop(true)
+                '+' -> { val l = a.arg.drop(1).lines(); Shop.add(context, l); done = Done(R.drawable.ic_cart, tr(R.string.shop_added), l.joinToString(", "), R.string.undo, null, { l.forEach { Shop.remove(context, it) } }) { showShop(true) }; input.setText(""); say(tr(R.string.all_done)); pip.react(PipView.Mood.HAPPY); useful(); performHapticFeedback(HapticFeedbackConstants.CONFIRM); scroll.scrollTo(0, 0) }
+                else -> { val x = a.arg.drop(1); val ok = Shop.remove(context, x); done = Done(R.drawable.ic_cart, tr(if (ok) R.string.shop_removed else R.string.shop_missing), x.replaceFirstChar { it.uppercase() }) { showShop(true) }; input.setText(""); say(tr(if (ok) R.string.all_done else R.string.not_done)) } }
+            Answer.Kind.CALM -> { host.start(Intent(context, CalmActivity::class.java)); close() }
+            Answer.Kind.BOND -> { host.start(Intent(context, BondActivity::class.java)); close() }
+            Answer.Kind.FOCUS -> { Reminders.focus(context, a.arg.toInt()); done = if (Reminders.canNotify(context)) null else Done(R.drawable.ic_bell, tr(R.string.timer_started), tr(R.string.alerts_off)) { settings() }; input.setText(""); say(tr(R.string.focus_on)); useful(); performHapticFeedback(HapticFeedbackConstants.CONFIRM); scroll.scrollTo(0, 0) }
             Answer.Kind.HELP -> showHelp(true)
             Answer.Kind.ABOUT -> { host.start(Intent(context, AboutActivity::class.java)); close() }
             Answer.Kind.WEB -> { host.start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(a.arg)))); close() }
@@ -666,6 +682,35 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     }
     private fun battery() = "${context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}%"
 
+    /** Ogni cosa fatta insieme avvicina un po': se il livello sale, Pip lo dice. */
+    private fun useful(g: Bond.Gain = Bond.Gain.USE) { val up = Bond.gain(context, g) ?: return; done = Done(R.drawable.ic_heart, tr(R.string.bond_up, up), Outfit.entries.firstOrNull { it.level == up }?.let { tr(R.string.bond_gift, tr(it.title)) }) { host.start(Intent(context, BondActivity::class.java)); close() }; pip.react(PipView.Mood.HAPPY, 3f); if (home) render() }
+
+    private var shop = false
+    private fun showShop(on: Boolean) { shop = on; input.setText(""); hush(); render(); scroll.scrollTo(0, 0); list.turn(if (on) 1 else -1) }
+    private fun shopRow(i: Shop.Item) = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL; minimumHeight = context.dp(48); pad(8, 0); background = tappable(p.ripple, context.dp(14f))
+        addView(object : View(context) { private val f = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = context.dp(2f); strokeCap = android.graphics.Paint.Cap.ROUND }
+            override fun onDraw(c: android.graphics.Canvas) { val r = context.dp(10f); val x = width / 2f; val y = height / 2f; f.style = if (i.taken) android.graphics.Paint.Style.FILL else android.graphics.Paint.Style.STROKE; f.color = if (i.taken) ACCENT else p.muted; c.drawCircle(x, y, r, f)
+                if (i.taken) { f.color = 0xFF1B1310.toInt(); c.drawLine(x - r * .4f, y, x - r * .1f, y + r * .34f, f); c.drawLine(x - r * .1f, y + r * .34f, x + r * .45f, y - r * .34f, f) } } }, LinearLayout.LayoutParams(context.dp(32), context.dp(32)))
+        addView(context.label(i.text, 16f, if (i.taken) p.muted else p.text).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; if (i.taken) paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG }, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = context.dp(10) })
+        isSelected = i.taken; contentDescription = i.text + if (i.taken) ", " + tr(R.string.shop_taken) else ""
+        setOnClickListener { Shop.flip(context, i.text); performHapticFeedback(HapticFeedbackConstants.CONFIRM); if (Shop.left(context) == 0) { say(tr(R.string.shop_all)); pip.act(PipView.Act.HOP) }; render() }
+    }
+    /** Nella schermata iniziale solo quello che manca, e non più di quattro righe. */
+    private fun shopping() {
+        val l = Shop.all(context).filter { !it.taken }; if (l.isEmpty()) return
+        list.addView(LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; addView(title(tr(R.string.shop)), LinearLayout.LayoutParams(0, wrap, 1f))
+            addView(context.label(if (l.size > 4) tr(R.string.shop_more, l.size) else tr(R.string.open), 13f, p.accentText, true).apply { gravity = Gravity.CENTER; minimumHeight = context.dp(40); pad(10, 0); background = tappable(p.ripple, context.dp(14f)); setOnClickListener { showShop(true) } }) })
+        l.take(4).forEach { list.addView(shopRow(it)) }; list.addView(View(context), LinearLayout.LayoutParams(1, context.dp(12)))
+    }
+    private fun shopRows() {
+        val l = Shop.all(context); pip.mood(PipView.Mood.CALM); says.text = if (l.isEmpty()) tr(R.string.shop_empty) else if (l.all { it.taken }) tr(R.string.shop_all) else tr(R.string.shop_left, l.count { !it.taken })
+        list.addView(big(R.drawable.ic_plus, tr(R.string.shop_new), tr(R.string.shop_new_how)) { shop = false; ask(tr(R.string.shop_type) + "_") })
+        l.forEach { list.addView(shopRow(it)) }
+        if (l.any { it.taken }) list.addView(row(R.drawable.ic_close, tr(R.string.shop_clean), p.muted) { Shop.clean(context); render() })
+        if (l.any { !it.taken }) list.addView(row(R.drawable.ic_go, tr(R.string.shop_send), p.muted) { host.start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, l.filter { !it.taken }.joinToString("\n") { "• " + it.text }), null)); close() })
+    }
+
     private var help = false; private var tried = false
     private fun showHelp(on: Boolean) { help = on; tried = false; input.setText(""); if (on) context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0); render(); scroll.scrollTo(0, 0); list.turn(if (on) 1 else -1) }
 
@@ -682,6 +727,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             closing -> {}
             reach.letter != null -> reach.hide()
             clip != null || menu != null -> { clip = null; menu = null; render(); list.turn(-1) }
+            shop -> showShop(false)
             help -> showHelp(false)
             query().isNotEmpty() && !hearing -> showHelp(tried)
             up > 0f && home -> settle(0f)
@@ -711,7 +757,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         val find = (command as? Brain.Open)?.name ?: q
         if (editing != null) save.swap(R.drawable.ic_check)
         list.removeAllViews(); clocks.clear(); filling++; if (q.isNotEmpty()) help = false
-        val away = (help || q.isNotEmpty() || clip != null || menu != null) && !hearing
+        val away = (help || q.isNotEmpty() || clip != null || menu != null || shop) && !hearing
         home = !away && !hearing && voiceAsk == null && editing == null; letters.visibility = if (home && letters.ready) VISIBLE else GONE; handle.visibility = if (home) VISIBLE else INVISIBLE; if (!home) reach.hide(); name(); deck.requestLayout()
         this.away = away; lead()
         results = if (editing != null || command is Brain.Jot) emptyList() else AppSearch.search(find, apps, usage.counts)
@@ -728,13 +774,14 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             help && q.isEmpty() && !hearing && voiceAsk == null -> { pip.mood(PipView.Mood.CALM); helpRows() }
             clip != null && q.isEmpty() && !hearing -> clipRows(clip!!)
             menu != null && q.isEmpty() && !hearing -> menuRows(menu!!)
+            shop && q.isEmpty() && !hearing && voiceAsk == null -> shopRows()
             editing != null -> { pip.mood(PipView.Mood.READING); says.text = tr(R.string.edit_note); notes() }
             voiceAsk != null && q.isEmpty() -> voiceRows(voiceAsk!!)
-            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) { doneRow(); copiedRow() }; if (tight) rapid(); reminders(); pins(); recents(); if (!tight) rapid(); if (home) asks(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
+            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) { doneRow(); copiedRow() }; if (tight) rapid(); reminders(); shopping(); pins(); recents(); if (!tight) rapid(); if (home) asks(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
             else -> {
                 val found = if (command != null) emptyList() else Contacts.search(q, people); val a = answer; val game = Game.known(q); val wall = Scene.asked(q)
-                val need = if (a == null && command == null) Brain.prompt(q) else null; val ideas = if (a == null && command == null && need == null) ideas(q) else emptyList()
-                val lost = results.isEmpty() && loaded && a == null && found.isEmpty() && !game && !wall && command !is Brain.Jot && need == null && ideas.isEmpty()
+                val (inNotes, inReminders) = if (command == null && (a == null || a is Answer.Remind && !a.asked)) kept(q) else emptyList<Note>() to emptyList(); val need = if (a == null && command == null) Brain.prompt(q) else null; val ideas = if (a == null && command == null && need == null) ideas(q) else emptyList()
+                val lost = results.isEmpty() && loaded && a == null && found.isEmpty() && inNotes.isEmpty() && inReminders.isEmpty() && !game && !wall && command !is Brain.Jot && need == null && ideas.isEmpty()
                 pip.mood(if (lost) PipView.Mood.PUZZLED else PipView.Mood.READING)
                 pip.lookAt(-.4f + q.length / 14f)
                 says.text = when {
@@ -750,14 +797,14 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                     command is Brain.Jot -> tr(R.string.ask_note)
                     game -> tr(R.string.lets_play)
                     lost -> tr(R.string.no_results)
-                    results.isEmpty() && found.isEmpty() -> tr(R.string.maybe)
+                    results.isEmpty() && found.isEmpty() -> tr(if (inNotes.size + inReminders.size > 0) R.string.found_some else R.string.maybe)
                     results.isNotEmpty() && found.isEmpty() && AppSearch.guess(find, results.first()) -> tr(R.string.maybe)
                     results.size + found.size == 1 -> if (results.isEmpty()) tr(R.string.found) else tr(R.string.found_app)
                     else -> tr(R.string.found_some)
                 }
                 val now = LocalDateTime.now()
                 when (a) {
-                    is Answer.Remind -> if (a.timer) list.addView(big(R.drawable.ic_timer, tr(R.string.start_timer, Brain.left(java.time.Duration.between(now, a.at).toMillis())), a.text.takeIf { it != "Timer" }) { remind(a) }) else if (a.asked) list.addView(big(R.drawable.ic_bell, listOfNotNull(Brain.describe(a.at, now), tr(a.every.title).takeIf { a.every != Every.ONCE }).joinToString(" · "), a.text) { remind(a) })
+                    is Answer.Remind -> if (a.timer) list.addView(big(R.drawable.ic_timer, tr(R.string.start_timer, Brain.left(java.time.Duration.between(now, a.at).toMillis())), Brain.named(a.text)) { remind(a) }) else if (a.asked) list.addView(big(R.drawable.ic_bell, listOfNotNull(Brain.describe(a.at, now), tr(a.every.title).takeIf { a.every != Every.ONCE }).joinToString(" · "), a.text) { remind(a) })
                     is Answer.When -> a.choices.forEachIndexed { i, c -> list.addView(big(R.drawable.ic_bell, Brain.describe(c.at, now), if (i == 0) c.text else null, i == 0) { remind(c) }) }
                     is Answer.Pick -> list.addView(chips(a))
                     is Answer.Do -> if (a.kind in Toss.kinds) list.addView(luck(a, q)) else if (a.kind == Answer.Kind.MESSAGE) messageRows(a)
@@ -766,6 +813,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                             Answer.Kind.TORCH -> Triple(R.drawable.ic_torch, if (a.arg == "off" || a.arg == "" && Torch.on) tr(R.string.torch_off) else tr(R.string.torch_on), null)
                             Answer.Kind.PHONE -> Orders.of(a).let { (x, v) -> Triple(x.icon, Orders.title(context, x, v), Orders.sub(x, v, now)) }
                             Answer.Kind.SETTINGS -> Triple(R.drawable.ic_tune, tr(R.string.settings), null); Answer.Kind.HABITS -> Triple(R.drawable.ic_go, tr(R.string.habits), null); Answer.Kind.QUICK -> Triple(R.drawable.ic_phone, tr(R.string.edit_quick), null); Answer.Kind.HELP -> Triple(R.drawable.ic_go, tr(R.string.what_to_ask), null); Answer.Kind.ABOUT -> Triple(R.drawable.ic_go, tr(R.string.about), null)
+                            Answer.Kind.SHOP -> if (a.arg.isEmpty()) Triple(R.drawable.ic_cart, tr(R.string.shop), Shop.left(context).let { if (it == 0) tr(R.string.shop_empty) else tr(R.string.shop_left, it) }) else Triple(R.drawable.ic_cart, tr(if (a.arg[0] == '+') R.string.shop_add else R.string.shop_remove), a.arg.drop(1).lines().joinToString(", "))
+                            Answer.Kind.CALM -> Triple(R.drawable.ic_wind, tr(R.string.calm), tr(R.string.calm_how)); Answer.Kind.BOND -> Triple(R.drawable.ic_heart, tr(R.string.bond), tr(R.string.bond_level, Bond.level(context)))
+                            Answer.Kind.FOCUS -> Triple(R.drawable.ic_timer, tr(R.string.focus_start, a.arg.toInt()), tr(R.string.focus_how))
                             Answer.Kind.WEB -> Triple(R.drawable.ic_search, tr(R.string.search_web), a.arg); Answer.Kind.MAP -> Triple(R.drawable.ic_go, tr(R.string.open_maps), a.arg)
                             else -> error(a.kind)
                         }
@@ -779,6 +829,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                 if (wall) list.addView(big(R.drawable.ic_wall, tr(R.string.scenes), tr(R.string.scenes_why)) { wallpapers() })
                 results.forEachIndexed { i, r -> list.addView(result(r, find, i == 0 && !game && !wall && (a == null || a is Answer.Remind || a is Answer.Do && plainSettings(a))) ) }
                 found.forEach { c -> list.addView(big(R.drawable.ic_phone, c.name, c.number, false) { dial(c) }) }
+                inReminders.forEach { r -> list.addView(big(R.drawable.ic_bell, r.text, r.line(context), false) { edit(r.id) }) }
+                inNotes.forEach { n -> list.addView(big(R.drawable.ic_note, n.text.lineSequence().first(), n.text.substringAfter('\n', "").ifEmpty { null }, false) { editing = n; input.setText(n.text); input.setSelection(input.length()) }) }
                 if (a is Answer.Remind && !a.asked) list.addView(big(R.drawable.ic_bell, Brain.describe(a.at, now), tr(R.string.remind_me), false) { remind(a) })
                 if (ideas.isNotEmpty()) list.addView(strip(ideas.map { it to it }), LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(6); bottomMargin = context.dp(6) })
                 if (need == null && (a !is Answer.Do || plainSettings(a))) list.addView(saveRow((command as? Brain.Jot)?.text ?: q))
@@ -1046,6 +1098,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         // Le lettere si spiegano da sole le prime volte, finché non si usano.
         val prefs = context.getSharedPreferences("pip", Context.MODE_PRIVATE); val seen = prefs.getInt("reachSeen", 0)
         if (!prefs.getBoolean("reachKnown", false) && seen < 4 && note == null) { prefs.edit().putInt("reachSeen", seen + 1).apply(); say(tr(R.string.reach_hint)) }
+        useful(Bond.Gain.DAY)
         sheet.alpha = 0f
         sheet.translationY = context.dp(90f)
         sheet.animate().alpha(1f).translationY(0f).setDuration(340).setInterpolator(ease).start()
@@ -1066,6 +1119,16 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         }
     }
 
+    /** Quello che si stava scrivendo si ritrova riaprendo Pip: non le ricerche, solo testi veri. */
+    private fun keep() {
+        val q = query(); val e = editing; val worth = !hearing && (e != null && q != e.text || command is Brain.Jot || answer is Answer.Remind || q.length >= 12 && results.isEmpty())
+        draft = if (q.isNotEmpty() && worth) Draft(q, e?.id, clock()) else null
+    }
+    private fun recall() {
+        val d = draft ?: return; draft = null; if (clock() - d.at > 30 * 60_000) return
+        editing = d.note?.let { id -> host.notes.all().firstOrNull { it.id == id } }; input.setText(d.text); input.setSelection(input.length())
+    }
+
     fun close() {
         if (closing) return
         closing = true; host.closing()
@@ -1077,7 +1140,9 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         fade(scrim.alpha, 0, 220) { sheet.alpha = 0f; host.closed() }
     }
 
+    private class Draft(val text: String, val note: Long?, val at: Long)
     companion object {
+        private var draft: Draft? = null
         fun mood(c: Context): Vibe {
             val b = c.getSystemService(BatteryManager::class.java)
             val level = b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)

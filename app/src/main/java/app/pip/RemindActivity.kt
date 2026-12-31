@@ -57,6 +57,7 @@ class RemindActivity : Activity() {
         }))
         val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (p.dark) 0 else light, light)
+        if (b == null && android.os.Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(this)) allow(android.Manifest.permission.POST_NOTIFICATIONS, 1)
         show()
     }
 
@@ -158,7 +159,7 @@ class RemindActivity : Activity() {
             else Reminders.update(this, live.copy(text = text, at = at, start = if (at == live.at && every == live.every) live.start else at, fired = false, every = every, ring = ring, tone = tone, series = if (every == Every.ONCE) 0 else if (live.series > 0) live.series else live.id))
         }
         r?.let { PipService.dismissAlert(it.id) }
-        say(tr(if (r == null) R.string.rem_added else R.string.rem_saved)); finish()
+        say(if (!Reminders.canNotify(this)) tr(R.string.alerts_off) else tr(if (r == null) R.string.rem_added else R.string.rem_saved)); finish()
     }
 
     companion object {

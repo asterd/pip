@@ -113,15 +113,17 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
         }
         invalidate()
     }
+    /** La scritta più lunga del suo posto si stringe un po'. */
+    private fun fit(s: String, size: Float, room: Float) { type.textSize = context.dp(size); val m = type.measureText(s); if (m > room) type.textSize *= room / m }
     private fun deck(c: Canvas) {
-        val w = width.toFloat(); val f = art.fill; val dark = text ushr 16 and 255 > 150; type.color = text; type.textSize = context.dp(24f); c.drawText(asked, w / 2, cardTop(0) - context.dp(24f), type)
+        val w = width.toFloat(); val f = art.fill; val dark = text ushr 16 and 255 > 150; type.color = text; val say = asked.split('\n'); say.forEachIndexed { i, s -> fit(s, if (say.size > 1) 19f else 24f, w - context.dp(40f)); c.drawText(s, w / 2, cardTop(0) - context.dp(24f + (say.size - 1 - i) * 26f), type) }
         for ((i, k) in cards.withIndex()) {
             val t = ((calm - i * .07f) / .28f).coerceIn(0f, 1f); val slide = (1 - t) * (1 - t) * context.dp(60f); val y = cardTop(i) + slide; val l = context.dp(20f); val h = context.dp(104f); val r = context.dp(26f); val a = (255 * t).toInt()
             c.save(); if (pressed == i) c.scale(.97f, .97f, w / 2, y + h / 2)
             f.color = (if (dark) 0x2E2747 else 0xFFFFFF) or (a shl 24); c.drawRoundRect(l, y, w - l, y + h, r, r, f)
             if (t > .3f) {
                 f.color = if (dark) 0x33FFFFFF else 0x14000000; c.drawCircle(l + context.dp(52f), y + h / 2, context.dp(34f), f); c.save(); c.translate(l + context.dp(52f), y + h / 2); k.draw(c, context.dp(20f)); c.restore()
-                type.textAlign = Paint.Align.LEFT; val x = l + context.dp(102f); type.color = text; type.textSize = context.dp(18f); c.drawText(k.title, x, y + context.dp(40f), type); type.alpha = 200; type.textSize = context.dp(14f); c.drawText(k.how, x, y + context.dp(63f), type); type.alpha = 255; type.textAlign = Paint.Align.CENTER
+                type.textAlign = Paint.Align.LEFT; val x = l + context.dp(102f); type.color = text; fit(k.title, 18f, w - l - x - context.dp(14f)); c.drawText(k.title, x, y + context.dp(40f), type); type.alpha = 200; fit(k.how, 14f, w - l - x - context.dp(14f)); c.drawText(k.how, x, y + context.dp(63f), type); type.alpha = 255; type.textAlign = Paint.Align.CENTER
                 if (k.max in 2..9) for (d in 0 until k.max) { f.color = if (d < k.level) ACCENT else (text and 0xFFFFFF) or 0x33000000; c.drawCircle(x + context.dp(4f + d * 13f), y + context.dp(82f), context.dp(4f), f) }
             }
             c.restore()
@@ -251,15 +253,16 @@ abstract class Stage(ctx: Context, private val key: String, private val quit: ()
 }
 
 /** I giochi. */
-enum class Game(val title: Int, val how: Int, val key: String) {
-    CATCH(R.string.g_catch, R.string.g_catch_how, "best"),
-    PUFF(R.string.g_puff, R.string.g_puff_how, "bestPuff"),
-    LAND(R.string.g_land, R.string.g_land_how, "bestLand"),
-    MUNCH(R.string.g_munch, R.string.g_munch_how, "bestMunch"),
-    SLING(R.string.g_sling, R.string.g_sling_how, "bestFling"),
-    WEIGHTS(R.string.g_weights, R.string.g_weights_how, "bestWeights");
+enum class Game(val title: Int, val how: Int, val key: String, val tag: Int) {
+    CATCH(R.string.g_catch, R.string.g_catch_how, "best", R.string.tag_catch),
+    PUFF(R.string.g_puff, R.string.g_puff_how, "bestPuff", R.string.tag_puff),
+    LAND(R.string.g_land, R.string.g_land_how, "bestLand", R.string.tag_land),
+    MUNCH(R.string.g_munch, R.string.g_munch_how, "bestMunch", R.string.tag_munch),
+    SLING(R.string.g_sling, R.string.g_sling_how, "bestFling", R.string.tag_sling),
+    WEIGHTS(R.string.g_weights, R.string.g_weights_how, "bestWeights", R.string.tag_weights),
+    DREAM(R.string.g_dream, R.string.g_dream_how, "bestDream", R.string.tag_dream);
 
-    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit = quit); MUNCH -> MunchView(c, quit = quit); SLING -> SlingView(c, 0, quit); WEIGHTS -> WeightsView(c, 0, quit) }
+    fun view(c: Context, quit: () -> Unit): Playable = when (this) { CATCH -> CatchView(c, quit); PUFF -> PuffView(c, quit); LAND -> LandView(c, quit = quit); MUNCH -> MunchView(c, quit = quit); SLING -> SlingView(c, 0, quit); WEIGHTS -> WeightsView(c, 0, quit); DREAM -> DreamView(c, quit) }
 
     companion object {
         private val words = mapOf("fragole" to CATCH, "acchiappa le fragole" to CATCH, "gioca fragole" to CATCH, "sparatutto" to PUFF, "coccole" to PUFF, "pioggia di coccole" to PUFF, "batuffoli" to PUFF,
@@ -268,10 +271,13 @@ enum class Game(val title: Int, val how: Int, val key: String) {
             "strawberries" to CATCH, "strawberry catch" to CATCH, "cuddles" to PUFF, "cuddle rain" to PUFF, "shooter" to PUFF, "adventure" to LAND, "softland" to LAND, "platformer" to LAND,
             "maths" to MUNCH, "math" to MUNCH, "math game" to MUNCH, "maths game" to MUNCH, "number munch" to MUNCH, "daily challenge" to MUNCH,
             "lancia pip" to SLING, "fionda" to SLING, "castelli" to SLING, "angry birds" to SLING, "fling pip" to SLING, "slingshot" to SLING, "castles" to SLING,
-            "weights" to WEIGHTS, "pesi" to WEIGHTS, "bilancia" to WEIGHTS, "equilibrio" to WEIGHTS, "balance" to WEIGHTS)
-        private val any = setOf("gioca", "gioco", "giochi", "giochiamo", "giochiamo?", "play", "game", "games", "let's play")
+            "weights" to WEIGHTS, "pesi" to WEIGHTS, "bilancia" to WEIGHTS, "equilibrio" to WEIGHTS, "balance" to WEIGHTS,
+            "sotto il letto" to DREAM, "sogno" to DREAM, "under the bed" to DREAM, "dream" to DREAM, "doom" to DREAM, "rpg" to DREAM, "debajo de la cama" to DREAM, "sueño" to DREAM, "sueno" to DREAM,
+            "fresas" to CATCH, "atrapa las fresas" to CATCH, "mimos" to PUFF, "lluvia de mimos" to PUFF, "pompones" to PUFF, "aventura" to LAND, "pais blandito" to LAND, "plataformas" to LAND, "juego de plataformas" to LAND,
+            "matematicas" to MUNCH, "hambre de numeros" to MUNCH, "sumas" to MUNCH, "reto" to MUNCH, "reto del dia" to MUNCH, "lanza a pip" to SLING, "tirachinas" to SLING, "resortera" to SLING, "castillos" to SLING, "pesas" to WEIGHTS, "balanza" to WEIGHTS)
+        private val any = setOf("gioca", "gioco", "giochi", "giochiamo", "giochiamo?", "play", "game", "games", "let's play", "jugar", "juega", "juego", "juegos", "juguemos", "jugamos", "jugamos?", "quiero jugar", "vamos a jugar")
         /** Il gioco chiesto a parole; [known] dice se è una richiesta di gioco, anche senza sceglierne uno. */
-        fun asked(q: String): Game? = AppSearch.normalize(q).removePrefix("gioca a ").removePrefix("gioca al ").removePrefix("play ").let { words[it] }
+        fun asked(q: String): Game? = AppSearch.normalize(q).removePrefix("gioca a ").removePrefix("gioca al ").removePrefix("play ").removePrefix("jugar a ").removePrefix("juega a ").let { words[it] }
         fun known(q: String) = asked(q) != null || AppSearch.normalize(q) in any
     }
 }

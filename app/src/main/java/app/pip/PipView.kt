@@ -94,7 +94,7 @@ class PipView(ctx: Context, private val perched: Boolean = true, skin: Skin = Sk
     fun hear(rms: Float) { if (rms > 2f) { ears.kick(min(rms, 10f) * .25f); squash.kick(min(rms, 10f) * .06f) } }
     // ---- Scenette ----
 
-    enum class Act(val seconds: Float) { HOP(1.5f), WALK(4.4f), PEEK(3.4f), FLIP(1.1f), TYPE(4.2f), SNACK(3f), JUGGLE(4.2f), STRETCH(2.2f), DANCE(4.6f), BUBBLE(3.6f) }
+    enum class Act(val seconds: Float) { HOP(1.5f), WALK(4.4f), PEEK(3.4f), FLIP(1.1f), TYPE(4.2f), SNACK(3f), JUGGLE(4.2f), STRETCH(2.2f), DANCE(4.6f), BUBBLE(3.6f), BUTTERFLY(5.2f), YARN(4.4f), STAR(3.4f) }
     private var act: Act? = null; private var actAt = 0f; private var before: Act? = null
     private val props by lazy { Art() }
     // Posa del momento, in raggi: spostamento, altezza, rotazione, allungamento, zampe.
@@ -136,14 +136,23 @@ class PipView(ctx: Context, private val perched: Boolean = true, skin: Skin = Sk
             Act.JUGGLE -> { val s = sin(t * 5.6f); leftPaw = .1f + .14f * maxOf(0f, s); rightPaw = .1f + .14f * maxOf(0f, -s); lookX.target = s * .7f; lookY.target = -.9f }
             Act.STRETCH -> { val k = ramp(t, 0f, .7f) * (1 - ramp(t, 1.6f, 2.1f)); tall = .15f * k; leftPaw = .62f * k; rightPaw = .62f * k; turn = sin(t * 3f) * 4f * k }
             Act.DANCE -> { val s = sin(t * 7f); goal = s * .16f; quick = 40f; turn = s * 7f; ay = abs(s) * .08f; leftPaw = maxOf(0f, s) * .5f; rightPaw = maxOf(0f, -s) * .5f; lookX.target = s * .5f }
+            // La farfalla gira, si posa sul naso e riparte: gli occhi la seguono, poi si incrociano.
+            Act.BUTTERFLY -> { val (bx, by) = wings(t); val on = t in 2f..3.6f; lookX.target = if (on) 0f else bx.coerceIn(-1f, 1f); lookY.target = if (on) .35f else -.6f * by; if (on) tall = -.03f; if (t in 3.6f..3.9f) tall = .06f }
+            Act.YARN -> { val s = roll(t); lookX.target = s; lookY.target = .7f; leftPaw = .3f * maxOf(0f, -s - .6f) / .4f; rightPaw = .3f * maxOf(0f, s - .6f) / .4f; turn = s * 4f; goal = s * .1f }
+            Act.STAR -> { val k = ramp(t, .2f, 1.3f); lookY.target = if (t < 1.3f) -1f + k * .9f else .5f; lookX.target = if (t < 1.3f) .7f * (1 - k) else 0f; val h = ramp(t, .8f, 1.3f) * (1 - ramp(t, 2.9f, 3.3f)); leftPaw = .5f * h; rightPaw = .5f * h; ay = .3f * arc((t - 1f) / .45f) }
             Act.BUBBLE -> { lookY.target = if (t < 1.8f) .2f else -.9f; tall = if (t < 1.7f) sin(t * 6f) * .03f else 0f }
         }
         ax += (goal - ax) * min(1f, dt * quick)
         if (a != null && t >= a.seconds) {
             rest()
-            when (a) { Act.WALK -> act(Act.SNACK); Act.SNACK -> { heartsAt = time; apply(Mood.HAPPY); moodUntil = time + 1.2f }; Act.JUGGLE, Act.FLIP -> { apply(Mood.HAPPY); moodUntil = time + .9f }; else -> {} }
+            when (a) { Act.WALK -> act(Act.SNACK); Act.SNACK -> { heartsAt = time; apply(Mood.HAPPY); moodUntil = time + 1.2f }; Act.JUGGLE, Act.FLIP, Act.STAR, Act.BUTTERFLY -> { apply(Mood.HAPPY); moodUntil = time + .9f }; else -> {} }
         }
     }
+
+    /** Dov'è la farfalla, in raggi dal naso. */
+    private fun wings(t: Float): Pair<Float, Float> { val far = 1 - ramp(t, 1.1f, 2f) + ramp(t, 3.6f, 5f) * 1.6f; return Pair((sin(t * 2.6f) * 1.1f + (if (t > 3.6f) t - 3.6f else 0f)) * far, (.75f + sin(t * 5f) * .16f) * far) }
+    /** Il gomitolo da una zampa all'altra. */
+    private fun roll(t: Float) = sin(t * 3.4f) * ramp(t, 0f, .5f) * (1 - ramp(t, 3.8f, 4.3f))
 
     /** Oggetti di scena davanti al muso; [x] e [line] sono centro e bordo della scheda. */
     private fun stage(c: Canvas, x: Float, line: Float, r: Float) {
@@ -168,6 +177,13 @@ class PipView(ctx: Context, private val perched: Boolean = true, skin: Skin = Sk
                 val col = ((255 * sin(k * PI.toFloat())).toInt() shl 24) or 0xFFD25A; props.fill.color = col; c.drawOval(px - r * .09f, py - r * .06f, px + r * .07f, py + r * .06f, props.fill); props.line.color = col; props.line.strokeWidth = r * .035f; c.drawLine(px + r * .055f, py, px + r * .055f, py - r * .27f, props.line); c.drawLine(px + r * .055f, py - r * .27f, px + r * .16f, py - r * .2f, props.line) }
             Act.BUBBLE -> { val grow = ramp(t, .2f, 1.7f); val go = ramp(t, 1.8f, 3.3f); if (t < 3.3f) at(x + sin(t * 3f) * r * .12f * go, line - r * (.5f + grow * .3f + go * 1.35f)) { props.bubble(c, r * (.06f + .42f * grow)) }
                 else for (i in 0..6) { val g = i * .9f; val k = (t - 3.3f) / .3f; props.fill.color = ((255 * (1 - k)).toInt().coerceIn(0, 255) shl 24) or 0xBFEFFF; c.drawCircle(x + cos(g) * r * (.3f + k * .4f), line - r * 2.15f + sin(g) * r * (.3f + k * .4f), r * .04f, props.fill) } }
+            Act.BUTTERFLY -> { val (bx, by) = wings(t); val on = t in 2f..3.6f; val fade = ramp(t, 0f, .3f) * (1 - ramp(t, 4.7f, 5.2f)); val open = .3f + .7f * abs(sin(t * if (on) 3f else 15f)); at(x + bx * r, line - r * (.62f + by), if (on) 0f else sin(t * 4f) * 14f) {
+                for (s in intArrayOf(-1, 1)) { val f = props.fill; f.color = ((255 * fade).toInt() shl 24) or 0x8E7BEF; c.drawOval(if (s < 0) -r * .3f * open else 0f, -r * .24f, if (s < 0) 0f else r * .3f * open, r * .02f, f); f.color = ((255 * fade).toInt() shl 24) or 0xC3B6FF; c.drawOval(if (s < 0) -r * .22f * open else 0f, -r * .02f, if (s < 0) 0f else r * .22f * open, r * .17f, f) }
+                props.fill.color = ((255 * fade).toInt() shl 24) or 0x3A2A55; c.drawRoundRect(-r * .025f, -r * .15f, r * .025f, r * .12f, r * .025f, r * .025f, props.fill) } }
+            Act.YARN -> { val s = roll(t); val k = ramp(t, 0f, .3f) * (1 - ramp(t, 4.1f, 4.4f)); at(x + s * r * .85f, line - r * .17f * k, s * 230f) { props.fill.color = 0xFF5CC4B4.toInt(); c.drawCircle(0f, 0f, r * .2f * k, props.fill); props.line.color = 0xFFBDEFE6.toInt(); props.line.strokeWidth = r * .025f; for (i in -1..1) c.drawArc(-r * .17f * k, -r * (.17f + i * .06f) * k, r * .17f * k, r * (.17f - i * .06f) * k, 200f, 140f, false, props.line) } }
+            Act.STAR -> { val k = ramp(t, .2f, 1.3f); val gone = 1 - ramp(t, 3f, 3.4f); val px = x + (1 - k) * r * 1.5f; val py = line - r * (.42f + (1 - k) * 1.9f)
+                if (t < 1.4f) for (i in 1..5) { props.fill.color = ((130 * (1 - i / 6f)).toInt() shl 24) or 0xFFE68A; c.drawCircle(px + i * r * .11f * (1 - k), py - i * r * .14f * (1 - k), r * .07f * (1 - i / 7f), props.fill) }
+                at(px, py, k * 288f + sin(t * 5f) * 6f) { props.star(c, r * .27f * gone * (1 + .1f * sin(t * 8f))) } }
             else -> {}
         }
     }
@@ -393,6 +409,23 @@ class PipView(ctx: Context, private val perched: Boolean = true, skin: Skin = Sk
                 for (side in intArrayOf(-1, 1)) c.drawLine(side * r * .32f - r * .12f, r * .03f, side * r * .32f - r * .02f, -r * .07f, stroke)
                 c.restore()
             }
+            Outfit.FLOWER -> { c.save(); c.translate(r * .5f + sway, -r * .8f); c.rotate(sin(time * 1.1f) * 7f)
+                flat.color = 0xFFFFF7F0.toInt(); for (i in 0 until 6) { c.save(); c.rotate(i * 60f); c.drawOval(-r * .1f, -r * .34f, r * .1f, -r * .06f, flat); c.restore() }
+                flat.color = 0xFFFFC233.toInt(); c.drawCircle(0f, 0f, r * .11f, flat); c.restore() }
+            Outfit.BOW -> { c.save(); c.translate(-r * .42f + sway, -r * .82f); c.rotate(-16f)
+                for (side in intArrayOf(-1, 1)) { flat.color = 0xFFF0527F.toInt(); shape.rewind(); shape.moveTo(0f, 0f); shape.cubicTo(side * r * .16f, -r * .3f, side * r * .46f, -r * .26f, side * r * .42f, 0f); shape.cubicTo(side * r * .46f, r * .26f, side * r * .16f, r * .3f, 0f, 0f); shape.close(); c.drawPath(shape, flat)
+                    flat.color = 0x26000000; c.drawOval(side * r * .23f - r * .1f, -r * .05f, side * r * .23f + r * .1f, r * .05f, flat) }
+                flat.color = 0xFFD23A68.toInt(); c.drawRoundRect(-r * .09f, -r * .11f, r * .09f, r * .11f, r * .06f, r * .06f, flat); c.restore() }
+            Outfit.SPROUT -> { stroke.color = 0xFF4E9B45.toInt(); stroke.strokeWidth = r * .07f; shape.rewind(); shape.moveTo(0f, -r * .92f); shape.quadTo(sway, -r * 1.08f, sway, -r * 1.2f); c.drawPath(shape, stroke)
+                for (side in intArrayOf(-1, 1)) { c.save(); c.translate(sway, -r * 1.2f); c.rotate(side * (28f + sin(time * 1.6f) * 6f)); flat.color = if (side < 0) 0xFF6CC05A.toInt() else 0xFF83D06E.toInt()
+                    shape.rewind(); shape.moveTo(0f, 0f); shape.cubicTo(side * r * .12f, -r * .26f, side * r * .4f, -r * .24f, side * r * .48f, -r * .04f); shape.cubicTo(side * r * .34f, r * .1f, side * r * .12f, r * .1f, 0f, 0f); shape.close(); c.drawPath(shape, flat); c.restore() } }
+            Outfit.PHONES -> { stroke.color = 0xFF2C3242.toInt(); stroke.strokeWidth = r * .11f; shape.rewind(); shape.moveTo(-r * .96f, -r * .12f); shape.cubicTo(-r * .95f, -r * 1.36f, r * .95f, -r * 1.36f, r * .96f, -r * .12f); c.drawPath(shape, stroke)
+                for (side in intArrayOf(-1, 1)) { flat.color = 0xFF2C3242.toInt(); c.drawRoundRect(side * r * .98f - r * .17f, -r * .32f, side * r * .98f + r * .17f, r * .2f, r * .15f, r * .15f, flat); flat.color = 0xFF7FE0D0.toInt(); c.drawRoundRect(side * r * 1.02f - r * .07f, -r * .2f, side * r * 1.02f + r * .07f, r * .08f, r * .07f, r * .07f, flat) } }
+            Outfit.CHEF -> { c.save(); c.rotate(-7f, 0f, -r * .8f); flat.color = 0xFFFDFBF7.toInt(); c.drawCircle(-r * .32f, -r * 1.18f, r * .26f, flat); c.drawCircle(r * .32f, -r * 1.18f, r * .26f, flat); c.drawCircle(sway, -r * 1.3f, r * .32f, flat)
+                shape.rewind(); shape.moveTo(-r * .46f, -r * 1.16f); shape.lineTo(r * .46f, -r * 1.16f); shape.lineTo(r * .42f, -r * .76f); shape.quadTo(0f, -r * .66f, -r * .42f, -r * .76f); shape.close(); c.drawPath(shape, flat)
+                stroke.color = 0x1F3A2A20; stroke.strokeWidth = r * .04f; for (i in -1..1) c.drawLine(i * r * .2f, -r * .98f, i * r * .19f, -r * .78f, stroke); c.restore() }
+            Outfit.CROWN -> { c.save(); c.rotate(6f, 0f, -r * .8f); flat.color = 0xFFFFC233.toInt(); shape.rewind(); shape.moveTo(-r * .46f, -r * .78f); shape.lineTo(-r * .54f, -r * 1.24f); shape.lineTo(-r * .24f, -r * 1.02f); shape.lineTo(0f, -r * 1.36f); shape.lineTo(r * .24f, -r * 1.02f); shape.lineTo(r * .54f, -r * 1.24f); shape.lineTo(r * .46f, -r * .78f); shape.quadTo(0f, -r * .68f, -r * .46f, -r * .78f); shape.close(); c.drawPath(shape, flat)
+                flat.color = 0xFFFFE08A.toInt(); for (i in -1..1) c.drawCircle(i * r * .54f, -r * if (i == 0) 1.37f else 1.25f, r * .07f, flat); flat.color = 0xFFF0527F.toInt(); c.drawCircle(0f, -r * .9f, r * .075f, flat); flat.color = 0xFF62B6F2.toInt(); for (i in intArrayOf(-1, 1)) c.drawCircle(i * r * .27f, -r * .89f, r * .055f, flat); c.restore() }
             Outfit.BUNNY, null -> {}
         }
         stroke.color = INK

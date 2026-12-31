@@ -77,37 +77,67 @@ object Orders {
         Regex("(?:take|snap) (?:a |an )?(?:photo|picture|selfie)") to Act.PHOTO, Regex("(?:record|take|shoot) (?:a )?video") to Act.VIDEO,
         Regex("(?:stop|cancel|delete|clear) (?:the |my |all |all the )?timers?") to Act.STOP)
 
+    private const val SON = "(?:activa|activar|enciende|encender|prende|pon|abre|conecta|habilita)"; private const val SOFF = "(?:desactiva|desactivar|apaga|apagar|quita|desconecta|deshabilita|cierra)"; private const val EL = "(?:el |la |los |las |mi )?"
+    private const val TRACK = "(?:cancion|pista|tema)"; private const val HUSH = "(?:vibracion|vibrar|vibrador|silencio|silencioso)"
+    private val es = listOf(
+        Regex("(?:sube|subir|aumenta|subele)(?: (?:el |la |al |a la )?(?:volumen|musica|sonido|audio))?|volumen (?:mas alto|arriba)|mas (?:alto|fuerte|volumen)") to Act.UP,
+        Regex("(?:baja|bajar|reduce|disminuye|bajale)(?: (?:el |la |al |a la )?(?:volumen|musica|sonido|audio))?|volumen (?:mas bajo|abajo)|mas bajo|menos volumen") to Act.DOWN,
+        Regex("$SOFF $EL(?:volumen|sonido|audio)|(?:silencia|silenciar)(?: $EL(?:volumen|sonido|audio|telefono|movil|celular|musica))?|mudo|sin sonido|volumen (?:a |en )?cero") to Act.MUTE,
+        Regex("(?:$SON |pon(?:lo)? en |pon $EL(?:telefono|movil|celular) en )?$EL(?:modo )?$HUSH") to Act.VIBRATE,
+        Regex("$SON $EL(?:timbre|tono(?: de llamada)?|sonido)|(?:$SOFF|quita) $EL(?:modo )?$HUSH|modo sonido") to Act.RING,
+        Regex("(?:pon en )?pausa(?: $EL(?:musica|cancion|video|podcast))?|(?:para|deten|pon en pausa) $EL(?:musica|cancion|video|podcast)") to Act.PAUSE,
+        Regex("(?:pon|reproduce|reanuda|continua|sigue con) $EL(?:musica|cancion|podcast)|reproduce|reproducir|reanuda|reanudar|continua|musica") to Act.PLAY,
+        Regex("(?:pon |pasa a )?$EL(?:siguiente|proxima)(?: $TRACK)?|(?:pon )?$EL$TRACK siguiente|(?:salta|cambia|pasa|cambia de)(?: la| esta| el| este)? $TRACK") to Act.NEXT,
+        Regex("(?:pon |vuelve a )?$EL(?:anterior(?: $TRACK)?|$TRACK anterior)") to Act.PREVIOUS,
+        Regex("(?:(?:abre|ajusta) )?(?:el )?volumen") to Act.VOLUME,
+        Regex("(?:(?:$SON|$SOFF) )?$EL(?:wi-?fi|wi fi|internet|datos(?: moviles)?|red|conexion)") to Act.NET, Regex("(?:(?:$SON|$SOFF) )?$EL(?:bluetooth|blutooth|blue tooth)") to Act.BLUETOOTH,
+        Regex("(?:(?:$SON|$SOFF) )?$EL(?:modo )?avion") to Act.PLANE, Regex("(?:(?:$SON|$SOFF) )?$EL(?:hotspot|hot spot|punto de acceso|zona wi-?fi)|(?:comparte|compartir) (?:internet|datos)") to Act.HOTSPOT,
+        Regex("(?:(?:$SON|$SOFF) )?$EL(?:modo )?no molestar") to Act.DISTURB, Regex("(?:(?:sube|baja|ajusta|aumenta|reduce|$SON|$SOFF) )?$EL(?:brillo(?: de la pantalla)?|modo oscuro|tema oscuro|pantalla)") to Act.SCREEN,
+        Regex("(?:(?:$SON|$SOFF) )?$EL(?:gps|ubicacion|localizacion)") to Act.PLACE, Regex("(?:(?:$SON|$SOFF) )?$EL(?:modo )?ahorro(?: de (?:bateria|energia))?") to Act.SAVER,
+        Regex("(?:abre )?$EL(?:ajustes|configuracion|opciones) (?:del |de )?(?:telefono|movil|celular|sistema|android)") to Act.PHONE,
+        Regex("(?:haz(?:me)?|hacer|toma(?:me)?|tomar|saca(?:me)?|sacar) (?:una |un )?(?:foto|selfie|fotografia)") to Act.PHOTO, Regex("(?:graba|grabar|haz|toma) (?:un )?video") to Act.VIDEO,
+        Regex("(?:para|deten|cancela|cancelar|borra|elimina|quita|apaga) (?:el |los |mi |mis |todos los )?(?:temporizador(?:es)?|timers?)") to Act.STOP)
+
+    private val nivel = Regex("(?:(?:pon|sube|baja|ajusta|cambia) )?(?:el )?volumen (?:al |a la |a |en )?(?:(\\d{1,3}) ?%?|(maximo|max|tope)|(mitad|medio)|(minimo))")
+    private val mas = Regex("(?:(?:anade|agrega|suma|pon) )?(\\d{1,3}|[a-z]+(?: y [a-z]+)?) ?(?:minutos?|min)(?: mas)? (?:al|a mi|en el) (?:temporizador|timer)|(?:otros|dame) (\\d{1,3}|[a-z]+) minutos(?: mas)?")
     private val level = Regex("(?:(?:metti|imposta|set|turn) )?(?:il |the )?volume (?:al |a |to |at )?(?:(\\d{1,3}) ?%?|(massimo|max|maximum|full)|(meta|half)|(minimo|minimum))")
     private val more = Regex("(?:(?:aggiungi|add) )?(\\d{1,3}|un|a|one) ?(?:minut[oi]|minutes?|min)(?: (?:al|to the|to) ?(?:my )?timer)|(?:altri|another) (\\d{1,3}) (?:minuti|minutes)")
     private val battery = setOf("batteria", "quanta batteria ho", "quanta batteria mi resta", "quanta batteria rimane", "livello batteria", "a quanto e la batteria", "battery", "battery level", "how much battery do i have", "how much battery is left", "how much battery")
 
+    private val bateria = setOf("bateria", "nivel de bateria", "cuanta bateria tengo", "cuanta bateria queda", "cuanta bateria me queda", "cuanta carga tengo", "cuanta carga me queda", "como esta la bateria")
+
     /** [s] è già senza maiuscole e accenti. */
     fun find(s0: String): Answer.Do? {
         val s = s0.trimEnd('.', '!', '?', ' '); if (s in battery) return Answer.Do(Answer.Kind.BATTERY)
-        level.matchEntire(s)?.groupValues?.let { g -> val n = g[1].toIntOrNull(); if (n == null || n <= 100) return act(Act.SET, "${n ?: if (g[2].isNotEmpty()) 100 else if (g[3].isNotEmpty()) 50 else 10}") }
+        if (Brain.spanish) { if (s in bateria) return Answer.Do(Answer.Kind.BATTERY); mas.matchEntire(s)?.let { m -> BrainEs.value(m.groupValues[1] + m.groupValues[2])?.let { return act(Act.MORE, "$it") } } }
+        (if (Brain.spanish) nivel else level).matchEntire(s)?.groupValues?.let { g -> val n = g[1].toIntOrNull(); if (n == null || n <= 100) return act(Act.SET, "${n ?: if (g[2].isNotEmpty()) 100 else if (g[3].isNotEmpty()) 50 else 10}") }
         more.matchEntire(s)?.groupValues?.let { g -> return act(Act.MORE, "${(g[1] + g[2]).toIntOrNull() ?: 1}") }
-        return (if (Brain.english) en else it).firstOrNull { (r, _) -> r.matches(s) }?.let { act(it.second) }
+        return (if (Brain.english) en else if (Brain.spanish) es else it).firstOrNull { (r, _) -> r.matches(s) }?.let { act(it.second) }
     }
 
     private val message = Regex("^(?:(?:scrivi|manda|invia|mandare)(?: (?:un|una))?(?: (?:messaggio|sms|whatsapp))?( su whatsapp)?|messaggio|whatsapp) (?:a |ad |al |alla |all')(.+)$|^(?:(?:write|send)(?: an?)? (?:message|text|whatsapp)(?: to)?|write to|text|message|whatsapp(?: to)?)( on whatsapp)? (.+)$")
     private val event = Regex("^(?:(?:aggiungi|metti|inserisci|crea) (?:(?:al|in|nel|sul) calendario|un evento|un appuntamento|evento)|evento|(?:add|create|schedule|put) (?:to (?:my |the )?calendar|an? event|an? appointment|an? meeting)|event)[ :,]+(.+)$")
+    private val mensaje = Regex("^(?:(?:(?:escribe|manda|envia)(?:le|r)?|escribir|dile)(?: (?:un|una))?(?: (?:mensaje|sms|whatsapp|wasap))?((?: por| en)(?: whatsapp| wasap))?|mensaje|whatsapp|wasap) (?:para |al |a (?:la |el )?)(.+?)( (?:por|en) (?:whatsapp|wasap))?$")
+    private val evento = Regex("^(?:(?:anade|agrega|pon|crea|mete|apunta|programa) (?:(?:al|en el|en mi|a mi) calendario|(?:un )?evento|una (?=cita |reunion ))|evento[ :,])[ :,]*(.+)$|^(?:anade|agrega|pon|apunta) (.+) (?:al|en el|en mi|a mi) calendario$")
     /** Frasi con un testo dentro: qui servono le maiuscole di chi scrive. */
     fun phrase(q: String, now: LocalDateTime): Answer.Do? {
         val s = AppSearch.normalize(q.replace('’', '\'')); if (s.length != q.length) return null
-        message.find(s)?.let { m -> val g = (m.groups[2] ?: m.groups[4])!!; if (Brain.english == (m.groups[4] != null)) return Answer.Do(Answer.Kind.MESSAGE, (if (s.substring(0, g.range.first).contains("whatsapp") || s.endsWith(" su whatsapp") || s.endsWith(" on whatsapp")) "wa" else "sms") + "|" + q.substring(g.range).replace(Regex(" (?:su|on) whatsapp$", RegexOption.IGNORE_CASE), "")) }
-        event.find(s)?.let { m -> val t = q.substring(m.groups[1]!!.range)
-            val r = Brain.answer((if (Brain.english) "remind me to " else "ricordami ") + t, now) as? Answer.Remind
+        if (Brain.spanish) mensaje.find(s)?.let { m -> return Answer.Do(Answer.Kind.MESSAGE, (if (Regex("whatsapp|wasap").containsMatchIn(s.removeRange(m.groups[2]!!.range))) "wa" else "sms") + "|" + q.substring(m.groups[2]!!.range)) }
+        else message.find(s)?.let { m -> val g = (m.groups[2] ?: m.groups[4])!!; if (Brain.english == (m.groups[4] != null)) return Answer.Do(Answer.Kind.MESSAGE, (if (s.substring(0, g.range.first).contains("whatsapp") || s.endsWith(" su whatsapp") || s.endsWith(" on whatsapp")) "wa" else "sms") + "|" + q.substring(g.range).replace(Regex(" (?:su|on) whatsapp$", RegexOption.IGNORE_CASE), "")) }
+        (if (Brain.spanish) evento else event).find(s)?.let { m -> val t = q.substring((m.groups[1] ?: m.groups[2])!!.range)
+            val r = Brain.answer((if (Brain.english) "remind me to " else if (Brain.spanish) "recuérdame " else "ricordami ") + t, now) as? Answer.Remind
             return act(Act.EVENT, if (r == null) "|" + t.replaceFirstChar { it.uppercase() } else "${r.at}|${r.text}") }
         return null
     }
 
     /** "anna rossi che arrivo tardi": il nome è la parte più lunga che si trova in rubrica, il resto è il messaggio. */
     fun split(rest: String, people: List<Contact>): Pair<List<Contact>, String> {
-        val w = rest.trim().split(Regex("\\s+")); val call = if (Brain.english) "call " else "chiama "
+        val w = rest.trim().split(Regex("\\s+")); val call = if (Brain.english) "call " else if (Brain.spanish) "llama a " else "chiama "
+        val joint = Regex(if (Brain.spanish) "^(?:(?:que|diciendo(?: que)?)\\s+|[:,]\\s*)" else "^(?:(?:che|dicendo(?: che)?|di|that|saying(?: that)?)\\s+|[:,]\\s*)", RegexOption.IGNORE_CASE)
         for (n in minOf(3, w.size) downTo 1) {
             val name = w.take(n).joinToString(" ").trimEnd(':', ',', '.'); if (AppSearch.words(name).isEmpty()) continue
             val who = Contacts.search(call + name, people); if (who.isEmpty()) continue
-            return who to w.drop(n).joinToString(" ").replace(Regex("^(?:(?:che|dicendo(?: che)?|di|that|saying(?: that)?)\\s+|[:,]\\s*)", RegexOption.IGNORE_CASE), "").replaceFirstChar { it.uppercase() }
+            return who to w.drop(n).joinToString(" ").replace(joint, "").replaceFirstChar { it.uppercase() }
         }
         return emptyList<Contact>() to ""
     }
@@ -137,7 +167,7 @@ object Orders {
             Act.EVENT -> Out(go = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).putExtra(CalendarContract.Events.TITLE, v.substringAfter('|')).apply {
                 v.substringBefore('|').takeIf { it.isNotEmpty() }?.let { val at = LocalDateTime.parse(it).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(); putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, at); putExtra(CalendarContract.EXTRA_EVENT_END_TIME, at + 3_600_000) } })
             Act.STOP -> { val t = timers(c); t.forEach { Reminders.remove(c, it.id) }; if (t.isEmpty()) Out(c.tr(R.string.o_no_timer), ok = false) else Out(c.tr(R.string.o_stopped)) }
-            Act.MORE -> { val t = timers(c).minByOrNull { it.at }; if (t == null) Out(c.tr(R.string.o_no_timer), ok = false) else { Reminders.plus(c, t.id, v.toInt()); Out(c.tr(R.string.o_added, v.toInt()), t.text.takeIf { it != "Timer" }) } }
+            Act.MORE -> { val t = timers(c).minByOrNull { it.at }; if (t == null) Out(c.tr(R.string.o_no_timer), ok = false) else { Reminders.plus(c, t.id, v.toInt()); Out(c.tr(R.string.o_added, v.toInt()), Brain.named(t.text)) } }
             else -> error(a)
         } } catch (e: SecurityException) {
             // Con "Non disturbare" attivo Android non lascia cambiare i suoni.

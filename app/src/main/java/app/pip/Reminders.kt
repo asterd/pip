@@ -43,18 +43,20 @@ enum class Ring(val title: Int, val how: Int) {
 }
 
 /** Ogni quanto si ripete. */
-enum class Every(val title: Int) {
-    ONCE(R.string.every_once), DAY(R.string.every_day), WORKDAYS(R.string.every_workdays), WEEK(R.string.every_week), MONTH(R.string.every_month);
+enum class Every(val title: Int, val gap: Int = 0) {
+    ONCE(R.string.every_once), HOUR(R.string.every_hour, 1), HOURS2(R.string.every_2h, 2), HOURS3(R.string.every_3h, 3), HOURS4(R.string.every_4h, 4), DAY(R.string.every_day), WORKDAYS(R.string.every_workdays), WEEK(R.string.every_week), MONTH(R.string.every_month);
     /** La prima volta dopo [now], contando da [first]: così il 31 del mese resta il 31 anche dopo febbraio. */
     fun next(first: LocalDateTime, now: LocalDateTime): LocalDateTime {
         if (this == ONCE) return first
+        // Ogni tot ore, ma solo di giorno: dalle 8 alle 22.
+        if (gap > 0) { var n = (ChronoUnit.HOURS.between(first, now) / gap).coerceAtLeast(0); while (true) { val at = first.plusHours(n++ * gap); if (at > now && (at.hour in 8..21 || at.hour == 22 && at.minute == 0)) return at } }
         val unit = if (this == WEEK) ChronoUnit.WEEKS else if (this == MONTH) ChronoUnit.MONTHS else ChronoUnit.DAYS
         var n = unit.between(first, now).coerceAtLeast(0); while (true) { val at = first.plus(n++, unit); if (at > now && (this != WORKDAYS || at.dayOfWeek.value < 6)) return at }
     }
 }
 
 /** [start] è l'avvio di un timer, o la prima volta di un promemoria che si ripete; [left] è il tempo che resta a un timer in pausa; [series] lega fra loro le volte di una ripetizione. */
-data class Reminder(val id: Int, val at: Long, val text: String, val timer: Boolean, val fired: Boolean = false, val start: Long = 0, val ring: Ring = if (timer) Ring.ALARM else Ring.SOUND, val tone: String = "", val every: Every = Every.ONCE, val left: Long = 0, val series: Int = 0) {
+data class Reminder(val id: Int, val at: Long, val text: String, val timer: Boolean, val fired: Boolean = false, val start: Long = 0, val ring: Ring = if (timer) Ring.ALARM else Ring.SOUND, val tone: String = "", val every: Every = Every.ONCE, val left: Long = 0, val series: Int = 0, val phase: Int = 0) {
     val loud get() = ring == Ring.ALARM
     val waiting get() = !fired && left == 0L
     fun local(): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(at), ZoneId.systemDefault())
@@ -65,21 +67,36 @@ data class Reminder(val id: Int, val at: Long, val text: String, val timer: Bool
 
 /** Promemoria e timer: salvati sul telefono, svegliati da AlarmManager anche a schermo spento. */
 object Reminders {
-    private const val FIRE = "app.pip.FIRE"; private const val HUSH = "app.pip.HUSH"; const val DONE = "app.pip.DONE"; const val SNOOZE = "app.pip.SNOOZE"; const val PLUS = "app.pip.PLUS"
-    const val LATER = "app.pip.LATER"; const val TOMORROW = "app.pip.TOMORROW"; const val EDIT = "app.pip.EDIT"; private const val PAUSE = "app.pip.PAUSE"
+    private const val FIRE = "app.pip.FIRE"; private const val HUSH = "app.pip.HUSH"; private const val AGAIN = "app.pip.AGAIN"; const val DONE = "app.pip.DONE"; const val SNOOZE = "app.pip.SNOOZE"; const val PLUS = "app.pip.PLUS"
+    const val LATER = "app.pip.LATER"; const val TOMORROW = "app.pip.TOMORROW"; const val EDIT = "app.pip.EDIT"; private const val PAUSE = "app.pip.PAUSE"; const val NEXT = "app.pip.NEXT"
     private fun prefs(c: Context) = c.getSharedPreferences("reminders", Context.MODE_PRIVATE)
 
     fun all(c: Context): List<Reminder> = prefs(c).items { it.run {
-        Reminder(getInt("id"), getLong("at"), getString("text"), getBoolean("timer"), getBoolean("fired"), optLong("start"), Ring.of(optString("ring"), optBoolean("loud", getBoolean("timer"))), optString("tone"), Every.entries.firstOrNull { e -> e.name == optString("every") } ?: Every.ONCE, optLong("left"), optInt("series")) } }.sortedBy { it.at }
+        Reminder(getInt("id"), getLong("at"), getString("text"), getBoolean("timer"), getBoolean("fired"), optLong("start"), Ring.of(optString("ring"), optBoolean("loud", getBoolean("timer"))), optString("tone"), Every.entries.firstOrNull { e -> e.name == optString("every") } ?: Every.ONCE, optLong("left"), optInt("series"), optInt("phase")) } }.sortedBy { it.at }
     fun find(c: Context, id: Int) = all(c).firstOrNull { it.id == id }
 
     private fun save(c: Context, l: List<Reminder>) {
         val a = JSONArray()
-        l.forEach { a.put(JSONObject().put("id", it.id).put("at", it.at).put("text", it.text).put("timer", it.timer).put("fired", it.fired).put("start", it.start).put("ring", it.ring.name).put("tone", it.tone).put("every", it.every.name).put("left", it.left).put("series", it.series)) }
+        l.forEach { a.put(JSONObject().put("id", it.id).put("at", it.at).put("text", it.text).put("timer", it.timer).put("fired", it.fired).put("start", it.start).put("ring", it.ring.name).put("tone", it.tone).put("every", it.every.name).put("left", it.left).put("series", it.series).put("phase", it.phase)) }
         // commit: subito dopo il processo potrebbe essere chiuso.
-        prefs(c).edit().putString("items", a.toString()).commit()
-        PipService.timersChanged()
+        prefs(c).edit().putString("items", a.toString()).putString("zone", ZoneId.systemDefault().id).commit()
+        PipService.timersChanged(); Widget.refresh(c)
     }
+
+    // ---- Concentrazione ----
+
+    /** Un periodo di concentrazione, o la pausa che lo segue: sono timer che sanno cosa proporre dopo. */
+    fun focus(c: Context, minutes: Int, rest: Boolean = false): Reminder {
+        all(c).filter { it.phase > 0 }.forEach { remove(c, it.id); PipService.dismissAlert(it.id) }
+        val now = System.currentTimeMillis(); if (!rest) prefs(c).edit().putInt("focus", minutes).apply()
+        return Reminder(number(c), now + minutes * 60_000L, c.tr(if (rest) R.string.focus_rest else R.string.focus), true, start = now, ring = if (rest) Ring.ALARM else Ring.SOUND, phase = if (rest) 2 else 1).also { save(c, all(c) + it); schedule(c, it) }
+    }
+    /** Dopo la concentrazione la pausa, dopo la pausa un altro giro. */
+    fun after(c: Context, id: Int) { val r = find(c, id) ?: return; remove(c, id); val n = prefs(c).getInt("focus", 25); focus(c, if (r.phase == 1) rest(n) else n, r.phase == 1) }
+    private fun rest(n: Int) = if (n >= 45) 10 else 5
+    fun next(c: Context, r: Reminder) = prefs(c).getInt("focus", 25).let { if (r.phase == 1) c.tr(R.string.focus_pause, rest(it)) else c.tr(R.string.focus_go, it) }
+    /** Quanti periodi portati a termine oggi. */
+    fun focused(c: Context) = prefs(c).let { if (it.getLong("focusDay", 0) == java.time.LocalDate.now().toEpochDay()) it.getInt("focused", 0) else 0 }
 
     private fun number(c: Context): Int { val id = prefs(c).getInt("next", 100); prefs(c).edit().putInt("next", id + 1).apply(); return id }
     /** Senza [ring] le sveglie e i timer suonano, gli altri usano l'avviso scelto nelle impostazioni. */
@@ -104,7 +121,7 @@ object Reminders {
         save(c, all(c).filter { it.id != id }); quiet(c, id)
     }
     private fun quiet(c: Context, id: Int) {
-        c.getSystemService(AlarmManager::class.java).run { cancel(intent(c, FIRE, id)); cancel(intent(c, HUSH, id)) }
+        c.getSystemService(AlarmManager::class.java).run { cancel(intent(c, FIRE, id)); cancel(intent(c, HUSH, id)); cancel(intent(c, AGAIN, id)) }; prefs(c).edit().remove("again$id").apply()
         c.getSystemService(NotificationManager::class.java).cancel(id)
     }
     /** Lo ripropone più tardi; con [minutes] a zero, domani alla stessa ora. */
@@ -116,6 +133,13 @@ object Reminders {
     fun plus(c: Context, id: Int, minutes: Int = 1) {
         val r = find(c, id)?.takeIf { !it.fired } ?: return; val n = r.copy(at = r.at + minutes * 60_000L, left = if (r.left > 0) r.left + minutes * 60_000L else 0)
         save(c, all(c).map { if (it.id == id) n else it }); schedule(c, n)
+    }
+    /** In viaggio "alle 9" resta alle 9 di dove si è; i timer e quello che manca meno di un'ora contano il tempo che passa e non cambiano. */
+    fun moved(c: Context, now: Long = System.currentTimeMillis()) {
+        val to = ZoneId.systemDefault(); val from = try { ZoneId.of(prefs(c).getString("zone", null) ?: to.id) } catch (e: java.time.DateTimeException) { to }
+        if (from != to) { fun shift(ms: Long) = Instant.ofEpochMilli(ms).atZone(from).toLocalDateTime().atZone(to).toInstant().toEpochMilli()
+            save(c, all(c).map { r -> if (r.timer || r.fired || r.at - now < 3_600_000) r else r.copy(at = shift(r.at), start = shift(r.start)) }) }
+        rescheduleAll(c)
     }
     fun rescheduleAll(c: Context) = all(c).filter { !it.fired }.forEach { schedule(c, it) }
 
@@ -145,7 +169,7 @@ object Reminders {
             .setContentIntent(panel(c)).addAction(action(c, c.tr(R.string.plus_minute), PLUS, r.id)).addAction(action(c, c.tr(if (still) R.string.rem_resume else R.string.pause), PAUSE, r.id)).addAction(action(c, c.tr(R.string.cancel), DONE, r.id)).build())
     }
 
-    fun canNotify(c: Context) = android.os.Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    fun canNotify(c: Context) = (android.os.Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) && c.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
     fun fire(c: Context, id: Int) {
         val r = find(c, id) ?: return
@@ -159,16 +183,23 @@ object Reminders {
             val n = r.copy(id = number(c), at = r.every.next(first, now).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
             save(c, all(c).map { if (it.id == id) it.copy(fired = true, every = Every.ONCE) else it } + n); schedule(c, n)
         } else save(c, all(c).map { if (it.id == id) it.copy(fired = true) else it })
-        val channel = channel(c, nm, r)
+        if (r.phase == 1) prefs(c).edit().putInt("focused", focused(c) + 1).putLong("focusDay", java.time.LocalDate.now().toEpochDay()).apply()
+        alert(c, r)
+        // Se Pip è attivo sbuca anche di persona.
+        if (Guard.wanted(c)) Guard.start(c, Intent(c, PipService::class.java).setAction(PipService.ALERT).putExtra("id", id))
+    }
+    fun sub(c: Context, r: Reminder) = when { r.phase == 1 -> c.tr(R.string.focus_end, focused(c)); r.phase == 2 -> c.tr(R.string.focus_rest_end); r.timer -> c.tr(R.string.time_up); else -> c.tr(R.string.reminder) }
+    private fun exact(c: Context, at: Long, i: PendingIntent) = c.getSystemService(AlarmManager::class.java).let { if (it.canScheduleExactAlarms()) it.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, i) else it.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, i) }
+
+    private fun alert(c: Context, r: Reminder) {
+        val id = r.id; val nm = c.getSystemService(NotificationManager::class.java); val channel = channel(c, nm, r)
         if (canNotify(c)) nm.notify(id, Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle(r.text).setContentText(if (r.timer) c.tr(R.string.time_up) else c.tr(R.string.reminder)).setCategory(if (r.loud) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
-            .setContentIntent(panel(c)).setAutoCancel(true).addAction(action(c, c.tr(R.string.done), DONE, id)).addAction(action(c, c.tr(R.string.snooze), SNOOZE, id)).addAction(action(c, c.tr(R.string.rem_hour), LATER, id)).build().apply {
+            .setContentTitle(r.text).setContentText(sub(c, r)).setCategory(if (r.loud) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
+            .setContentIntent(panel(c)).setAutoCancel(true).apply { if (r.phase > 0) addAction(action(c, next(c, r), NEXT, id)) }.addAction(action(c, c.tr(R.string.done), DONE, id)).apply { if (r.phase == 0) addAction(action(c, c.tr(R.string.snooze), SNOOZE, id)).addAction(action(c, c.tr(R.string.rem_hour), LATER, id)) }.build().apply {
                 // Timer e sveglie suonano finché non rispondi, al massimo un minuto.
                 if (r.loud) flags = flags or Notification.FLAG_INSISTENT
             })
-        if (r.loud) c.getSystemService(AlarmManager::class.java).let { if (it.canScheduleExactAlarms()) it.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 60_000, intent(c, HUSH, id)) }
-        // Se Pip è attivo sbuca anche di persona.
-        if (Guard.wanted(c)) Guard.start(c, Intent(c, PipService::class.java).setAction(PipService.ALERT).putExtra("id", id))
+        if (r.loud) exact(c, System.currentTimeMillis() + 60_000, intent(c, HUSH, id))
     }
 
     /** Il canale giusto per [r]. Quelli con un suono scelto nascono quando servono e spariscono quando nessun promemoria li usa più. */
@@ -194,8 +225,12 @@ object Reminders {
         val r = find(c, id)?.takeIf { it.fired } ?: return
         val nm = c.getSystemService(NotificationManager::class.java)
         if (nm.activeNotifications.none { it.id == id }) return
-        nm.notify(id, Notification.Builder(c, channel(c, nm, r)).setSmallIcon(R.drawable.ic_stat).setContentTitle(r.text).setContentText(if (r.timer) c.tr(R.string.time_up) else c.tr(R.string.rang))
-            .setOnlyAlertOnce(true).setAutoCancel(true).setContentIntent(panel(c)).addAction(action(c, c.tr(R.string.done), DONE, id)).addAction(action(c, c.tr(R.string.snooze), SNOOZE, id)).build())
+        // Aggiornare l'avviso non ferma la suoneria: va tolto, e rimesso su un canale muto.
+        nm.cancel(id); val times = prefs(c).getInt("again$id", 0)
+        nm.notify(id, Notification.Builder(c, channel(c, nm, r.copy(ring = Ring.SILENT, tone = ""))).setSmallIcon(R.drawable.ic_stat).setContentTitle(r.text).setContentText(if (r.timer) c.tr(R.string.time_up) else c.tr(R.string.rang))
+            .setAutoCancel(true).setContentIntent(panel(c)).addAction(action(c, c.tr(R.string.done), DONE, id)).addAction(action(c, c.tr(R.string.snooze), SNOOZE, id)).build())
+        // Una sveglia senza risposta riprova altre due volte, a cinque minuti di distanza.
+        if (!r.timer && times < 2) { prefs(c).edit().putInt("again$id", times + 1).apply(); exact(c, System.currentTimeMillis() + 5 * 60_000, intent(c, AGAIN, id)) }
     }
 
     fun handle(c: Context, i: Intent) {
@@ -204,7 +239,9 @@ object Reminders {
             FIRE -> fire(c, id)
             PLUS -> plus(c, id)
             HUSH -> hush(c, id)
-            DONE -> { remove(c, id); PipService.dismissAlert(id) }
+            AGAIN -> { val nm = c.getSystemService(NotificationManager::class.java); if (nm.activeNotifications.any { it.id == id }) find(c, id)?.takeIf { it.fired }?.let { nm.cancel(id); alert(c, it) } }
+            NEXT -> { after(c, id); PipService.dismissAlert(id) }
+            DONE -> { if (find(c, id)?.fired == true) Bond.gain(c, Bond.Gain.DONE); remove(c, id); PipService.dismissAlert(id) }
             SNOOZE -> { snooze(c, id); PipService.dismissAlert(id) }
             LATER -> { snooze(c, id, 60); PipService.dismissAlert(id) }
             PAUSE -> pause(c, id)
@@ -223,16 +260,16 @@ class AlertView(ctx: Context, val reminder: Reminder, private val act: (String) 
         val p = Palette(ctx); val match = ViewGroup.LayoutParams.MATCH_PARENT; val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; background = round(p.card, dp(28f)); setPadding(dp(20), dp(28), dp(20), dp(16))
-            addView(ctx.label(if (reminder.timer) ctx.tr(R.string.time_up) else ctx.tr(R.string.reminder), 14f, p.muted, true))
+            addView(ctx.label(Reminders.sub(ctx, reminder), 14f, p.muted, true))
             addView(ctx.label(reminder.text, 20f, p.text, true).apply { maxLines = 4; ellipsize = android.text.TextUtils.TruncateAt.END; setLineSpacing(dp(2f), 1f) }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(6) })
             addView(LinearLayout(ctx).apply {
                 fun button(s: String, a: String, main: Boolean) = addView(ctx.label(s, 16f, if (main) 0xFF1B1310.toInt() else p.text, true).apply {
                     gravity = Gravity.CENTER; minimumHeight = dp(50); background = tappable(0x33000000, dp(18f), round(if (main) ACCENT else p.field, dp(18f)))
                     setOnClickListener { performHapticFeedback(HapticFeedbackConstants.CONFIRM); act(a) }
                 }, LinearLayout.LayoutParams(0, wrap, 1f).apply { if (!main) marginEnd = dp(8) })
-                button(ctx.tr(R.string.snooze), Reminders.SNOOZE, false); button(ctx.tr(R.string.done), Reminders.DONE, true)
+                if (reminder.phase > 0) { button(ctx.tr(R.string.done), Reminders.DONE, false); button(Reminders.next(ctx, reminder), Reminders.NEXT, true) } else { button(ctx.tr(R.string.snooze), Reminders.SNOOZE, false); button(ctx.tr(R.string.done), Reminders.DONE, true) }
             }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(18) })
-            addView(LinearLayout(ctx).apply {
+            if (reminder.phase == 0) addView(LinearLayout(ctx).apply {
                 for ((s, a) in listOfNotNull(R.string.rem_hour to Reminders.LATER, (R.string.rem_tomorrow to Reminders.TOMORROW).takeIf { !reminder.timer }, R.string.edit to Reminders.EDIT)) addView(ctx.label(ctx.tr(s), 15f, p.accentText, true).apply {
                     gravity = Gravity.CENTER; minimumHeight = dp(48); background = tappable(p.ripple, dp(16f)); setOnClickListener { performHapticFeedback(HapticFeedbackConstants.CONFIRM); act(a) }
                 }, LinearLayout.LayoutParams(0, wrap, 1f))

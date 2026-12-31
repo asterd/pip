@@ -13,7 +13,7 @@ class AppEntry(val label: String, val pkg: String, val activity: String) {
 
 /** Ricerca tollerante: pezzi di nome, iniziali, refusi e parole d'uso comune ("posta" trova Gmail). */
 object AppSearch {
-    private val aliases = mapOf(
+    private val common = mapOf(
         "fb" to listOf("katana"), "ig" to listOf("instagram"), "yt" to listOf("youtube"), "tg" to listOf("telegram"),
         "photos" to listOf("photos", "gallery", "camera", "foto"), "pictures" to listOf("photos", "gallery"), "camera" to listOf("camera"),
         "mail" to listOf("gm", "outlook", "mail"), "maps" to listOf("maps", "waze"), "directions" to listOf("maps", "waze"), "music" to listOf("spotify", "music"),
@@ -43,6 +43,12 @@ object AppSearch {
         "telefono" to listOf("dialer"),
         "video" to listOf("youtube", "netflix"),
     )
+    private val spanish = common + mapOf(
+        "fotos" to listOf("photos", "gallery", "camera"), "galeria" to listOf("photos", "gallery"), "camara" to listOf("camera"), "correo" to listOf("gm", "outlook", "mail"), "mapas" to listOf("maps", "waze"),
+        "navegador" to listOf("chrome", "firefox", "browser"), "banco" to listOf("bank", "banca", "banco"), "pagos" to listOf("wallet", "walletnfcrel", "paypal"), "mensajes" to listOf("messaging", "whatsapp", "telegram"),
+        "calculadora" to listOf("calculator"), "alarma" to listOf("deskclock", "clockpackage"), "reloj" to listOf("deskclock", "clockpackage"), "clima" to listOf("weather"), "tiempo" to listOf("weather"), "ajustes" to listOf("settings"),
+    )
+    private val aliases get() = if (Brain.spanish) spanish else common
 
     /** Minuscole e senza accenti, conservando la lunghezza (serve per evidenziare). */
     fun normalize(s: String): String = buildString(s.length) {

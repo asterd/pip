@@ -9,7 +9,9 @@ enum class Quests(val key: String, private val texts: IntArray, private val tabl
         intArrayOf(1, 10, 3, 900, 6, 2), intArrayOf(2, 6, 4, 12, 5, 10), intArrayOf(0, 140, 3, 1800, 6, 3), intArrayOf(1, 12, 2, 8, 4, 20), intArrayOf(3, 4000, 0, 220, 6, 4))),
     PUFF("bestPuff", intArrayOf(R.string.qp_wave, R.string.qp_calm, R.string.qp_score, R.string.qp_graze, R.string.qp_boss, R.string.qp_streak, R.string.qp_hug), arrayOf(
         intArrayOf(0, 3, 1, 15, 3, 3), intArrayOf(2, 400, 6, 1, 5, 12), intArrayOf(4, 1, 1, 40, 3, 8), intArrayOf(0, 7, 2, 1500, 6, 3), intArrayOf(5, 30, 3, 15, 1, 80),
-        intArrayOf(4, 2, 2, 4000, 0, 10), intArrayOf(5, 50, 6, 6, 3, 30), intArrayOf(0, 14, 1, 150, 2, 8000), intArrayOf(4, 3, 5, 80, 3, 45), intArrayOf(0, 20, 2, 16000, 4, 4)));
+        intArrayOf(4, 2, 2, 4000, 0, 10), intArrayOf(5, 50, 6, 6, 3, 30), intArrayOf(0, 14, 1, 150, 2, 8000), intArrayOf(4, 3, 5, 80, 3, 45), intArrayOf(0, 20, 2, 16000, 4, 4))),
+    DREAM("bestDream", intArrayOf(R.string.qd_floor, R.string.qd_calm, R.string.qd_friend, R.string.qd_boss, R.string.qd_hug, R.string.qd_level, R.string.qd_buttons), arrayOf(
+        intArrayOf(0, 3, 1, 12, 4, 1), intArrayOf(5, 5, 2, 1, 6, 15), intArrayOf(3, 1, 1, 40, 4, 3), intArrayOf(0, 8, 5, 9, 2, 2), intArrayOf(3, 2, 6, 40, 1, 90), intArrayOf(0, 13, 4, 8, 2, 4), intArrayOf(3, 4, 5, 16, 6, 90)));
 
     val last get() = table.size
     /** Coppie misura e traguardo; oltre l'ultimo grado i traguardi continuano a crescere. */

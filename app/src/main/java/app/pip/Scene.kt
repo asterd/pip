@@ -63,7 +63,8 @@ enum class Scene(val title: Int, val how: Int, val top: Int, val mid: Int, val l
         fun spread(c: Context) { if (!prefs(c).getBoolean("sceneAll", false)) prefs(c).edit().putBoolean("sceneAll", true).apply { if (of(c, PANEL) == null) of(c, APP)?.let { putString(PANEL, it.name) } }.apply() }
         fun file(c: Context) = File(c.filesDir, "sfondo.jpg")
         fun hasPhoto(c: Context) = file(c).length() > 0
-        fun asked(q: String) = Regex("^(gli |the |cambia |change |set )?(sfond[oi]|wallpapers?|backgrounds?)( .*)?$").matches(q.trim().lowercase())
+        private val fondos = Regex("^(?:(?:el|los|un|cambia(?:r)?(?: el| los)?|pon(?: un)?) )?fondos?(?: de pantalla| animados?)?$")
+        fun asked(q: String) = Brain.spanish && fondos.matches(q.trim().lowercase()) || Regex("^(gli |the |cambia |change |set )?(sfond[oi]|wallpapers?|backgrounds?)( .*)?$").matches(q.trim().lowercase())
     }
 }
 

@@ -68,11 +68,13 @@ object Contacts {
     }
 
     private val calling = Regex("^(?:chiama|telefona a|chiamare|call|phone|ring)\\s+")
-    fun isCall(q: String) = calling.containsMatchIn(AppSearch.normalize(q.trim()))
+    private val llamando = Regex("^(?:(?:llama(?:r|le)?|telefonea|marca)\\s+(?:a la|al|a)|llama(?:r)?)\\s+")
+    private val verb get() = if (Brain.spanish) llamando else calling
+    fun isCall(q: String) = verb.containsMatchIn(AppSearch.normalize(q.trim()))
 
     /** "Chiama Anna", oppure solo il nome da tre lettere in su. */
     fun search(q: String, all: List<Contact>): List<Contact> {
-        val s = AppSearch.normalize(q.trim()); val call = calling.find(s)
+        val s = AppSearch.normalize(q.trim()); val call = verb.find(s)
         val parts = AppSearch.words(if (call != null) s.substring(call.range.last + 1) else s)
         if (parts.isEmpty() || call == null && parts.sumOf { it.length } < 3) return emptyList()
         return all.filter { c -> parts.all { p -> c.words.any { it.startsWith(p) } } }.take(if (call != null) 5 else 3)

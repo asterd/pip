@@ -40,6 +40,9 @@ class IconStore(private val dir: java.io.File) {
 
 /** Elenco app, icone e avvio: condivisi tra la linguetta e il pannello aperto dal riquadro rapido. */
 class Hub private constructor(private val ctx: Context) {
+    /** L'ultimo elenco letto: il pannello si apre già pieno e si aggiorna solo se qualcosa è cambiato. */
+    class Known(val apps: List<AppEntry>, val usage: Usage, val granted: Boolean, val people: List<Contact>)
+    var known: Known? = null; private set
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
     /** Icone in memoria, contate in byte, e una copia su disco: aprirle da lì costa molto meno che chiederle al sistema. */
@@ -53,7 +56,7 @@ class Hub private constructor(private val ctx: Context) {
         val u = try { Apps.usage(ctx) } catch (e: Exception) { Log.w("Pip", "Uso app non disponibile", e); Usage(emptyList(), emptyMap()) }
         val granted = Apps.hasUsageAccess(ctx)
         val people = try { Contacts.load(ctx) } catch (e: Exception) { Log.w("Pip", "Contatti non disponibili", e); emptyList() }
-        main.post { done(a, u, granted, people); warm(a, u) }
+        main.post { known = Known(a, u, granted, people); done(a, u, granted, people); warm(a, u) }
     }
 
     /** Le icone si ricreano in un attimo: meno memoria occupata, meno motivi per essere chiusi. */
@@ -118,7 +121,7 @@ class PanelActivity : Activity(), PanelHost {
         if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
         window.setDecorFitsSystemWindows(false); window.attributes = window.attributes.also { smooth(it) }
         still(true)
-        panel = PanelView(this, this)
+        panel = PanelView(this, this); hub.known?.let { panel.setData(it.apps, it.usage, it.granted, it.people) }
         setContentView(panel)
         voice = Voice(this, panel)
         panel.enter()
@@ -129,7 +132,7 @@ class PanelActivity : Activity(), PanelHost {
 
     private fun hearIfAsked(i: Intent?) { if (i?.getBooleanExtra(LISTEN, false) == true || i?.action == Intent.ACTION_ASSIST && canListen && getSharedPreferences("pip", MODE_PRIVATE).getBoolean("assistListens", false)) panel.post { voice.start() }
         // "Condividi" da un'altra app: Pip chiede cosa farne.
-        if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { panel.offer(it) } }
+        if (i?.action == Intent.ACTION_SEND) i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }?.let { panel.offer(it) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); hearIfAsked(i) }
     override fun onRequestPermissionsResult(c: Int, ps: Array<String>, r: IntArray) {
         if (c == Voice.REQUEST && r.isNotEmpty()) voice.permission(r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)

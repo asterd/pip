@@ -15,7 +15,7 @@ sealed interface Answer {
     class Remind(val at: LocalDateTime, val text: String, val timer: Boolean, val asked: Boolean, val loud: Boolean = timer, val every: Every = Every.ONCE) : Answer
     /** Parola chiave senza il resto: "timer" o "sveglia" propongono delle scelte. */
     class Pick(val timer: Boolean, val options: List<Pair<String, Remind>>) : Answer
-    enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE, NUMBER, CHOOSE, PHONE, MESSAGE, BATTERY }
+    enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE, NUMBER, CHOOSE, PHONE, MESSAGE, BATTERY, SHOP, CALM, FOCUS, BOND }
     class Do(val kind: Kind, val arg: String = "") : Answer
     /** "Ricordami di..." senza dire quando. */
     class When(val text: String, val choices: List<Remind>) : Answer
@@ -25,17 +25,26 @@ sealed interface Answer {
 /** Capisce promemoria, timer, calcoli e conversioni scritti in italiano. Tutto sul telefono. */
 object Brain {
     /** Lingua delle frasi, tenuta allineata a quella dei testi da [PipApp]. */
-    @Volatile var english = false
+    @Volatile var lang = "it"
+    var english: Boolean
+        get() = lang == "en"
+        set(v) { lang = if (v) "en" else "it" }
+    val spanish get() = lang == "es"
     @Volatile var h24 = true
     /** Lingua per la dettatura. */
-    fun tag(): String = if (!english) "it-IT" else java.util.Locale.getDefault().let { if (it.language == "en" && it.country.isNotEmpty()) it.toLanguageTag() else "en-US" }
+    fun tag(): String = java.util.Locale.getDefault().let { when {
+        english -> if (it.language == "en" && it.country.isNotEmpty()) it.toLanguageTag() else "en-US"
+        // "es-419" vale per tutta l'America Latina, ma il riconoscimento vuole un paese.
+        spanish -> if (it.language == "es" && it.country.length == 2) "es-${it.country}" else "es-ES"
+        else -> "it-IT"
+    } }
 
     /** Un orario come si legge: 15:00 oppure 3:00 PM. */
     fun clock(h: Int, m: Int) = if (h24) "%d:%02d".format(h % 24, m) else "%d:%02d %s".format((h + 11) % 12 + 1, m, if (h % 24 < 12) "AM" else "PM")
 
     /** Toglie i modi di dire attorno al comando: "ehi Pip, ... per favore". */
     private val manners = Regex("^(?:(?:ehi|hey|ok|ciao)\\s+pip\\b[\\s,:]*|pip[,:]\\s*)?(?:(?:per favore|per piacere|please)[\\s,]+)?|[\\s,]+(?:per favore|per piacere|please)[.!?]*$", RegexOption.IGNORE_CASE)
-    fun plain(q: String) = q.trim().replace(manners, "").trim()
+    fun plain(q: String) = if (spanish) BrainEs.plain(q) else q.trim().replace(manners, "").trim()
 
     /** Le voci di "scegli tra a, b o c", con le maiuscole di chi scrive. */
     fun choices(s: String, lead: Regex, or: Regex): Answer.Do? {
@@ -46,7 +55,7 @@ object Brain {
     fun between(m: MatchResult?): Answer.Do? = m?.let { Answer.Do(Answer.Kind.NUMBER, if (it.groupValues[1].isEmpty()) "1-100" else it.groupValues[1] + "-" + it.groupValues[2]) }
 
     /** Un comando appena iniziato: Pip chiede il pezzo che manca. Il testo è "domanda|esempio". */
-    fun prompt(q: String): Int? = when (AppSearch.normalize(plain(q))) {
+    fun prompt(q: String): Int? = if (spanish) BrainEs.prompt(AppSearch.normalize(plain(q))) else when (AppSearch.normalize(plain(q))) {
         in (if (english) setOf("remind me", "remind me to", "reminder") else setOf("ricordami", "ricordami di", "promemoria")) -> R.string.need_remind
         in (if (english) setOf("note", "note:", "write down") else setOf("segna", "annota", "nota", "nota:")) -> R.string.need_note
         in (if (english) setOf("choose", "choose between", "pick") else setOf("scegli", "scegli tra")) -> R.string.need_choice
@@ -57,7 +66,9 @@ object Brain {
 
     fun answer(q0: String, now: LocalDateTime): Answer? {
         val q = plain(q0)
+        Extra.read(q, now)?.let { return it }
         if (english) return BrainEn.answer(q, now)
+        if (spanish) return BrainEs.answer(q, now)
         val s = canon(q); if (s.isEmpty()) return null
         return Orders.phrase(s, now) ?: action(low(s)) ?: choices(s, Regex("^scegli\\s+(?:(?:tra|fra)\\s+)?", RegexOption.IGNORE_CASE), Regex(",|\\s(?:o|e|oppure)\\s", RegexOption.IGNORE_CASE)) ?: today(low(s).trimEnd('?', ' '), now) ?: days(low(s), now) ?: reminder(s, now) ?: (Units.convert(low(s).removePrefix("converti ")) ?: Calc.eval(low(s).removePrefix("calcola ")))?.let { Answer.Value(it) }
     }
@@ -126,7 +137,9 @@ object Brain {
 
     fun command(q0: String): Command? {
         val q = plain(q0)
+        if (Extra.read(q, LocalDateTime.MIN.plusYears(1)) != null) return null
         if (english) return BrainEn.command(q)
+        if (spanish) return BrainEs.command(q)
         val s = low(canon(q))
         if (action(s) != null || trigger.containsMatchIn(s)) return null
         open.find(s)?.let { return Open(it.groupValues[1]) }
@@ -308,6 +321,9 @@ object Brain {
         return Answer.Remind(now.plusSeconds(sec), rest(q, from, listOf(m.range)).ifEmpty { "Timer" }, true, true)
     }
 
+    /** Il nome dato a un timer, se ne ha uno suo. */
+    fun named(t: String) = t.takeIf { it != "Timer" && it != "Temporizador" }
+
     /** Tempo che manca: 4:32 oppure 1:04:32. */
     fun left(ms: Long): String {
         val t = (ms.coerceAtLeast(0) + 999) / 1000
@@ -346,6 +362,7 @@ object Brain {
 
     fun describe(at: LocalDateTime, now: LocalDateTime): String {
         if (english) return BrainEn.describe(at, now)
+        if (spanish) return BrainEs.describe(at, now)
         val hm = clock(at.hour, at.minute)
         val days = ChronoUnit.DAYS.between(now.toLocalDate(), at.toLocalDate())
         val near = ChronoUnit.SECONDS.between(now, at)
@@ -360,7 +377,7 @@ object Brain {
         }
     }
 
-    /** 1.234,5 in italiano, 1,234.5 in inglese. */
+    /** 1.234,5 in italiano e in spagnolo, 1,234.5 in inglese. */
     fun show(v: Double): String? {
         if (!v.isFinite() || kotlin.math.abs(v) >= 1e15) return null
         val b = BigDecimal(v).setScale(if (kotlin.math.abs(v) < .01) 8 else 4, RoundingMode.HALF_UP).stripTrailingZeros()
@@ -450,18 +467,26 @@ object Units {
     }
     private val home = mapOf("miglia" to "km", "piedi" to "m", "pollici" to "cm", "iarde" to "m", "libbre" to "kg", "once" to "g", "galloni" to "l", "mph" to "km/h", "nodi" to "km/h", "°F" to "c")
     private val labels = mapOf("miglia" to "miles", "piedi" to "ft", "pollici" to "in", "iarde" to "yd", "etti" to "hg", "libbre" to "lb", "once" to "oz", "galloni" to "gal", "tazze" to "cups", "nodi" to "knots")
+    // Solo in spagnolo: "pie" e "once" in altre lingue sono altre parole.
+    private val spanish = HashMap<String, U>().apply {
+        fun same(of: String, names: String) = names.split(' ').forEach { put(it, all.getValue(of)) }
+        same("km", "kilometro kilometros"); same("m", "metros"); same("cm", "centimetro centimetros"); same("mm", "milimetro milimetros"); same("mi", "milla millas"); same("ft", "pie pies"); same("in", "pulgada pulgadas"); same("yd", "yarda yardas")
+        same("g", "gramo gramos"); same("lb", "libra libras"); same("oz", "onza onzas"); same("t", "tonelada toneladas"); same("l", "litros"); same("ml", "mililitro mililitros"); same("cl", "centilitro centilitros"); same("gal", "galon galones"); same("tazza", "taza tazas"); same("nodi", "nudo nudos")
+    }
+    private val nombres = mapOf("miglia" to "millas", "piedi" to "pies", "pollici" to "pulgadas", "iarde" to "yardas", "etti" to "hg", "libbre" to "libras", "once" to "onzas", "galloni" to "galones", "tazze" to "tazas", "nodi" to "nudos")
+    private fun unit(s: String) = (if (Brain.spanish) spanish[s] else null) ?: all[s]
     private val ask = Regex("^(-?[\\d.,]+)\\s*([a-z°/]+)(?:\\s+(?:in|a|to)\\s+([a-z°/]+))?$")
 
     fun convert(s: String): String? {
         val m = ask.find(s.replace("gradi ", "").replace("degrees ", "").trimEnd('?', ' ')) ?: return null
         val v = (if (m.groupValues[1].startsWith("-")) Brain.number(m.groupValues[1].drop(1))?.unaryMinus() else Brain.number(m.groupValues[1])) ?: return null
-        val a = all[m.groupValues[2]] ?: return null
-        val b = all[m.groupValues[3].ifEmpty { home[a.label] ?: return null }] ?: return null
+        val a = unit(m.groupValues[2]) ?: return null
+        val b = unit(m.groupValues[3].ifEmpty { home[a.label] ?: return null }) ?: return null
         if (a.kind != b.kind || a === b) return null
         val r = if (a.kind == 't') { if (a.k == 0.0) v * 9 / 5 + 32 else (v - 32) * 5 / 9 } else v * a.k / b.k
         // Due decimali bastano, tranne per i valori piccoli.
         val shown = if (kotlin.math.abs(r) >= 1) BigDecimal(r).setScale(2, RoundingMode.HALF_UP).toDouble() else r
-        return Brain.show(shown)?.let { "$it ${if (Brain.english) labels[b.label] ?: b.label else b.label}" }
+        return Brain.show(shown)?.let { "$it ${(if (Brain.english) labels else if (Brain.spanish) nombres else emptyMap())[b.label] ?: b.label}" }
     }
 }
 
