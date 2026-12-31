@@ -4,7 +4,7 @@ import java.time.LocalDateTime
 
 /** Cosa si può fare con un testo copiato, condiviso o annotato. Tutto sul telefono, niente viene salvato da solo. */
 object Clip {
-    enum class Kind { CALL, CHAT, MAIL, LINK, MAP, REMIND, VALUE, WEB, LATER, NOTE }
+    enum class Kind { CALL, CHAT, MAIL, LINK, MAP, REMIND, VALUE, WEB, LATER, NOTE, STICK }
     class Act(val kind: Kind, val arg: String, val remind: Answer.Remind? = null)
 
     private val link = Regex("(?:https?://|www\\.)[^\\s<>\"]+", RegexOption.IGNORE_CASE)
@@ -29,7 +29,7 @@ object Clip {
             is Answer.Value -> if (out.isEmpty()) out += Act(Kind.VALUE, a.text)
             else -> {}
         }
-        out += Act(Kind.NOTE, raw.trim()); if (out.none { it.kind == Kind.REMIND }) out += Act(Kind.LATER, t.take(200)); if (url == null && t.length <= 160) out += Act(Kind.WEB, t)
+        out += Act(Kind.NOTE, raw.trim()); if (out.none { it.kind == Kind.REMIND }) out += Act(Kind.LATER, t.take(200)); if (raw.trim().length <= Presence.LONGEST) out += Act(Kind.STICK, raw.trim()); if (url == null && t.length <= 160) out += Act(Kind.WEB, t)
         return out
     }
 }

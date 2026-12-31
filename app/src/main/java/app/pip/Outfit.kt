@@ -58,8 +58,8 @@ object Life {
     fun loves(c: Context) = c.getSharedPreferences("pip", Context.MODE_PRIVATE).getBoolean("love", true)
     fun setLoves(c: Context, on: Boolean) = c.getSharedPreferences("pip", Context.MODE_PRIVATE).edit().putBoolean("love", on).apply()
 
-    /** Prossimo mini-movimento: ogni 1-3 minuti di schermo acceso. Il primo arriva presto, perché il telefono spesso si guarda solo per poco. */
-    fun pause(woken: Boolean = false) = if (woken) kotlin.random.Random.nextLong(8_000L, 30_000L) else kotlin.random.Random.nextLong(60_000L, 180_000L)
+    /** Prossimo mini-movimento: ogni 2-5 minuti di schermo acceso. Il primo arriva presto, perché il telefono spesso si guarda solo per poco. */
+    fun pause(woken: Boolean = false) = if (woken) kotlin.random.Random.nextLong(8_000L, 30_000L) else kotlin.random.Random.nextLong(120_000L, 300_000L)
 
     /** È il momento di un pensierino? Al massimo uno ogni 20-52 ore, solo di giorno. */
     fun due(c: Context, now: Long, hour: Int): Boolean {
@@ -72,8 +72,10 @@ object Life {
     fun thought(c: Context, now: Long, day: LocalDate = LocalDate.now()): String {
         val p = c.getSharedPreferences("pip", Context.MODE_PRIVATE); val thoughts = c.resources.getStringArray(R.array.thoughts)
         val i = (p.getInt("thought", kotlin.random.Random.nextInt(thoughts.size)) + 5) % thoughts.size
-        p.edit().putInt("thought", i).putLong("nextLove", now + hours(20, 52)).apply()
+        p.edit().putInt("thought", i).putLong("nextLove", now + hours(20, 52) * p.getInt("loveWait", 1)).apply()
         return Outfit.hello(day)?.let { c.tr(R.string.feast_love, c.tr(it)) } ?: thoughts[i]
     }
+    /** Un messaggio chiuso subito non era gradito: il prossimo aspetta il doppio, fino a una decina di giorni. Se resta a schermo, si torna piano al solito ritmo. */
+    fun received(c: Context, shut: Boolean) { val p = c.getSharedPreferences("pip", Context.MODE_PRIVATE); val w = p.getInt("loveWait", 1); val n = if (shut) minOf(8, w * 2) else maxOf(1, w - 1); if (n != w) p.edit().putInt("loveWait", n).putLong("nextLove", System.currentTimeMillis() + hours(20, 52) * n).apply() }
     private fun hours(a: Int, b: Int) = kotlin.random.Random.nextLong(a * 3_600_000L, b * 3_600_000L)
 }

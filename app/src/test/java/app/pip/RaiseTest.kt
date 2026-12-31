@@ -69,7 +69,7 @@ class RaiseTest : Screens() {
 
     @Test fun testiCopiati() {
         val now = LocalDateTime.of(2026, 3, 10, 9, 0)
-        fun k(t: String) = Clip.acts(t, now).map { it.kind.name }.filter { it !in setOf("NOTE", "LATER", "WEB") }.joinToString("+")
+        fun k(t: String) = Clip.acts(t, now).map { it.kind.name }.filter { it !in setOf("NOTE", "LATER", "WEB", "STICK") }.joinToString("+")
         fun arg(t: String, k: Clip.Kind) = Clip.acts(t, now).first { it.kind == k }.arg
         assertEquals("+393471234567", arg("+39 347 123 4567", Clip.Kind.CALL)); assertEquals("0755012345", arg("tel. 075/5012345", Clip.Kind.CALL)); assertEquals("https://www.pip.it", arg("vai su www.pip.it.", Clip.Kind.LINK))
         assertEquals("anna@casa.it", arg("scrivi a anna@casa.it.", Clip.Kind.MAIL)); assertEquals("Via Giuseppe Verdi 8, 06121 Perugia", arg("Ci troviamo in Via Giuseppe Verdi 8, 06121 Perugia alle otto", Clip.Kind.MAP)); assertEquals("piazza Italia, 4", arg("sono in piazza Italia, 4", Clip.Kind.MAP))

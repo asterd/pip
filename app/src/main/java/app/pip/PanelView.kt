@@ -279,7 +279,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
     // ---- Testo copiato ----
 
     /** Guarda solo se c'è qualcosa di copiato da poco e di che tipo: il testo si legge soltanto quando si tocca la riga. */
-    override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) peek() }
+    override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) { peek(); if (typing) { typing = false; post { keyboard() } } } }
     internal var clock: () -> Long = System::currentTimeMillis
     fun peek() {
         val d = try { context.getSystemService(ClipboardManager::class.java).primaryClipDescription } catch (e: RuntimeException) { android.util.Log.w("Pip", "Appunti non disponibili", e); null }
@@ -298,18 +298,19 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         }, LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
     }
     /** Propone cosa fare con un testo: copiato, condiviso da un'altra app o preso da una nota. */
-    fun offer(t: String) { input.setText(""); note = null; menu = null; help = false; shop = false; clip = t.take(100_000); render(); scroll.scrollTo(0, 0); list.turn(1) }
+    fun offer(t: String) { input.setText(""); note = null; menu = null; help = false; shop = false; memory = false; clip = t.take(100_000); render(); scroll.scrollTo(0, 0); list.turn(1) }
     private fun clipRows(t: String) {
         pip.mood(PipView.Mood.READING); says.text = tr(R.string.clip_ask); val now = LocalDateTime.now()
         list.addView(context.label(t.trim(), 15f, p.muted).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(context.dp(3f), 1f); setPadding(context.dp(10), 0, context.dp(10), context.dp(12)) })
         val fromNote = host.notes.all().any { it.text == t.trim() }
-        Clip.acts(t, now).filter { it.kind != Clip.Kind.NOTE || !fromNote }.forEachIndexed { i, a -> val r = a.remind
+        Clip.acts(t, now).filter { (it.kind != Clip.Kind.NOTE || !fromNote) && (it.kind != Clip.Kind.STICK || Guard.wanted(context)) }.forEachIndexed { i, a -> val r = a.remind
             val (icon, head, sub) = when (a.kind) {
                 Clip.Kind.CALL -> Triple(R.drawable.ic_phone, tr(R.string.clip_call), a.arg); Clip.Kind.CHAT -> Triple(R.drawable.ic_chat, tr(R.string.clip_chat), tr(R.string.clip_chat_how))
                 Clip.Kind.MAIL -> Triple(R.drawable.ic_go, tr(R.string.clip_mail), a.arg); Clip.Kind.LINK -> Triple(R.drawable.ic_link, tr(R.string.clip_link), a.arg.substringAfter("://"))
                 Clip.Kind.MAP -> Triple(R.drawable.ic_place, tr(R.string.open_maps), a.arg); Clip.Kind.VALUE -> Triple(R.drawable.ic_check, a.arg, tr(R.string.tap_copy))
                 Clip.Kind.REMIND -> Triple(R.drawable.ic_bell, Brain.describe(r!!.at, now), a.arg); Clip.Kind.NOTE -> Triple(R.drawable.ic_note, tr(R.string.save_as_note), null)
                 Clip.Kind.LATER -> Triple(R.drawable.ic_bell, tr(R.string.clip_later), null); Clip.Kind.WEB -> Triple(R.drawable.ic_search, tr(R.string.search_web), null)
+                Clip.Kind.STICK -> Triple(R.drawable.ic_pin, tr(R.string.stick), tr(R.string.stick_how))
             }
             list.addView(big(icon, head, sub, i == 0) { act(a) })
         }
@@ -325,6 +326,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             Clip.Kind.VALUE -> { clip = null; render(); copy(a.arg) }
             Clip.Kind.REMIND -> { clip = null; remind(a.remind!!) }
             Clip.Kind.NOTE -> { clip = null; host.notes.add(a.arg); noted(); render(); performHapticFeedback(HapticFeedbackConstants.CONFIRM); pip.act(PipView.Act.TYPE) }
+            Clip.Kind.STICK -> { clip = null; stick(a.arg) }
             Clip.Kind.LATER -> { clip = null; input.setText(tr(R.string.clip_remind, a.arg)); input.setSelection(input.length()) }
         }
     }
@@ -385,7 +387,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: Editable?) { undo = null; undoReminder = null; if (!s.isNullOrBlank()) { note = null; done = null; voiceAsk = null; clip = null; menu = null; shop = false; reach.hide() }; idle(); render() }
+                override fun afterTextChanged(s: Editable?) { undo = null; undoReminder = null; if (!s.isNullOrBlank()) { note = null; done = null; voiceAsk = null; clip = null; menu = null; shop = false; memory = false; reach.hide() }; idle(); render() }
             })
             setOnEditorActionListener { _, _, e ->
                 if (e == null || e.action == KeyEvent.ACTION_DOWN) submit()
@@ -441,6 +443,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             command is Brain.Jot -> saveNote()
             command is Brain.Open && results.isNotEmpty() -> open(results.first())
             a is Answer.Remind && a.timer -> remind(a)
+            // Una risposta della memoria si legge e basta: non deve finire tra gli appunti.
+            a is Answer.Do && a.kind == Answer.Kind.RECALL && a.arg.take(1) in setOf("?", "!") -> pip.react(if (a.arg[0] == '?') PipView.Mood.HAPPY else PipView.Mood.PUZZLED)
             a is Answer.Do && !plainSettings(a) -> perform(a)
             Game.known(t) -> play(Game.asked(t))
             // Si apre il tastierino con il numero: la chiamata parte solo se la confermi lì.
@@ -582,7 +586,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             }
         })
     }
-    private fun ask(q: String) { val open = q.endsWith("_"); input.setText(if (open) q.dropLast(1) + " " else q); input.setSelection(input.length()); if (open) keyboard(); scroll.scrollTo(0, 0) }
+    fun ask(q: String) { val open = q.endsWith("_"); input.setText(if (open) q.dropLast(1) + " " else q); input.setSelection(input.length()); if (open) keyboard(); scroll.scrollTo(0, 0) }
     private fun asks() {
         list.addView(title(tr(R.string.ask_pip)))
         list.addView(strip(resources.getStringArray(R.array.asks).map { it.substringBefore('|') to it.substringAfter('|') }), LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
@@ -659,6 +663,10 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             Answer.Kind.SHOP -> when (a.arg.firstOrNull()) { null -> showShop(true)
                 '+' -> { val l = a.arg.drop(1).lines(); Shop.add(context, l); done = Done(R.drawable.ic_cart, tr(R.string.shop_added), l.joinToString(", "), R.string.undo, null, { l.forEach { Shop.remove(context, it) } }) { showShop(true) }; input.setText(""); say(tr(R.string.all_done)); pip.react(PipView.Mood.HAPPY); useful(); performHapticFeedback(HapticFeedbackConstants.CONFIRM); scroll.scrollTo(0, 0) }
                 else -> { val x = a.arg.drop(1); val ok = Shop.remove(context, x); done = Done(R.drawable.ic_cart, tr(if (ok) R.string.shop_removed else R.string.shop_missing), x.replaceFirstChar { it.uppercase() }) { showShop(true) }; input.setText(""); say(tr(if (ok) R.string.all_done else R.string.not_done)) } }
+            Answer.Kind.RECALL -> recall(a.arg)
+            Answer.Kind.CUE -> { val q = Cues.of(a); val x = Cues.add(context, q.text, q.moment); done = Done(R.drawable.ic_bell, tr(q.moment.title), q.text + if (Guard.wanted(context)) "" else "\n" + tr(R.string.cue_needs), R.string.undo, null, { Cues.remove(context, x.id) }); fresh = x.id; finished() }
+            Answer.Kind.STICK -> if (Guard.wanted(context)) stick(a.arg) else { done = Done(R.drawable.ic_pin, tr(R.string.stick), tr(R.string.cue_needs)) { settings() }; input.setText(""); say(tr(R.string.not_done)) }
+            Answer.Kind.HIDE -> if (a.arg == "0") { Presence.back(context); input.setText(""); say(tr(R.string.hide_back)); pip.react(PipView.Mood.HAPPY) } else { Presence.leave(context, Presence.until(a.arg.toInt())); android.widget.Toast.makeText(context, tr(R.string.hide_bye, Presence.clock(context)), android.widget.Toast.LENGTH_LONG).show(); input.setText(""); close() }
             Answer.Kind.CALM -> { host.start(Intent(context, CalmActivity::class.java)); close() }
             Answer.Kind.BOND -> { host.start(Intent(context, BondActivity::class.java)); close() }
             Answer.Kind.FOCUS -> { Reminders.focus(context, a.arg.toInt()); done = if (Reminders.canNotify(context)) null else Done(R.drawable.ic_bell, tr(R.string.timer_started), tr(R.string.alerts_off)) { settings() }; input.setText(""); say(tr(R.string.focus_on)); useful(); performHapticFeedback(HapticFeedbackConstants.CONFIRM); scroll.scrollTo(0, 0) }
@@ -684,6 +692,57 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
 
     /** Ogni cosa fatta insieme avvicina un po': se il livello sale, Pip lo dice. */
     private fun useful(g: Bond.Gain = Bond.Gain.USE) { val up = Bond.gain(context, g) ?: return; done = Done(R.drawable.ic_heart, tr(R.string.bond_up, up), Outfit.entries.firstOrNull { it.level == up }?.let { tr(R.string.bond_gift, tr(it.title)) }) { host.start(Intent(context, BondActivity::class.java)); close() }; pip.react(PipView.Mood.HAPPY, 3f); if (home) render() }
+
+    private fun finished() { input.setText(""); say(tr(R.string.all_done)); pip.react(PipView.Mood.HAPPY); performHapticFeedback(HapticFeedbackConstants.CONFIRM); useful(); scroll.scrollTo(0, 0) }
+    private fun stick(s: String) { Presence.setNote(context, s); performHapticFeedback(HapticFeedbackConstants.CONFIRM); input.setText(""); close() }
+
+    // ---- Memoria ----
+
+    /** Promemoria a momento appena creato: è già nella scheda in cima, non si ripete sotto. */
+    private var fresh = 0L
+    private var memory = false; private var forgot: List<Fact>? = null
+    private fun showMemory(on: Boolean) { memory = on; forgot = null; input.setText(""); hush(); render(); scroll.scrollTo(0, 0); list.turn(if (on) 1 else -1) }
+    private fun recall(a: String) {
+        when (a.firstOrNull()) {
+            null -> showMemory(true)
+            '+' -> { val (f, was) = Recall.add(context, Recall.tell(a.drop(1), System.currentTimeMillis()) ?: return); done = Done(factIcon(f), tr(R.string.mem_saved), told(f), R.string.undo, null, { Recall.save(context, was) }) { showMemory(true) }; finished() }
+            '?' -> fact(a)?.let { copy(answerOf(it)) }
+            else -> keyboard()
+        }
+    }
+    private fun fact(a: String) = Recall.known.firstOrNull { "?${it.id}" == a }
+    private fun factIcon(f: Fact) = if (f.place.isEmpty()) R.drawable.ic_check else R.drawable.ic_place
+    private fun told(f: Fact) = f.text + " · " + f.place.ifEmpty { Recall.ago(context, f.times.first()) }
+    private fun answerOf(f: Fact) = f.place.ifEmpty { Recall.ago(context, f.times.first()) }
+    private fun detail(f: Fact) = f.text + " · " + if (f.place.isNotEmpty()) tr(R.string.mem_told, Recall.date(context, f.times.first())) else Recall.date(context, f.times.first()) + (Recall.pace(f)?.let { " · " + tr(R.string.mem_pace, it) } ?: "")
+    private fun recallRows(a: String, q: String) {
+        when (a.firstOrNull()) {
+            '+' -> Recall.tell(a.drop(1), System.currentTimeMillis())?.let { f -> list.addView(big(factIcon(f), tr(R.string.mem_keep), told(f)) { recall(a) }) }
+            '?' -> { val f = fact(a) ?: return; list.addView(reply(icon(factIcon(f)), q, answerOf(f), detail(f)) { copy(answerOf(f)) })
+                if (f.place.isEmpty()) list.addView(big(R.drawable.ic_plus, tr(R.string.mem_again), f.text, false) { val (_, was) = Recall.add(context, Fact(f.id, f.text, "", listOf(System.currentTimeMillis()))); done = Done(R.drawable.ic_check, tr(R.string.mem_saved), f.text + " · " + tr(R.string.mem_today), R.string.undo, null, { Recall.save(context, was) }) { showMemory(true) }; finished() })
+                list.addView(big(R.drawable.ic_note, tr(R.string.memory), tr(R.string.mem_all), false) { showMemory(true) }) }
+            '!' -> list.addView(big(R.drawable.ic_place, tr(R.string.mem_unknown), tr(R.string.mem_teach)) { ask(tr(R.string.mem_type) + "_") })
+            else -> list.addView(big(R.drawable.ic_note, tr(R.string.memory), tr(R.string.mem_all)) { showMemory(true) })
+        }
+    }
+    private fun memoryRows() {
+        val l = Recall.known; pip.mood(PipView.Mood.CALM); says.text = tr(if (l.isEmpty()) R.string.mem_empty else R.string.memory)
+        list.addView(big(R.drawable.ic_plus, tr(R.string.mem_new), tr(R.string.mem_teach)) { memory = false; ask(tr(R.string.mem_type) + "_") })
+        forgot?.let { was -> list.addView(row(R.drawable.ic_close, tr(R.string.mem_forgot), p.accentText) { Recall.save(context, was); forgot = null; render() }) }
+        for (f in l) list.addView(kept(f.text, if (f.place.isEmpty()) answerOf(f) + " · " + Recall.date(context, f.times.first()) else f.place, tr(R.string.mem_forget)) { forgot = l; Recall.save(context, l - f); render() })
+    }
+    /** Riga con due testi e la crocetta. */
+    private fun kept(head: String, sub: String, off: String, drop: () -> Unit) = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; pad(8, 8); addView(context.label(head, 16f, p.text).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }); addView(context.label(sub, 14f, p.accentText).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(4) }) }, LinearLayout.LayoutParams(0, wrap, 1f))
+        addView(ImageView(context).apply { setImageResource(R.drawable.ic_close); imageTintList = ColorStateList.valueOf(p.muted); scaleType = ImageView.ScaleType.CENTER; contentDescription = off; background = tappable(p.ripple, context.dp(24f)); setOnClickListener { drop() } }, LinearLayout.LayoutParams(context.dp(48), context.dp(48)))
+    }
+    /** Promemoria che aspettano un momento e, se Pip è nascosto, il modo di richiamarlo. */
+    private fun waiting() {
+        if (Presence.away(context) && Guard.wanted(context)) list.addView(big(R.drawable.ic_wind, tr(R.string.hide_now, Presence.clock(context)), tr(R.string.hide_show)) { Presence.back(context); say(tr(R.string.hide_back)); render() }, LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = context.dp(12) })
+        val l = Cues.all(context).filter { it.id != fresh || done == null }; if (l.isEmpty()) return
+        list.addView(title(tr(R.string.cue_title))); l.forEach { q -> list.addView(kept(q.text, tr(q.moment.title), tr(R.string.delete_reminder)) { Cues.remove(context, q.id); render() }) }; list.addView(View(context), LinearLayout.LayoutParams(1, context.dp(12)))
+    }
 
     private var shop = false
     private fun showShop(on: Boolean) { shop = on; input.setText(""); hush(); render(); scroll.scrollTo(0, 0); list.turn(if (on) 1 else -1) }
@@ -728,6 +787,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             reach.letter != null -> reach.hide()
             clip != null || menu != null -> { clip = null; menu = null; render(); list.turn(-1) }
             shop -> showShop(false)
+            memory -> showMemory(false)
             help -> showHelp(false)
             query().isNotEmpty() && !hearing -> showHelp(tried)
             up > 0f && home -> settle(0f)
@@ -757,7 +817,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         val find = (command as? Brain.Open)?.name ?: q
         if (editing != null) save.swap(R.drawable.ic_check)
         list.removeAllViews(); clocks.clear(); filling++; if (q.isNotEmpty()) help = false
-        val away = (help || q.isNotEmpty() || clip != null || menu != null || shop) && !hearing
+        val away = (help || q.isNotEmpty() || clip != null || menu != null || shop || memory) && !hearing
         home = !away && !hearing && voiceAsk == null && editing == null; letters.visibility = if (home && letters.ready) VISIBLE else GONE; handle.visibility = if (home) VISIBLE else INVISIBLE; if (!home) reach.hide(); name(); deck.requestLayout()
         this.away = away; lead()
         results = if (editing != null || command is Brain.Jot) emptyList() else AppSearch.search(find, apps, usage.counts)
@@ -775,9 +835,10 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
             clip != null && q.isEmpty() && !hearing -> clipRows(clip!!)
             menu != null && q.isEmpty() && !hearing -> menuRows(menu!!)
             shop && q.isEmpty() && !hearing && voiceAsk == null -> shopRows()
+            memory && q.isEmpty() && !hearing && voiceAsk == null -> memoryRows()
             editing != null -> { pip.mood(PipView.Mood.READING); says.text = tr(R.string.edit_note); notes() }
             voiceAsk != null && q.isEmpty() -> voiceRows(voiceAsk!!)
-            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) { doneRow(); copiedRow() }; if (tight) rapid(); reminders(); shopping(); pins(); recents(); if (!tight) rapid(); if (home) asks(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
+            q.isEmpty() -> { pip.mood(if (hearing) PipView.Mood.LISTENING else vibe.mood); says.text = note ?: vibe.hello(context); if (home) { doneRow(); copiedRow() }; if (tight) rapid(); waiting(); reminders(); shopping(); pins(); recents(); if (!tight) rapid(); if (home) asks(); people(); notes(); list.addView(row(R.drawable.ic_go, tr(R.string.what_to_ask), p.muted) { showHelp(true) }); if (up > 0f && home) extras() }
             else -> {
                 val found = if (command != null) emptyList() else Contacts.search(q, people); val a = answer; val game = Game.known(q); val wall = Scene.asked(q)
                 val (inNotes, inReminders) = if (command == null && (a == null || a is Answer.Remind && !a.asked)) kept(q) else emptyList<Note>() to emptyList(); val need = if (a == null && command == null) Brain.prompt(q) else null; val ideas = if (a == null && command == null && need == null) ideas(q) else emptyList()
@@ -788,7 +849,8 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                     a is Answer.Remind && a.timer -> tr(R.string.ask_timer)
                     a is Answer.Pick -> if (a.timer) tr(R.string.ask_long) else tr(R.string.ask_hour)
                     need != null -> tr(R.string.go_on)
-                    a is Answer.Do && (a.kind in Toss.kinds || a.kind == Answer.Kind.BATTERY) -> tr(R.string.result)
+                    a is Answer.Do && (a.kind in Toss.kinds || a.kind == Answer.Kind.BATTERY || a.kind == Answer.Kind.RECALL && a.arg.startsWith("?")) -> tr(R.string.result)
+                    a is Answer.Do && a.kind == Answer.Kind.RECALL && a.arg.startsWith("!") -> tr(R.string.mem_dunno)
                     a is Answer.Do && !plainSettings(a) -> tr(R.string.right_away)
                     a is Answer.Remind && a.asked -> tr(R.string.ask_remind)
                     a is Answer.Remind -> tr(R.string.ask_remind_too)
@@ -807,13 +869,15 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                     is Answer.Remind -> if (a.timer) list.addView(big(R.drawable.ic_timer, tr(R.string.start_timer, Brain.left(java.time.Duration.between(now, a.at).toMillis())), Brain.named(a.text)) { remind(a) }) else if (a.asked) list.addView(big(R.drawable.ic_bell, listOfNotNull(Brain.describe(a.at, now), tr(a.every.title).takeIf { a.every != Every.ONCE }).joinToString(" · "), a.text) { remind(a) })
                     is Answer.When -> a.choices.forEachIndexed { i, c -> list.addView(big(R.drawable.ic_bell, Brain.describe(c.at, now), if (i == 0) c.text else null, i == 0) { remind(c) }) }
                     is Answer.Pick -> list.addView(chips(a))
-                    is Answer.Do -> if (a.kind in Toss.kinds) list.addView(luck(a, q)) else if (a.kind == Answer.Kind.MESSAGE) messageRows(a)
+                    is Answer.Do -> if (a.kind in Toss.kinds) list.addView(luck(a, q)) else if (a.kind == Answer.Kind.MESSAGE) messageRows(a) else if (a.kind == Answer.Kind.RECALL) recallRows(a.arg, q)
                     else if (a.kind == Answer.Kind.BATTERY) list.addView(reply(icon(R.drawable.ic_check), q, battery(), if (context.getSystemService(BatteryManager::class.java).isCharging) tr(R.string.o_charging) else null) { copy(battery()) }) else {
                         val (icon, head, sub) = when (a.kind) {
                             Answer.Kind.TORCH -> Triple(R.drawable.ic_torch, if (a.arg == "off" || a.arg == "" && Torch.on) tr(R.string.torch_off) else tr(R.string.torch_on), null)
                             Answer.Kind.PHONE -> Orders.of(a).let { (x, v) -> Triple(x.icon, Orders.title(context, x, v), Orders.sub(x, v, now)) }
                             Answer.Kind.SETTINGS -> Triple(R.drawable.ic_tune, tr(R.string.settings), null); Answer.Kind.HABITS -> Triple(R.drawable.ic_go, tr(R.string.habits), null); Answer.Kind.QUICK -> Triple(R.drawable.ic_phone, tr(R.string.edit_quick), null); Answer.Kind.HELP -> Triple(R.drawable.ic_go, tr(R.string.what_to_ask), null); Answer.Kind.ABOUT -> Triple(R.drawable.ic_go, tr(R.string.about), null)
                             Answer.Kind.SHOP -> if (a.arg.isEmpty()) Triple(R.drawable.ic_cart, tr(R.string.shop), Shop.left(context).let { if (it == 0) tr(R.string.shop_empty) else tr(R.string.shop_left, it) }) else Triple(R.drawable.ic_cart, tr(if (a.arg[0] == '+') R.string.shop_add else R.string.shop_remove), a.arg.drop(1).lines().joinToString(", "))
+                            Answer.Kind.CUE -> Cues.of(a).let { Triple(R.drawable.ic_bell, tr(it.moment.title), it.text) }; Answer.Kind.STICK -> Triple(R.drawable.ic_pin, tr(R.string.stick), a.arg)
+                            Answer.Kind.HIDE -> Triple(R.drawable.ic_wind, tr(if (a.arg == "0") R.string.hide_show else R.string.hide_title), if (a.arg == "0") null else tr(R.string.hide_until, a.arg.toInt().let { m -> java.time.Instant.ofEpochMilli(Presence.until(m)).atZone(ZoneId.systemDefault()).let { Brain.clock(it.hour, it.minute) } }))
                             Answer.Kind.CALM -> Triple(R.drawable.ic_wind, tr(R.string.calm), tr(R.string.calm_how)); Answer.Kind.BOND -> Triple(R.drawable.ic_heart, tr(R.string.bond), tr(R.string.bond_level, Bond.level(context)))
                             Answer.Kind.FOCUS -> Triple(R.drawable.ic_timer, tr(R.string.focus_start, a.arg.toInt()), tr(R.string.focus_how))
                             Answer.Kind.WEB -> Triple(R.drawable.ic_search, tr(R.string.search_web), a.arg); Answer.Kind.MAP -> Triple(R.drawable.ic_go, tr(R.string.open_maps), a.arg)
@@ -833,7 +897,7 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
                 inNotes.forEach { n -> list.addView(big(R.drawable.ic_note, n.text.lineSequence().first(), n.text.substringAfter('\n', "").ifEmpty { null }, false) { editing = n; input.setText(n.text); input.setSelection(input.length()) }) }
                 if (a is Answer.Remind && !a.asked) list.addView(big(R.drawable.ic_bell, Brain.describe(a.at, now), tr(R.string.remind_me), false) { remind(a) })
                 if (ideas.isNotEmpty()) list.addView(strip(ideas.map { it to it }), LinearLayout.LayoutParams(match, wrap).apply { topMargin = context.dp(6); bottomMargin = context.dp(6) })
-                if (need == null && (a !is Answer.Do || plainSettings(a))) list.addView(saveRow((command as? Brain.Jot)?.text ?: q))
+                if (need == null && (a !is Answer.Do || plainSettings(a) || a.kind == Answer.Kind.RECALL && a.arg.startsWith("+"))) list.addView(saveRow((command as? Brain.Jot)?.text ?: q))
             }
         }
     }
@@ -1091,6 +1155,12 @@ class PanelView(ctx: Context, private val host: PanelHost) : FrameLayout(ctx) {
         input.requestFocus()
         context.getSystemService(InputMethodManager::class.java).showSoftInput(input, 0)
     }
+
+    /** Tastiera subito, appena la finestra può riceverla. */
+    fun type() { typing = true; if (hasWindowFocus()) { typing = false; keyboard() } }
+    private var typing = false
+    /** Preparato ma mai mostrato: la bozza letta torna al suo posto. */
+    fun shelve() = keep()
 
     fun enter() {
         if (vibe.mood != PipView.Mood.SLEEPY) pip.wave() else pip.yawn()

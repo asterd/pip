@@ -10,8 +10,11 @@ import android.view.MotionEvent
 import android.view.View
 import kotlin.math.abs
 
-/** Mini Pip: un tocco (o uno swipe verso l'interno) apre, una pressione lunga permette di portarlo ovunque. */
+/** Mini Pip: un tocco apre, uno swipe verso l'interno apre con la tastiera, uno verso l'alto detta, una pressione lunga permette di portarlo ovunque. */
 class HandleView(ctx: Context, private val open: () -> Unit, private val drag: (Float, Float, Boolean) -> Unit) : View(ctx) {
+    var search = open; var talk = open
+    /** Il dito è appena sceso: c'è un decimo di secondo per preparare il pannello. */
+    var ready = {}
     /** -1 bordo sinistro, 1 bordo destro, 0 libero. */
     var side = 1
         set(v) { if (field != v) { field = v; dress(); invalidate() } }
@@ -98,13 +101,16 @@ class HandleView(ctx: Context, private val open: () -> Unit, private val drag: (
         // Il pollice sul bordo scivola sempre un po': finché non trascina davvero, resta un tocco.
         val far = maxOf(abs(e.rawX - x0), abs(e.rawY - y0)); val slack = context.dp(24f)
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; moving = false; fired = false; carried = false; dent.to(1f); postDelayed(grab, HOLD) }
+            MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; moving = false; fired = false; carried = false; dent.to(1f); postDelayed(grab, HOLD); ready() }
             MotionEvent.ACTION_MOVE -> {
                 val dx = (x0 - e.rawX) * if (side < 0) -1 else 1; val dy = e.rawY - y0
+                // Con il telefono sotto sforzo la pressione lunga può scattare prima che arrivi lo swipe: conta quanto è durato davvero il gesto.
+                if (moving && !carried && far > context.dp(12f) && e.eventTime - e.downTime < HOLD) moving = false
                 if (moving) { if (carried || far > context.dp(8f)) { carried = true; drag(e.rawX, e.rawY, false) } }
                 else {
                     if (far > context.dp(12f)) removeCallbacks(grab)
-                    if (side != 0 && !fired && dx > context.dp(18f) && dx > abs(dy)) go(HapticFeedbackConstants.GESTURE_START)
+                    if (side != 0 && !fired && dx > context.dp(18f) && dx > abs(dy)) go(search)
+                    else if (!fired && -dy > context.dp(44f) && -dy > abs(dx) * 1.5f && e.eventTime - e.downTime < HOLD) go(talk)
                 }
             }
             MotionEvent.ACTION_UP -> {
@@ -121,7 +127,7 @@ class HandleView(ctx: Context, private val open: () -> Unit, private val drag: (
         }
         return true
     }
-    private fun go(feel: Int) { fired = true; performHapticFeedback(feel); open() }
+    private fun go(act: () -> Unit) { fired = true; removeCallbacks(grab); performHapticFeedback(HapticFeedbackConstants.GESTURE_START); act() }
 
     private companion object { const val HOLD = 400L; const val GESTURES = 6 }
 }

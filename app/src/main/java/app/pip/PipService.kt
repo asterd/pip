@@ -37,8 +37,12 @@ class PipService : Service(), PanelHost {
 
     private val homePressed = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) { when (i.action) {
-            Intent.ACTION_SCREEN_ON -> { Guard.ensure(this@PipService); handle?.dress(); live(true) }
+            Intent.ACTION_SCREEN_ON -> { Guard.ensure(this@PipService); handle?.dress(); shade(); live(true) }
             Intent.ACTION_SCREEN_OFF -> { main.removeCallbacks(moment); dropBubble() }
+            Intent.ACTION_POWER_CONNECTED -> Cues.fire(this@PipService, Moment.PLUG)
+            Intent.ACTION_POWER_DISCONNECTED -> Cues.fire(this@PipService, Moment.UNPLUG)
+            // Un attimo, così l'avviso compare sopra alla schermata e non al blocco.
+            Intent.ACTION_USER_PRESENT -> main.postDelayed({ Cues.fire(this@PipService, Moment.UNLOCK) }, 700)
             else -> panel?.close()
         } }
     }
@@ -50,14 +54,14 @@ class PipService : Service(), PanelHost {
         wm = getSystemService(WindowManager::class.java)
         current = this; shape = Configuration(resources.configuration)
         Reminders.rescheduleAll(this)
-        registerReceiver(homePressed, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS).apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) }, RECEIVER_EXPORTED)
+        registerReceiver(homePressed, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS).apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED); addAction(Intent.ACTION_USER_PRESENT) }, RECEIVER_EXPORTED)
     }
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         val front = front()
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }
         running = true
-        Guard.watch(this)
+        Guard.watch(this); listenForCues()
         if (handle == null) { addHandle(); live() } else handle?.dress()
         if (i?.action == LOVE) main.postDelayed({ say(Life.thought(this, System.currentTimeMillis())) }, 400)
         if (i?.action == OPEN) open() else if (i?.action == ALERT) alert(i.getIntExtra("id", -1)) else refresh()
@@ -118,6 +122,75 @@ class PipService : Service(), PanelHost {
         badge?.let { move(it, badgeSpot()) }
     }
 
+    // ---- Farsi da parte ----
+
+    /** Barra di stato nascosta: un video, un gioco o un libro a tutto schermo. */
+    private var full = false
+    /** La barra c'è, ed è nascosta anche per il sistema. Nel dubbio Pip resta visibile: sparire per sbaglio è peggio che restare. */
+    internal var barGone = { wm.currentWindowMetrics.windowInsets.let { it.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top > 0 && !it.isVisible(WindowInsets.Type.statusBars()) } }
+    private val shading = Runnable { full = !bar && barGone(); shade() }
+    private var bar = true
+    /** Decide se e quanto Pip si vede. Con lo schermo intero resta una finestra trasparente e intoccabile: è lei che si accorge di quando finisce. */
+    private fun shade() {
+        val v = handle ?: return; val gone = playing || Presence.away(this); val duck = full && Presence.ducks(this)
+        v.visibility = if (gone) View.INVISIBLE else View.VISIBLE; badge?.visibility = if (gone || duck) View.INVISIBLE else View.VISIBLE; if (gone || duck) dropBubble()
+        val a = if (duck) 0f else if (Presence.calm(this)) .55f else 1f; val f = if (duck) spot.flags or LP.FLAG_NOT_TOUCHABLE else spot.flags and LP.FLAG_NOT_TOUCHABLE.inv()
+        if (spot.alpha != a || spot.flags != f) { spot.alpha = a; spot.flags = f; move(v, spot) }
+        sticky?.visibility = if (playing) View.INVISIBLE else View.VISIBLE
+        main.removeCallbacks(shading); if (Presence.away(this)) main.postDelayed(shading, Presence.until(this) - System.currentTimeMillis() + 500)
+    }
+    private fun watchBars(v: View) = v.setOnApplyWindowInsetsListener { _, i ->
+        val on = i.isVisible(WindowInsets.Type.statusBars()); if (on != bar) { bar = on; main.removeCallbacks(shading); main.postDelayed(shading, if (on) 0 else 500) }; i
+    }
+
+    private var nest: NestView? = null
+    /** Mentre si porta in giro Pip compare in basso il posto dove lasciarlo per un'ora. */
+    private fun nest(x: Float, y: Float, done: Boolean): Boolean {
+        val r = room(); val w = minOf(dp(230), r.width() - dp(40)); val h = dp(56); val top = r.bottom - h - dp(24)
+        val over = y > top - dp(16) && x > r.centerX() - w / 2f - dp(10) && x < r.centerX() + w / 2f + dp(10)
+        if (done) { nest?.let { hide(it) }; nest = null; return over }
+        val v = nest ?: NestView(this).also { n ->
+            val lp = LP(w, h, LP.TYPE_APPLICATION_OVERLAY, LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCHABLE or LP.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.LEFT or Gravity.TOP; setFitInsetsTypes(0); title = "Pip"; this.x = r.centerX() - w / 2; this.y = top }
+            if (!show(n, lp)) return false; nest = n; n.alpha = 0f; n.animate().alpha(1f).setDuration(160).start()
+        }
+        v.over = over; return over
+    }
+
+    // ---- Foglietto a vista ----
+
+    private var sticky: StickyView? = null; private var stuck = ""
+    private fun stick() {
+        val s = Presence.note(this); if (s == stuck && (sticky != null || s.isEmpty())) return
+        sticky?.let { hide(it) }; sticky = null; stuck = s; if (s.isEmpty()) return
+        val prefs = getSharedPreferences("pip", MODE_PRIVATE); val r = room()
+        val lp = LP(LP.WRAP_CONTENT, LP.WRAP_CONTENT, LP.TYPE_APPLICATION_OVERLAY, LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCH_MODAL or LP.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
+        lp.gravity = Gravity.LEFT or Gravity.TOP; lp.setFitInsetsTypes(0); lp.title = "Pip"; lp.x = prefs.getInt("stickyX", r.left + dp(16)).coerceIn(r.left, maxOf(r.left, r.right - dp(130))); lp.y = prefs.getInt("stickyY", r.top + dp(60)).coerceIn(r.top, maxOf(r.top, r.bottom - dp(60)))
+        var x0 = lp.x; var y0 = lp.y; lateinit var v: StickyView
+        v = StickyView(this, s, { dx, dy, done ->
+            lp.x = (x0 + dx).toInt().coerceIn(r.left, maxOf(r.left, r.right - v.width)); lp.y = (y0 + dy).toInt().coerceIn(r.top, maxOf(r.top, r.bottom - v.height)); move(v, lp)
+            if (done) { x0 = lp.x; y0 = lp.y; prefs.edit().putInt("stickyX", x0).putInt("stickyY", y0).apply() }
+        }) { Presence.setNote(this, null) }
+        if (show(v, lp)) sticky = v
+    }
+
+    // ---- Momenti: si ascolta solo quello che serve ai promemoria in attesa ----
+
+    private val sound by lazy { getSystemService(android.media.AudioManager::class.java) }
+    private var ears: android.media.AudioDeviceCallback? = null; private var line: android.media.AudioManager.OnModeChangedListener? = null
+    private fun listenForCues() {
+        val waits = Cues.all(this).map { it.moment }.toSet()
+        if (Moment.AUDIO in waits && ears == null) ears = object : android.media.AudioDeviceCallback() {
+            // La prima chiamata elenca quello che è già collegato: non è un momento.
+            private var first = true
+            override fun onAudioDevicesAdded(l: Array<android.media.AudioDeviceInfo>) { if (first) { first = false; return }; if (l.any { it.isSink && it.type in HEADSETS }) Cues.fire(this@PipService, Moment.AUDIO) }
+        }.also { sound.registerAudioDeviceCallback(it, main) }
+        else if (Moment.AUDIO !in waits) { ears?.let { sound.unregisterAudioDeviceCallback(it) }; ears = null }
+        if (Moment.CALL in waits && line == null) { var talking = busy(sound.mode); line = android.media.AudioManager.OnModeChangedListener { m -> val now = busy(m); if (talking && !now) main.postDelayed({ Cues.fire(this, Moment.CALL) }, 900); talking = now }.also { sound.addOnModeChangedListener(mainExecutor, it) } }
+        else if (Moment.CALL !in waits) { line?.let { sound.removeOnModeChangedListener(it) }; line = null }
+    }
+    private fun busy(m: Int) = m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION
+    private fun deaf() { ears?.let { sound.unregisterAudioDeviceCallback(it) }; ears = null; line?.let { sound.removeOnModeChangedListener(it) }; line = null }
+
     private fun addHandle() {
         val prefs = getSharedPreferences("pip", MODE_PRIVATE)
         side = prefs.getInt("side", 1); fx = prefs.getFloat("x", 1f); fy = prefs.getFloat("y", .42f)
@@ -127,10 +200,11 @@ class PipService : Service(), PanelHost {
         spot.title = "Pip"
         settle()
         val v = HandleView(this, { open() }) { x, y, done -> drag(x, y, done) }
-        v.side = side; if (playing) v.visibility = View.INVISIBLE
+        v.search = { open(true) }; v.talk = { if (canListen) listen(true) else open(true) }; v.ready = ::prepare
+        v.side = side; full = false; bar = true; watchBars(v)
         if (!show(v, spot)) return
         handle = v
-        showTimer()
+        showTimer(); shade(); stick()
     }
 
     // ---- Tempo rimasto sotto il mini Pip ----
@@ -163,7 +237,12 @@ class PipService : Service(), PanelHost {
 
     /** Il dito porta Pip in giro; lasciato vicino a un bordo ci si aggancia. */
     private fun drag(x: Float, y: Float, done: Boolean) {
-        dropBubble()
+        dropBubble(); shelve()
+        if (nest(x, y, done) && done) {
+            // Torna dov'era: quando ricompare lo si ritrova al solito posto.
+            getSharedPreferences("pip", MODE_PRIVATE).let { side = it.getInt("side", 1); fx = it.getFloat("x", 1f); fy = it.getFloat("y", .42f) }; settle()
+            Presence.leave(this, Presence.until(60)); android.widget.Toast.makeText(this, tr(R.string.hide_bye, Presence.clock(this)), android.widget.Toast.LENGTH_LONG).show(); return
+        }
         val r = room(); val size = dp(56)
         fx = ((x - size / 2 - r.left) / (r.width() - size)).coerceIn(0f, 1f)
         fy = ((y - size / 2 - r.top) / (r.height() - size)).coerceIn(0f, 1f)
@@ -177,30 +256,31 @@ class PipService : Service(), PanelHost {
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private var bubble: View? = null
     private val moment = Runnable { stir(); live() }
-    private val hush = Runnable { dropBubble() }
+    private val hush = Runnable { if (bubble != null) Life.received(this, false); dropBubble() }
     private fun live(woken: Boolean = false) { main.removeCallbacks(moment); main.postDelayed(moment, Life.pause(woken)) }
 
     private fun stir() {
-        if (playing) return
+        if (playing || full || Presence.calm(this) || Presence.away(this)) return
         val v = handle ?: return; val hour = java.time.LocalTime.now().hour
         val power = getSystemService(android.os.PowerManager::class.java)
         val level = getSystemService(android.os.BatteryManager::class.java).getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
         if (panel != null || alert != null || !power.isInteractive || power.isPowerSaveMode || level in 0..20 || Vibe.asleep(hour)) return
-        // Barra di stato nascosta: probabilmente un video o un gioco, meglio non disturbare.
-        if (v.rootWindowInsets?.isVisible(WindowInsets.Type.statusBars()) == false) return
+        // In un video, al telefono o mentre si scrive, meglio non distrarre.
+        if (v.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true || sound.mode != android.media.AudioManager.MODE_NORMAL) return
         if (getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return
-        if (Life.due(this, System.currentTimeMillis(), hour)) say(Life.thought(this, System.currentTimeMillis())) else v.stir()
+        val quiet = getSystemService(NotificationManager::class.java).currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
+        if (!quiet && Life.due(this, System.currentTimeMillis(), hour)) say(Life.thought(this, System.currentTimeMillis())) else v.stir()
     }
 
     /** Fumetto accanto al mini Pip: sparisce da solo o con un tocco. */
     private fun say(s: String) {
-        val v = handle ?: return
+        val v = handle ?: return; val since = android.os.SystemClock.elapsedRealtime()
         dropBubble(); v.stir()
         val p = Palette(this); val r = room()
         val t = label(s, 15f, p.text, true).apply {
             pad(16, 12); maxWidth = minOf(dp(240), r.width() - dp(90)); setLineSpacing(dp(2f), 1f)
             background = round(p.card, dp(20f)).apply { setStroke(dp(1), if (p.dark) 0x33FFFFFF else 0x1A000000) }
-            setOnClickListener { dropBubble() }
+            setOnClickListener { dropBubble(); if (android.os.SystemClock.elapsedRealtime() - since < 3_000) Life.received(this@PipService, true) }
         }
         val any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED); t.measure(any, any)
         val lp = LP(LP.WRAP_CONTENT, LP.WRAP_CONTENT, LP.TYPE_APPLICATION_OVERLAY, LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCH_MODAL or LP.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
@@ -229,11 +309,18 @@ class PipService : Service(), PanelHost {
     }
     private fun dropAlert() { alert?.let { hide(it) }; alert = null }
 
-    private fun open() {
+    /** Il pannello costruito mentre il dito è ancora giù: all'apertura è già pronto. Se il tocco non arriva, si butta. */
+    private var warm: PanelView? = null
+    private val cool = Runnable { shelve() }
+    private fun prepare() { if (panel == null && warm == null) handle?.postOnAnimation { main.post { if (panel == null && warm == null && handle != null) { warm = build(); main.postDelayed(cool, 1_200) } } } }
+    private fun shelve() { main.removeCallbacks(cool); warm?.shelve(); warm = null }
+    private fun build() = PanelView(this, this).also { if (apps.isNotEmpty()) it.setData(apps, usage, Apps.hasUsageAccess(this), people) }
+
+    private fun open(typing: Boolean = false) {
         if (!Settings.canDrawOverlays(this)) return
         panel?.let { if (!it.closing) return; closed() }
         dropBubble()
-        val v = PanelView(this, this)
+        main.removeCallbacks(cool); val v = warm ?: build(); warm = null
         val lp = LP(LP.MATCH_PARENT, LP.MATCH_PARENT, LP.TYPE_APPLICATION_OVERLAY,
             LP.FLAG_LAYOUT_IN_SCREEN or LP.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT)
         lp.setFitInsetsTypes(0)
@@ -242,10 +329,9 @@ class PipService : Service(), PanelHost {
         lp.windowAnimations = 0
         lp.title = "Pip"
         smooth(lp)
-        if (apps.isNotEmpty()) v.setData(apps, usage, Apps.hasUsageAccess(this), people)
         if (!show(v, lp)) return
         panel = v
-        v.enter()
+        v.enter(); if (typing) v.type()
         refresh()
     }
 
@@ -281,14 +367,14 @@ class PipService : Service(), PanelHost {
         val changed = shape.diff(c); shape = Configuration(c)
         // Solo ciò che cambia misure, colori o testi: il resto non deve chiudere il pannello.
         if (changed and SHAPE == 0) return
-        closed(); dropBubble()
+        closed(); dropBubble(); shelve(); nest?.let { hide(it) }; nest = null; sticky?.let { hide(it) }; sticky = null
         handle?.let { hide(it) }; handle = null; showTimer()
         if (Settings.canDrawOverlays(this)) addHandle()
     }
 
     override fun onDestroy() {
         running = false; current = null
-        dropAlert(); dropBubble(); main.removeCallbacksAndMessages(null)
+        dropAlert(); dropBubble(); deaf(); shelve(); nest?.let { hide(it) }; nest = null; sticky?.let { hide(it) }; sticky = null; main.removeCallbacksAndMessages(null)
         unregisterReceiver(homePressed)
         closed()
         handle?.let { hide(it) }; handle = null; showTimer()
@@ -305,7 +391,10 @@ class PipService : Service(), PanelHost {
         private const val SHAPE = ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or ActivityInfo.CONFIG_DENSITY or ActivityInfo.CONFIG_UI_MODE or
             ActivityInfo.CONFIG_LOCALE or ActivityInfo.CONFIG_FONT_SCALE or ActivityInfo.CONFIG_LAYOUT_DIRECTION
         /** Durante una partita il mini Pip si fa da parte: coprirebbe il gioco e prenderebbe i tocchi sul bordo. */
-        var playing = false; set(on) { field = on; current?.run { handle?.visibility = if (on) View.INVISIBLE else View.VISIBLE; if (on) dropBubble() } }
+        var playing = false; set(on) { field = on; current?.shade() }
+        fun presenceChanged() { current?.run { shade(); stick() } }
+        fun cuesChanged() { current?.listenForCues() }
+        private val HEADSETS = setOf(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLE_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_USB_HEADSET)
         fun heal() { current?.heal() }
         fun timersChanged() { current?.showTimer() }
         fun dismissAlert(id: Int) { current?.run { if (alert?.reminder?.id == id) dropAlert() } }

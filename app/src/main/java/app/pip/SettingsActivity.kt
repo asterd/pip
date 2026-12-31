@@ -79,6 +79,13 @@ class SettingsActivity : Activity() {
         if (on && !free) step(tr(R.string.perm_battery), tr(R.string.perm_battery_why), false) { battery(pkg) }
         button(tr(R.string.games), false, 8) { startActivity(Intent(this, GameActivity::class.java)) }
         step(tr(R.string.bond), tr(R.string.bond_line, Bond.level(this), Bond.hearts(this)), false, tr(R.string.open)) { startActivity(Intent(this, BondActivity::class.java)) }
+        if (on) {
+            column.addView(label(tr(R.string.presence), 16f, p.text, true), space(26))
+            if (Presence.away(this)) step(tr(R.string.hide_now, Presence.clock(this)), tr(R.string.hide_why), false, tr(R.string.show)) { Presence.back(this); render() }
+            else step(tr(R.string.hide_title), tr(R.string.hide_why), false, tr(R.string.hide_1h)) { Presence.leave(this, Presence.until(60)); render() }
+            Presence.calm(this).let { c -> step(tr(R.string.calm_mode), tr(if (c) R.string.calm_mode_on else R.string.calm_mode_off), false, tr(if (c) R.string.turn_off else R.string.turn_on)) { Presence.setCalm(this, !c); render() } }
+            Presence.ducks(this).let { d -> step(tr(R.string.duck), tr(if (d) R.string.duck_on else R.string.duck_off), false, tr(if (d) R.string.turn_off else R.string.turn_on)) { Presence.setDucks(this, !d); render() } }
+        }
         column.addView(label(tr(R.string.look), 16f, p.text, true), space(26))
         column.addView(LinearLayout(this).apply {
             Skin.entries.forEach { sk ->
@@ -151,7 +158,7 @@ class SettingsActivity : Activity() {
         if (prefs.getBoolean("voiceService", false)) step(tr(R.string.dictation), tr(R.string.dictation_why), false, tr(R.string.revoke)) {
             prefs.edit().remove("voiceService").apply(); render()
         }
-        if (overlay) step(tr(R.string.thoughts_title), if (Life.loves(this)) tr(R.string.thoughts_why) else tr(R.string.off_m), false, if (Life.loves(this)) tr(R.string.turn_off) else tr(R.string.turn_on)) {
+        if (overlay && !Presence.calm(this)) step(tr(R.string.thoughts_title), if (Life.loves(this)) tr(R.string.thoughts_why) else tr(R.string.off_m), false, if (Life.loves(this)) tr(R.string.turn_off) else tr(R.string.turn_on)) {
             val now = !Life.loves(this); Life.setLoves(this, now)
             // Quando si attivano, uno subito: così si vede com'è.
             if (now && PipService.running) startService(Intent(this, PipService::class.java).setAction(PipService.LOVE))

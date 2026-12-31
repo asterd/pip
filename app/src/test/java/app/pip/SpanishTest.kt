@@ -95,6 +95,8 @@ class SpanishTest : Screens() {
     private fun ok(q: String) = Brain.answer(q, LocalDateTime.now()) != null || Brain.command(q) != null || Contacts.isCall(q) || Game.known(q)
     /** Tutto ciò che Pip suggerisce di scrivere, comprese le alternative tra «virgolette», deve funzionare davvero. */
     @Test fun suggeriti() {
+        // Le domande alla memoria hanno senso solo dopo averle detto qualcosa.
+        for (x in listOf("he puesto el pasaporte en el cajón", "he cambiado el filtro")) Recall.add(RuntimeEnvironment.getApplication(), Recall.tell(x, 1)!!)
         assertEquals("es", es.getString(R.string.lang)); val help = es.resources.getStringArray(R.array.help)
         val bad = help.map { it.substringBefore('|') }.filter { !ok(it) }.toMutableList()
         bad += help.flatMap { h -> Regex("«(.+?)»").findAll(h.substringAfter('|')).map { it.groupValues[1] } }.map { if (it == "por WhatsApp") "escribe a Ana que llego tarde $it" else it }.filter { !ok(it) }

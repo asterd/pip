@@ -102,7 +102,7 @@
     <string name="about_why">Versione, novità e privacy</string>
     <string name="on_title">Pip è attivo</string>
     <string name="off_title">Ciao, sono Pip</string>
-    <string name="on_text">Tocca Pip per aprire il pannello. Tienilo premuto per spostarlo.</string>
+    <string name="on_text">Tocca Pip per aprirlo. Scorri verso l’interno per cercare subito, verso l’alto per dettare. Tienilo premuto per spostarlo.</string>
     <string name="off_text">Cerca app, prende note, imposta timer e promemoria. Per tenerlo sul bordo dello schermo servono i permessi qui sotto.</string>
     <string name="turn_off_pip">Disattiva Pip</string>
     <string name="turn_on_pip">Attiva Pip</string>
@@ -354,10 +354,10 @@
         <item>Mi fai il solletico.</item>
     </string-array>
     <string-array name="news">
-        <item>Nuovo gioco: «Sotto il letto», un sogno in prima persona con piani infiniti</item>
-        <item>Lista della spesa, promemoria ogni tot ore, concentrazione e respiro</item>
-        <item>Widget per la schermata Home e accessori da sbloccare con Pip</item>
-        <item>Pip parla anche spagnolo</item>
+        <item>Memoria: di’ «ho messo il passaporto nel cassetto», poi chiedi «dov’è?»</item>
+        <item>Promemoria al momento giusto: «dopo la chiamata», «quando stacco il caricatore»</item>
+        <item>Foglietti a vista sopra le altre app, e Pip nel menu del testo selezionato</item>
+        <item>Pip si fa da parte con video e giochi. Trascinalo in basso per nasconderlo un’ora</item>
     </string-array>
     <string-array name="thoughts">
         <item>Ciao! Come va?</item>
@@ -384,6 +384,12 @@
         <item>ricordami ogni lunedì alle 9 di buttare la plastica|Promemoria che si ripete</item>
         <item>segna comprare il latte|Nota</item>
         <item>ricordami di bere ogni 2 ore|Promemoria durante il giorno</item>
+        <item>ho messo il passaporto nel cassetto|Poi chiedi «dov’è il passaporto?»</item>
+        <item>ho cambiato il filtro|Poi chiedi «quando ho cambiato il filtro?»</item>
+        <item>ricordami di richiamare Anna dopo la chiamata|Anche quando stacchi il caricatore, metti le cuffie o sblocchi il telefono</item>
+        <item>tieni a vista gate B22|Un foglietto sopra le altre app</item>
+        <item>nasconditi per 2 ore|Anche fino a domani</item>
+        <item>memoria|Tutto quello che mi hai detto</item>
         <item>aggiungi latte e uova alla spesa|Lista della spesa. Per vederla: «spesa»</item>
         <item>concentrati 25 min|Concentrazione, poi una pausa</item>
         <item>respira|Due minuti di calma con Pip</item>
@@ -575,6 +581,7 @@
         <item>Sveglia|sveglia</item>
         <item>Promemoria|ricordami_</item>
         <item>Nota|segna_</item>
+        <item>Dove l’ho messo|memoria</item>
         <item>Torcia|torcia</item>
         <item>Spesa|spesa</item>
         <item>Concentrati|concentrati 25 min</item>
@@ -1086,4 +1093,54 @@
     <string name="close">Chiudi</string>
     <string name="calm_again">Ancora</string>
     <string name="calm_min">%1$d min</string>
+    <string name="presence">Presenza sullo schermo</string>
+    <string name="hide_title">Nascondi Pip</string>
+    <string name="hide_why">Puoi anche tenerlo premuto e trascinarlo in basso</string>
+    <string name="hide_1h">Per 1 ora</string>
+    <string name="hide_hour">Nascondi per un’ora</string>
+    <string name="hide_bye">Pip torna alle %1$s. Nel frattempo si apre dalla sua icona.</string>
+    <string name="hide_until">Torna alle %1$s</string>
+    <string name="hide_now">Pip è nascosto fino alle %1$s</string>
+    <string name="hide_show">Mostralo adesso</string>
+    <string name="hide_back">Eccomi!</string>
+    <string name="calm_mode">Modalità discreta</string>
+    <string name="calm_mode_on">Pip è semitrasparente, sta fermo e non manda messaggi</string>
+    <string name="calm_mode_off">Per averlo semitrasparente, fermo e senza messaggi</string>
+    <string name="duck">Nascondi a schermo intero</string>
+    <string name="duck_on">Pip sparisce con video, giochi e libri, poi torna da solo</string>
+    <string name="duck_off">Pip resta visibile anche con video e giochi</string>
+    <string name="stick">Tieni a vista</string>
+    <string name="stick_how">Un foglietto sopra le altre app</string>
+    <string name="stick_remove">Togli il foglietto</string>
+    <string name="cue_unplug">Quando stacchi il caricatore</string>
+    <string name="cue_plug">Quando metti in carica</string>
+    <string name="cue_audio">Quando colleghi le cuffie</string>
+    <string name="cue_unlock">Al prossimo sblocco</string>
+    <string name="cue_call">Dopo la chiamata</string>
+    <string name="cue_title">Al momento giusto</string>
+    <string name="cue_needs">Funziona solo se Pip è attivo sullo schermo.</string>
+    <string name="memory">Memoria</string>
+    <string name="mem_all">Tutto quello che mi hai detto</string>
+    <string name="mem_keep">Me lo ricordo io</string>
+    <string name="mem_saved">Me lo ricorderò</string>
+    <string name="mem_again">Fatto di nuovo oggi</string>
+    <string name="mem_unknown">Questo non lo so ancora</string>
+    <string name="mem_dunno">Non me l’hai detto.</string>
+    <string name="mem_teach">Per esempio: «ho messo il passaporto nel cassetto»</string>
+    <string name="mem_type">Ho messo</string>
+    <string name="mem_new">Aggiungi un ricordo</string>
+    <string name="mem_empty">Dimmi dove metti le cose.</string>
+    <string name="mem_told">detto %1$s</string>
+    <string name="mem_pace">di solito ogni %1$d giorni</string>
+    <string name="mem_today">Oggi</string>
+    <string name="mem_yesterday">Ieri</string>
+    <string name="mem_days">%1$d giorni fa</string>
+    <string name="mem_months">%1$d mesi fa</string>
+    <string name="mem_forget">Dimentica</string>
+    <string name="mem_forgot">Dimenticato · Annulla</string>
+    <string name="sc_talk">Detta</string>
+    <string name="sc_find">Cerca</string>
+    <string name="sc_remind">Promemoria</string>
+    <string name="sc_shop">Spesa</string>
+    <string name="shop_ask">spesa</string>
 </resources>

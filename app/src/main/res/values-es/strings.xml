@@ -102,7 +102,7 @@
     <string name="about_why">Versión, novedades y privacidad</string>
     <string name="on_title">Pip está activo</string>
     <string name="off_title">Hola, soy Pip</string>
-    <string name="on_text">Toca a Pip para abrir el panel. Mantenlo pulsado para moverlo.</string>
+    <string name="on_text">Toca a Pip para abrirlo. Desliza hacia dentro para buscar al momento, hacia arriba para dictar. Mantenlo pulsado para moverlo.</string>
     <string name="off_text">Busca apps, toma notas, pone temporizadores y recordatorios. Para tenerlo en el borde de la pantalla hacen falta los permisos de abajo.</string>
     <string name="turn_off_pip">Desactivar Pip</string>
     <string name="turn_on_pip">Activar Pip</string>
@@ -354,10 +354,10 @@
         <item>Me haces cosquillas.</item>
     </string-array>
     <string-array name="news">
-        <item>Nuevo juego: «Debajo de la cama», un sueño en primera persona con pisos infinitos</item>
-        <item>Lista de la compra, recordatorios cada varias horas, concentración y respiración</item>
-        <item>Widget para la pantalla de inicio y accesorios por desbloquear con Pip</item>
-        <item>Pip ya habla español</item>
+        <item>Memoria: di «he puesto el pasaporte en el cajón» y luego pregunta «¿dónde está?»</item>
+        <item>Recordatorios en el momento justo: «después de la llamada», «cuando desenchufe el cargador»</item>
+        <item>Notas a la vista encima de las demás apps, y Pip en el menú del texto seleccionado</item>
+        <item>Pip se aparta con vídeos y juegos. Arrástralo hacia abajo para ocultarlo una hora</item>
     </string-array>
     <string-array name="thoughts">
         <item>¡Hola! ¿Qué tal?</item>
@@ -384,6 +384,12 @@
         <item>recuérdame cada lunes a las 9 sacar la basura|Recordatorio que se repite</item>
         <item>anota comprar leche|Nota</item>
         <item>recuérdame beber agua cada 2 horas|Recordatorios durante el día</item>
+        <item>he puesto el pasaporte en el cajón|Luego pregunta «¿dónde está el pasaporte?»</item>
+        <item>he cambiado el filtro|Luego pregunta «¿cuándo cambié el filtro?»</item>
+        <item>recuérdame llamar a Ana después de la llamada|También al desenchufar el cargador, conectar los auriculares o desbloquear el móvil</item>
+        <item>deja a la vista puerta B22|Una nota encima de las demás apps</item>
+        <item>escóndete 2 horas|También hasta mañana</item>
+        <item>memoria|Todo lo que me has contado</item>
         <item>añade leche y huevos a la compra|Lista de la compra. Para verla: «compra»</item>
         <item>concéntrate 25 min|Concentración y luego una pausa</item>
         <item>respira|Dos minutos de calma con Pip</item>
@@ -575,6 +581,7 @@
         <item>Alarma|alarma</item>
         <item>Recordatorio|recuérdame_</item>
         <item>Nota|anota_</item>
+        <item>Dónde está|memoria</item>
         <item>Linterna|linterna</item>
         <item>Compra|compra</item>
         <item>Concéntrate|concéntrate 25 min</item>
@@ -1086,4 +1093,54 @@
     <string name="close">Cerrar</string>
     <string name="calm_again">Otra vez</string>
     <string name="calm_min">%1$d min</string>
+    <string name="presence">Presencia en pantalla</string>
+    <string name="hide_title">Ocultar a Pip</string>
+    <string name="hide_why">También puedes mantenerlo pulsado y arrastrarlo hacia abajo</string>
+    <string name="hide_1h">1 hora</string>
+    <string name="hide_hour">Ocultar una hora</string>
+    <string name="hide_bye">Pip vuelve a las %1$s. Mientras tanto, ábrelo desde su icono.</string>
+    <string name="hide_until">Vuelve a las %1$s</string>
+    <string name="hide_now">Pip está oculto hasta las %1$s</string>
+    <string name="hide_show">Mostrarlo ahora</string>
+    <string name="hide_back">¡Aquí estoy!</string>
+    <string name="calm_mode">Modo discreto</string>
+    <string name="calm_mode_on">Pip es semitransparente, no se mueve y no envía mensajes</string>
+    <string name="calm_mode_off">Para tenerlo semitransparente, quieto y sin mensajes</string>
+    <string name="duck">Ocultar a pantalla completa</string>
+    <string name="duck_on">Pip desaparece con vídeos, juegos y libros, y luego vuelve solo</string>
+    <string name="duck_off">Pip sigue visible con vídeos y juegos</string>
+    <string name="stick">Dejar a la vista</string>
+    <string name="stick_how">Una nota encima de las demás apps</string>
+    <string name="stick_remove">Quitar la nota</string>
+    <string name="cue_unplug">Cuando desenchufes el cargador</string>
+    <string name="cue_plug">Cuando lo pongas a cargar</string>
+    <string name="cue_audio">Cuando conectes los auriculares</string>
+    <string name="cue_unlock">La próxima vez que desbloquees</string>
+    <string name="cue_call">Después de la llamada</string>
+    <string name="cue_title">En el momento justo</string>
+    <string name="cue_needs">Solo funciona con Pip activado.</string>
+    <string name="memory">Memoria</string>
+    <string name="mem_all">Todo lo que me has contado</string>
+    <string name="mem_keep">Yo me acuerdo</string>
+    <string name="mem_saved">Lo recordaré</string>
+    <string name="mem_again">Hecho otra vez hoy</string>
+    <string name="mem_unknown">Eso todavía no lo sé</string>
+    <string name="mem_dunno">No me lo has contado.</string>
+    <string name="mem_teach">Por ejemplo: «he puesto el pasaporte en el cajón»</string>
+    <string name="mem_type">He puesto</string>
+    <string name="mem_new">Añadir un recuerdo</string>
+    <string name="mem_empty">Dime dónde guardas las cosas.</string>
+    <string name="mem_told">dicho el %1$s</string>
+    <string name="mem_pace">normalmente cada %1$d días</string>
+    <string name="mem_today">Hoy</string>
+    <string name="mem_yesterday">Ayer</string>
+    <string name="mem_days">Hace %1$d días</string>
+    <string name="mem_months">Hace %1$d meses</string>
+    <string name="mem_forget">Olvidar</string>
+    <string name="mem_forgot">Olvidado · Deshacer</string>
+    <string name="sc_talk">Dictar</string>
+    <string name="sc_find">Buscar</string>
+    <string name="sc_remind">Recordatorio</string>
+    <string name="sc_shop">Compra</string>
+    <string name="shop_ask">compra</string>
 </resources>

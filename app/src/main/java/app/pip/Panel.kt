@@ -131,6 +131,10 @@ class PanelActivity : Activity(), PanelHost {
     }
 
     private fun hearIfAsked(i: Intent?) { if (i?.getBooleanExtra(LISTEN, false) == true || i?.action == Intent.ACTION_ASSIST && canListen && getSharedPreferences("pip", MODE_PRIVATE).getBoolean("assistListens", false)) panel.post { voice.start() }
+        if (i?.getBooleanExtra(TYPE, false) == true) panel.type()
+        i?.getStringExtra(ASK)?.let { panel.ask(if (it == "shop") getString(R.string.shop_ask) else it) }
+        // "Pip" nel menu del testo selezionato.
+        if (i?.action == Intent.ACTION_PROCESS_TEXT) i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.takeIf { it.isNotBlank() }?.let { panel.offer(it) }
         // "Condividi" da un'altra app: Pip chiede cosa farne.
         if (i?.action == Intent.ACTION_SEND) i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }?.let { panel.offer(it) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); hearIfAsked(i) }
@@ -139,7 +143,7 @@ class PanelActivity : Activity(), PanelHost {
     }
     override fun listen(on: Boolean) = if (on) voice.start() else voice.stop()
     override fun voiceChoice(download: Boolean) = if (download) voice.download() else voice.useService()
-    companion object { const val LISTEN = "listen" }
+    companion object { const val LISTEN = "listen"; const val TYPE = "type"; const val ASK = "ask" }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() = panel.back()

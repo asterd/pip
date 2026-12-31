@@ -1,0 +1,14 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="talk" android:icon="@drawable/sc_mic" android:shortcutShortLabel="@string/sc_talk">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.pip.companion" android:targetClass="app.pip.PanelActivity"><extra android:name="listen" android:value="true" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="find" android:icon="@drawable/sc_search" android:shortcutShortLabel="@string/sc_find">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.pip.companion" android:targetClass="app.pip.PanelActivity"><extra android:name="type" android:value="true" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="remind" android:icon="@drawable/sc_bell" android:shortcutShortLabel="@string/sc_remind">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.pip.companion" android:targetClass="app.pip.RemindActivity"></intent>
+    </shortcut>
+    <shortcut android:shortcutId="shop" android:icon="@drawable/sc_cart" android:shortcutShortLabel="@string/sc_shop">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.pip.companion" android:targetClass="app.pip.PanelActivity"><extra android:name="ask" android:value="shop" /></intent>
+    </shortcut>
+</shortcuts>

@@ -2,7 +2,7 @@
 
 Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi app, prendi note, imposti timer e promemoria, tieni la lista della spesa, fai calcoli. Include sette giochi.
 
-**[Scarica Pip 0.31](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 1,2 MB · Android 12 o successivo · italiano, inglese e spagnolo
+**[Scarica Pip 0.32](https://github.com/asterd/pip/raw/main/download/Pip.apk)** · circa 1,2 MB · Android 12 o successivo · italiano, inglese e spagnolo
 
 ![Pip con i suoi quattro aspetti e gli accessori delle feste](docs/aspetti.png)
 
@@ -15,6 +15,10 @@ Assistente animato per Android. Sta sul bordo dello schermo: toccandolo cerchi a
 - **Testi copiati o condivisi:** Pip propone di chiamare, scrivere su WhatsApp senza salvare il contatto, aprire la mappa, ricordartelo. Legge gli appunti solo quando tocchi la riga.
 - **Promemoria, timer e sveglie:** scrivi o detta `ricordami domani alle 9 di chiamare Anna` oppure `timer pasta 8`. Anche ripetuti: `ricordami ogni lunedì alle 9 di buttare la plastica`. Tocca un promemoria per cambiare testo, giorno, ora, ripetizione e avviso: può suonare come una sveglia, come una notifica (con la suoneria che vuoi), solo vibrare o restare in silenzio. Gli avvisi si posticipano di 10 minuti, di un'ora o a domani; i timer si mettono in pausa e si modificano. L'avviso dei nuovi promemoria si sceglie nelle impostazioni.
 - **Promemoria durante il giorno:** `ricordami di bere ogni 2 ore` avvisa solo dalle 8 alle 22.
+- **Memoria:** scrivi `ho messo il passaporto nel cassetto` e poi chiedi `dov'è il passaporto?`. Vale anche per le cose fatte: `ho cambiato il filtro`, poi `quando ho cambiato il filtro?`. Dalla terza volta dice anche ogni quanto lo fai.
+- **Promemoria al momento giusto:** `ricordami di richiamare Anna dopo la chiamata`, `quando stacco il caricatore`, `quando metto in carica`, `quando metto le cuffie`, `la prossima volta che sblocco il telefono`. Servono Pip attivo e nessun permesso in più.
+- **Foglietto a vista:** `tieni a vista gate B22` lascia una nota sopra le altre app. Si trascina, si piega con un tocco e si toglie con la crocetta.
+- **Dal testo selezionato:** in molte app, selezionando un testo compare *Pip* nel menu: da lì chiami, salvi, ricordi o tieni a vista.
 - **Lista della spesa:** `aggiungi latte, uova e pane alla spesa`, poi spunti quello che prendi. La lista si può anche inviare.
 - **Concentrazione:** `concentrati 25 min` avvia il conto alla rovescia, poi Pip propone una pausa e un altro giro.
 - **Respiro:** scrivi `respira` e segui Pip che si gonfia e si sgonfia, per uno, due o cinque minuti.
@@ -46,6 +50,15 @@ La galleria si apre dalle impostazioni o scrivendo `sfondi`. Per togliere uno sf
 Il pannello segue il dito e si può fermare o invertire a metà strada. Con *Rimuovi animazioni* attivo in Android, le animazioni sono disattivate.
 
 Le regole vengono dallo studio di guide aperte sul design delle interfacce: [emilkowalski/skills](https://github.com/emilkowalski/skills), [tactile-design](https://github.com/kosta4a/tactile-design), [genjutsu](https://github.com/AThevon/genjutsu), [impeccable](https://github.com/pbakaus/impeccable), [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better) e [anti-slop](https://github.com/miqdadbadjuber/anti-slop). Nessun loro codice è incluso.
+
+### Rapido, e mai in mezzo
+
+- **Tocco:** apre il pannello, che si prepara appena il dito tocca Pip.
+- **Swipe verso l'interno:** apre con la tastiera pronta. **Swipe verso l'alto:** detta.
+- **Tieni premuta l'icona di Pip** per dettare, cercare, creare un promemoria o vedere la spesa.
+- **Si fa da parte** con video, giochi e libri a schermo intero, e non manda messaggi durante le chiamate, mentre scrivi o in Non disturbare. Se chiudi subito un suo messaggio, il successivo arriva più tardi.
+- **Per nasconderlo un'ora,** tienilo premuto e trascinalo in basso, oppure scrivi `nasconditi fino a domani`.
+- **Modalità discreta** nelle impostazioni: semitrasparente, fermo e senza messaggi.
 
 ### Sette giochi
 
@@ -109,7 +122,7 @@ Poi tocca **Attiva Pip**. Senza permessi puoi comunque provarlo con **Prova Pip*
 
 ### Salvare e ripristinare i dati
 
-Nelle impostazioni, **Salva i tuoi dati** crea un file con note, promemoria, spesa, cuori, numeri rapidi, app fissate, record e impostazioni. Con **Ripristina i dati** lo ricarichi, anche su un altro telefono: ciò che c'è già resta. Il file non è cifrato, quindi conservalo in un posto sicuro. Restano fuori i permessi, le abitudini, i timer in corso e la foto usata come sfondo.
+Nelle impostazioni, **Salva i tuoi dati** crea un file con note, promemoria, spesa, memoria, cuori, numeri rapidi, app fissate, record e impostazioni. Con **Ripristina i dati** lo ricarichi, anche su un altro telefono: ciò che c'è già resta. Il file non è cifrato, quindi conservalo in un posto sicuro. Restano fuori i permessi, le abitudini, i timer in corso e la foto usata come sfondo.
 
 ### Aggiornare
 
@@ -132,9 +145,9 @@ Pip non ha il permesso di usare internet, non contiene pubblicità e non raccogl
 
 ## Verificare il file
 
-SHA-256 di `Pip.apk` 0.31:
+SHA-256 di `Pip.apk` 0.32:
 
-    4613e5eecc90e1e2df8feb1161d293afeb31a37461314add0f83b1a807f6bd09
+    f01343d87fd48bea48a9adb17321a91fe11da06765e607bada4f87ce6714ef59
 
 ## Compilare
 
@@ -154,6 +167,7 @@ quello precedente solo se firmato con la stessa chiave. La chiave non va mai mes
 | `Guard` | Tiene acceso il servizio, riavvii, motivo dell'ultima chiusura |
 | `PanelView`, `Panel` | Il pannello e la schermata che lo ospita |
 | `Brain`, `BrainEn`, `BrainEs` | Comprensione delle frasi, in italiano, inglese e spagnolo |
+| `Recall`, `Cues`, `Presence` | Memoria, promemoria legati a un momento, presenza sullo schermo e foglietto |
 | `Extra`, `Calm`, `Widget` | Spesa, concentrazione e amicizia; respiro; widget per la Home |
 | `Orders` | Comandi per il telefono: volume, musica, messaggi, calendario |
 | `Backup` | Salvataggio e ripristino dei dati |

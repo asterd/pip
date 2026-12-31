@@ -104,6 +104,8 @@ object Reminders {
         val id = number(c); val how = ring ?: if (loud) Ring.ALARM else Ring.usual(c); val sound = if (ring == null && !loud) Ring.usualTone(c) else tone
         return Reminder(id, at, text, timer, false, if (timer) System.currentTimeMillis() else at, how, sound, every, series = if (every == Every.ONCE) 0 else id).also { save(c, all(c) + it); schedule(c, it) }
     }
+    /** Un promemoria che vale adesso: compare subito, e si può posticipare come gli altri. */
+    fun now(c: Context, text: String) = fire(c, add(c, System.currentTimeMillis(), text, false).id)
     /** Cambia un promemoria senza toccarne il posto: la sveglia di prima viene sostituita. */
     fun update(c: Context, r: Reminder) {
         if (find(c, r.id) == null) return; quiet(c, r.id)

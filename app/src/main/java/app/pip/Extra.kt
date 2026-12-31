@@ -32,6 +32,7 @@ object Extra {
     fun read(q: String, now: LocalDateTime): Answer? {
         val w = words; val s = AppSearch.normalize(q.replace('’', '\'')).trimEnd('.', '!', ' '); if (s.isEmpty() || s.length > q.length) return null
         fun cut(m: MatchResult, g: Int) = m.groups[g]!!.range.let { q.substring(it.first, it.last + 1) }
+        (Recall.read(q, s) ?: Cues.read(q, s) ?: Presence.read(q, s))?.let { return it }
         if (s in w.list) return Answer.Do(Answer.Kind.SHOP)
         (w.remove.find(s))?.let { return Answer.Do(Answer.Kind.SHOP, "-" + cut(it, 1)) }
         (w.add.find(s) ?: w.colon.find(s))?.let { m -> val l = split(cut(m, 1)); return if (l.isEmpty()) null else Answer.Do(Answer.Kind.SHOP, "+" + l.joinToString("\n")) }

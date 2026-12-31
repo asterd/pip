@@ -141,7 +141,7 @@ class PlayScreensTest : Screens() {
         val c = Robolectric.buildService(PipService::class.java).create().startCommand(0, 1); val s = c.get()
         fun field(n: String) = PipService::class.java.getDeclaredField(n).apply { isAccessible = true }
         val h = field("handle").get(s) as HandleView
-        fun ev(t: Int, x: Float, y: Float) = h.onTouchEvent(android.view.MotionEvent.obtain(0, 0, t, x, y, 0))
+        var down = 0L; fun ev(t: Int, x: Float, y: Float): Boolean { val now = android.os.SystemClock.uptimeMillis(); if (t == 0) down = now; return h.onTouchEvent(android.view.MotionEvent.obtain(down, now, t, x, y, 0)) }
         fun carry(x: Float, y: Float) {
             ev(0, 810f, 800f); org.robolectric.shadows.ShadowLooper.idleMainLooper(450, java.util.concurrent.TimeUnit.MILLISECONDS); ev(2, x, y); ev(1, x, y)
         }

@@ -15,7 +15,7 @@ sealed interface Answer {
     class Remind(val at: LocalDateTime, val text: String, val timer: Boolean, val asked: Boolean, val loud: Boolean = timer, val every: Every = Every.ONCE) : Answer
     /** Parola chiave senza il resto: "timer" o "sveglia" propongono delle scelte. */
     class Pick(val timer: Boolean, val options: List<Pair<String, Remind>>) : Answer
-    enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE, NUMBER, CHOOSE, PHONE, MESSAGE, BATTERY, SHOP, CALM, FOCUS, BOND }
+    enum class Kind { TORCH, WEB, MAP, SETTINGS, HABITS, QUICK, HELP, ABOUT, COIN, DICE, NUMBER, CHOOSE, PHONE, MESSAGE, BATTERY, SHOP, CALM, FOCUS, BOND, RECALL, CUE, STICK, HIDE }
     class Do(val kind: Kind, val arg: String = "") : Answer
     /** "Ricordami di..." senza dire quando. */
     class When(val text: String, val choices: List<Remind>) : Answer
@@ -65,8 +65,11 @@ object Brain {
     }
 
     fun answer(q0: String, now: LocalDateTime): Answer? {
-        val q = plain(q0)
-        Extra.read(q, now)?.let { return it }
+        val q = plain(q0); Extra.read(q, now)?.let { return it }
+        // Un racconto ("ho pagato il bollo") vale solo se la frase non è già un comando; un orario detto di passaggio non lo è.
+        val a = asked(q, now); return if (a == null || a is Answer.Remind && !a.asked) (if (command(q) == null) Recall.keep(q) else null) ?: a else a
+    }
+    private fun asked(q: String, now: LocalDateTime): Answer? {
         if (english) return BrainEn.answer(q, now)
         if (spanish) return BrainEs.answer(q, now)
         val s = canon(q); if (s.isEmpty()) return null

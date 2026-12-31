@@ -103,7 +103,7 @@
     <string name="about_why">Version, what’s new and privacy</string>
     <string name="on_title">Pip is on</string>
     <string name="off_title">Hi, I’m Pip</string>
-    <string name="on_text">Tap Pip to open the panel. Press and hold to move it.</string>
+    <string name="on_text">Tap Pip to open it. Swipe inwards to search right away, upwards to dictate. Press and hold to move it.</string>
     <string name="off_text">Finds apps, takes notes, sets timers and reminders. To keep it at the edge of the screen, grant the permissions below.</string>
     <string name="turn_off_pip">Turn off Pip</string>
     <string name="turn_on_pip">Turn on Pip</string>
@@ -355,10 +355,10 @@
         <item>That tickles.</item>
     </string-array>
     <string-array name="news">
-        <item>New game: “Under the Bed”, a first-person dream with endless floors</item>
-        <item>Shopping list, reminders every few hours, focus sessions and breathing</item>
-        <item>Home screen widget, and accessories to unlock with Pip</item>
-        <item>Pip now speaks Spanish</item>
+        <item>Memory: say “I put the passport in the drawer”, then ask “where’s my passport?”</item>
+        <item>Reminders at the right moment: “after the call”, “when I unplug the charger”</item>
+        <item>Sticky notes on top of other apps, and Pip in the text selection menu</item>
+        <item>Pip steps aside during videos and games. Drag it to the bottom to hide it for an hour</item>
     </string-array>
     <string-array name="thoughts">
         <item>Hi! How’s it going?</item>
@@ -385,6 +385,12 @@
         <item>remind me every Monday at 9 to take the bins out|Repeating reminder</item>
         <item>note: buy milk|Note</item>
         <item>remind me to drink every 2 hours|Reminders through the day</item>
+        <item>I put the passport in the drawer|Then ask “where’s the passport?”</item>
+        <item>I changed the filter|Then ask “when did I change the filter?”</item>
+        <item>remind me to call Anna back after the call|Also when you unplug the charger, connect headphones or unlock your phone</item>
+        <item>keep in sight gate B22|A sticky note on top of other apps</item>
+        <item>hide for 2 hours|Also until tomorrow</item>
+        <item>memory|Everything you’ve told me</item>
         <item>add milk and eggs to the shopping list|Shopping list. To see it: “shopping”</item>
         <item>focus 25 min|Focus, then a break</item>
         <item>breathe|Two calm minutes with Pip</item>
@@ -576,6 +582,7 @@
         <item>Alarm|alarm</item>
         <item>Reminder|remind me_</item>
         <item>Note|note:_</item>
+        <item>Where is it|memory</item>
         <item>Flashlight|flashlight</item>
         <item>Shopping|shopping</item>
         <item>Focus|focus 25 min</item>
@@ -1087,4 +1094,54 @@
     <string name="close">Close</string>
     <string name="calm_again">Again</string>
     <string name="calm_min">%1$d min</string>
+    <string name="presence">On-screen presence</string>
+    <string name="hide_title">Hide Pip</string>
+    <string name="hide_why">You can also press and hold it, then drag it to the bottom</string>
+    <string name="hide_1h">For 1 hour</string>
+    <string name="hide_hour">Hide for an hour</string>
+    <string name="hide_bye">Pip will be back at %1$s. Until then, open it from its icon.</string>
+    <string name="hide_until">Back at %1$s</string>
+    <string name="hide_now">Pip is hidden until %1$s</string>
+    <string name="hide_show">Show it now</string>
+    <string name="hide_back">Here I am!</string>
+    <string name="calm_mode">Quiet mode</string>
+    <string name="calm_mode_on">Pip is see-through, stays still and sends no messages</string>
+    <string name="calm_mode_off">Makes Pip see-through and still, with no messages</string>
+    <string name="duck">Hide in full screen</string>
+    <string name="duck_on">Pip disappears during videos, games and books, then comes back</string>
+    <string name="duck_off">Pip stays visible during videos and games</string>
+    <string name="stick">Keep in sight</string>
+    <string name="stick_how">A sticky note on top of other apps</string>
+    <string name="stick_remove">Remove the sticky note</string>
+    <string name="cue_unplug">When you unplug the charger</string>
+    <string name="cue_plug">When you start charging</string>
+    <string name="cue_audio">When you connect headphones</string>
+    <string name="cue_unlock">Next time you unlock</string>
+    <string name="cue_call">After the call</string>
+    <string name="cue_title">At the right moment</string>
+    <string name="cue_needs">This only works while Pip is on.</string>
+    <string name="memory">Memory</string>
+    <string name="mem_all">Everything you’ve told me</string>
+    <string name="mem_keep">I’ll remember that</string>
+    <string name="mem_saved">Got it, I’ll remember</string>
+    <string name="mem_again">Done again today</string>
+    <string name="mem_unknown">I don’t know that yet</string>
+    <string name="mem_dunno">You haven’t told me.</string>
+    <string name="mem_teach">For example: “I put the passport in the drawer”</string>
+    <string name="mem_type">I put</string>
+    <string name="mem_new">Add a memory</string>
+    <string name="mem_empty">Tell me where you put things.</string>
+    <string name="mem_told">told on %1$s</string>
+    <string name="mem_pace">usually every %1$d days</string>
+    <string name="mem_today">Today</string>
+    <string name="mem_yesterday">Yesterday</string>
+    <string name="mem_days">%1$d days ago</string>
+    <string name="mem_months">%1$d months ago</string>
+    <string name="mem_forget">Forget</string>
+    <string name="mem_forgot">Forgotten · Undo</string>
+    <string name="sc_talk">Dictate</string>
+    <string name="sc_find">Search</string>
+    <string name="sc_remind">Reminder</string>
+    <string name="sc_shop">Shopping</string>
+    <string name="shop_ask">shopping</string>
 </resources>
